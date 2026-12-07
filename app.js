@@ -1469,9 +1469,9 @@ window.addEventListener("load", () => {
 
 console.log("Iván Capi Lightpainting preparado");
 
+
 /* =========================================================
-   ENFOQUE TACTIL Y MARCADOR
-   Compatible con Android e iOS cuando el navegador lo permite
+   ENFOQUE TACTIL - INDICADOR TIPO CAMARA NATIVA
 ========================================================= */
 
 (() => {
@@ -1480,44 +1480,49 @@ console.log("Iván Capi Lightpainting preparado");
 
   let selectedFocusPoint = null;
   let focusLocked = false;
+  let markerTimer = null;
 
-  // Indicador visual
   const style = document.createElement("style");
+
   style.textContent = `
     #focusMarker {
       position: fixed;
-      width: 54px;
-      height: 54px;
+      width: 68px;
+      height: 68px;
+      border: 2px solid #ffd54f;
+      border-radius: 5px;
       box-sizing: border-box;
-      border: 2px solid white;
-      border-radius: 50%;
-      box-shadow: 0 0 8px #000;
-      transform: translate(-50%, -50%);
+      transform: translate(-50%, -50%) scale(1.15);
       pointer-events: none;
       z-index: 10000;
-      display: none;
+      opacity: 0;
+      transition: opacity .25s ease, transform .2s ease;
+    }
+
+    #focusMarker.active {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
     }
 
     #focusMarker::before,
     #focusMarker::after {
       content: "";
       position: absolute;
-      background: white;
-      box-shadow: 0 0 4px #000;
+      background: #ffd54f;
     }
 
     #focusMarker::before {
       width: 2px;
-      height: 70px;
-      left: 24px;
-      top: -10px;
+      height: 12px;
+      left: 31px;
+      top: -7px;
     }
 
     #focusMarker::after {
-      width: 70px;
+      width: 12px;
       height: 2px;
-      left: -10px;
-      top: 24px;
+      left: -7px;
+      top: 31px;
     }
   `;
 
@@ -1528,21 +1533,29 @@ console.log("Iván Capi Lightpainting preparado");
   document.body.appendChild(marker);
 
   function showMarker(x, y) {
+    clearTimeout(markerTimer);
+
     marker.style.left = x + "px";
     marker.style.top = y + "px";
-    marker.style.display = "block";
-    marker.style.opacity = "1";
+
+    marker.classList.remove("active");
+
+    requestAnimationFrame(() => {
+      marker.classList.add("active");
+    });
+
+    markerTimer = setTimeout(() => {
+      marker.classList.remove("active");
+    }, 1100);
   }
 
   function getPoint(x, y) {
     const rect = focusVideo.getBoundingClientRect();
-
     const vw = focusVideo.videoWidth;
     const vh = focusVideo.videoHeight;
 
     if (!vw || !vh) return null;
 
-    // Corrección del recorte de object-fit: cover
     const scale = Math.max(rect.width / vw, rect.height / vh);
 
     const shownWidth = vw * scale;
@@ -1566,118 +1579,118 @@ console.log("Iván Capi Lightpainting preparado");
 
     const track = focusVideo.srcObject.getVideoTracks()[0];
 
-    if (!track || !track.applyConstraints || !track.getCapabilities) {
-      showMessage("El navegador no ofrece control manual del enfoque");
+    if (!track?.getCapabilities || !track?.applyConstraints) {
+      showMessage("El navegador no ofrece control de enfoque");
       return;
     }
 
     try {
       const capabilities = track.getCapabilities();
-      const modes = Array.isArray(capabilities.focusMode)
-        ? capabilities.focusMode
-        : [];
+      const modes = capabilities.focusMode || [];
+
+      const supported =
+        navigator.mediaDevices.getSupportedConstraints?.() || {};
 
       const supportsPoint =
-        "pointsOfInterest" in capabilities ||
-        (
-          navigator.mediaDevices.getSupportedConstraints &&
-          navigator.mediaDevices.getSupportedConstraints().pointsOfInterest
-        );
+        capabilities.pointsOfInterest !== undefined ||
+        supported.pointsOfInterest === true;
 
       if (!supportsPoint) {
-        showMessage("Punto marcado. El móvil no permite seleccionar el enfoque desde la aplicación");
+        focusLocked = false;
+        showMessage("Tu navegador no permite enfocar directamente el punto elegido");
+        return;
+      }
+
+      if (!modes.includes("single-shot") &&
+          !modes.includes("continuous")) {
+        showMessage("No hay un modo de enfoque compatible");
         return;
       }
 
       const settings = {
-        pointsOfInterest: [selectedFocusPoint]
+        pointsOfInterest: [selectedFocusPoint],
+        focusMode: modes.includes("single-shot")
+          ? "single-shot"
+          : "continuous"
       };
-
-      if (modes.includes("single-shot")) {
-        settings.focusMode = "single-shot";
-      } else if (modes.includes("continuous")) {
-        settings.focusMode = "continuous";
-      }
 
       await track.applyConstraints({
         advanced: [settings]
       });
 
+      const currentSettings = track.getSettings
+        ? track.getSettings()
+        : {};
+
+      // No afirmar que ha enfocado si no podemos comprobarlo
+      if (currentSettings.focusMode &&
+          currentSettings.focusMode !== settings.focusMode) {
+        focusLocked = false;
+        showMessage("La cámara no ha aceptado el modo de enfoque");
+        return;
+      }
+
       focusLocked = false;
 
-      // Intentar mantener fijo el enfoque si existe modo manual
+      // Intentar bloquear después de establecer el punto
       if (modes.includes("manual")) {
-        try {
-          await track.applyConstraints({
-            advanced: [{ focusMode: "manual" }]
-          });
+        await track.applyConstraints({
+          advanced: [{ focusMode: "manual" }]
+        });
 
-          focusLocked = true;
-          showMessage("Enfoque seleccionado y bloqueo aplicado");
-          return;
+        const lockedSettings = track.getSettings
+          ? track.getSettings()
+          : {};
 
-        } catch (error) {
-          console.info("No se pudo bloquear el enfoque:", error);
-        }
+        focusLocked = lockedSettings.focusMode === "manual";
       }
 
-      if (modes.includes("single-shot")) {
-        showMessage("Enfoque realizado. Bloqueo permanente no disponible");
-      } else {
-        showMessage("Punto seleccionado. La cámara puede seguir enfocando automáticamente");
-      }
+      showMessage(
+        focusLocked
+          ? "Bloqueo de enfoque activado"
+          : "Solicitud de enfoque enviada; bloqueo no confirmado"
+      );
 
     } catch (error) {
-      console.info("Control de enfoque no disponible:", error);
-      showMessage("El móvil no permite controlar el enfoque desde la aplicación");
+      focusLocked = false;
+      console.info("Enfoque no disponible:", error);
+      showMessage("La cámara no permite aplicar este enfoque");
     }
   }
 
-  // Detectar toques en la zona de cámara, aunque haya capas superpuestas
   document.addEventListener("pointerdown", event => {
-    if (event.button !== undefined && event.button !== 0) return;
     if (isRecording || isStarting) return;
+    if (!focusVideo.srcObject || focusVideo.readyState < 2) return;
 
     const rect = focusVideo.getBoundingClientRect();
-
     const x = event.clientX;
     const y = event.clientY;
 
     if (
       x < rect.left || x > rect.right ||
       y < rect.top || y > rect.bottom
-    ) {
-      return;
-    }
+    ) return;
 
-    // No interpretar los controles como puntos de enfoque
-    const controls = document.elementFromPoint(x, y);
+    const target = document.elementFromPoint(x, y);
 
-    if (controls && controls.closest(
+    if (target?.closest(
       "button, input, select, textarea, .settings-panel, .top-bar"
-    )) {
-      return;
-    }
-
-    if (!focusVideo.srcObject || focusVideo.readyState < 2) return;
-
-    // El círculo aparece antes de intentar enfocar
-    showMarker(x, y);
+    )) return;
 
     selectedFocusPoint = getPoint(x, y);
     focusLocked = false;
 
+    showMarker(x, y);
     applySelectedFocus();
 
   }, true);
 
-  // Reaplicar el punto elegido justo antes de iniciar la grabación
   const originalStartRecording = startRecording;
 
   startRecording = async function() {
     if (isRecording || isStarting) return;
 
-    if (selectedFocusPoint && !focusLocked) {
+    if (selectedFocusPoint) {
       await applySelectedFocus();
     }
 
