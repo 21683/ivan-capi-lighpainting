@@ -1,4 +1,3 @@
-
 /* =========================================
    IVAN CAPI LIGHTPAINTING
    MOTOR DE CAMARA Y ESTELAS LUMINOSAS
@@ -49,7 +48,6 @@ let recordingCanvasStream = null;
 let zoomCapability = null;
 
 let lastFrameTime = 0;
-let frameCounter = 0;
 
 const WORK_WIDTH = 480;
 const WORK_HEIGHT = 270;
@@ -96,7 +94,7 @@ function resizeCanvases() {
 
   firstFrame = null;
 
-  if (video.readyState >= 2) {
+  if (video.readyState >= 2 && !isRecording) {
     captureFirstFrame();
   }
 }
@@ -279,7 +277,7 @@ zoomControl.addEventListener("input", async () => {
 
     } else {
 
-      showMessage("Zoom óptico no disponible");
+      showMessage("Zoom óptico no disponible en este dispositivo");
     }
 
   } catch (error) {
@@ -293,6 +291,11 @@ zoomControl.addEventListener("input", async () => {
 // =========================================
 
 function detectLights() {
+
+  // IMPORTANTE:
+  // No detectamos ni acumulamos luz si no estamos grabando.
+
+  if (!isRecording) return;
 
   if (!video.videoWidth || !video.videoHeight) return;
 
@@ -335,7 +338,7 @@ function detectLights() {
 
     } else {
 
-      // Conservamos el color real de la fuente
+      // Conservamos el color real de la fuente.
       pixels[i + 3] = alpha;
     }
   }
@@ -343,9 +346,6 @@ function detectLights() {
   workCtx.putImageData(image, 0, 0);
 
   const naturalMode = trailMode.value === "natural";
-
-  // Modo continuo: acumulación más intensa
-  // Modo natural: conserva más variaciones de intensidad
 
   if (naturalMode) {
     trailCtx.globalAlpha = 0.85;
@@ -355,7 +355,7 @@ function detectLights() {
 
   trailCtx.globalCompositeOperation = "lighter";
 
-  // Resplandor alrededor de la fuente luminosa
+  // Resplandor alrededor de la fuente luminosa.
 
   trailCtx.save();
 
@@ -371,7 +371,7 @@ function detectLights() {
 
   trailCtx.restore();
 
-  // Conservamos la forma y el color detectados
+  // Conservamos forma y color detectados.
 
   trailCtx.globalAlpha = naturalMode ? 0.8 : 1;
   trailCtx.filter = "none";
@@ -428,16 +428,16 @@ function processFrames(timestamp) {
 
     resizeCanvases();
 
-    // Procesamos luz aproximadamente 20 veces por segundo
+    // SOLO detectamos luz mientras estamos grabando.
 
-    if (timestamp - lastFrameTime > 50) {
+    if (isRecording && timestamp - lastFrameTime > 50) {
 
       detectLights();
 
       lastFrameTime = timestamp;
     }
 
-    // Mostramos las estelas en pantalla
+    // Mostramos las estelas acumuladas.
 
     ctx.clearRect(
       0, 0,
@@ -450,7 +450,7 @@ function processFrames(timestamp) {
       0, 0
     );
 
-    // Composición para grabación
+    // Composición para el vídeo.
 
     if (isRecording) {
       drawRecordingFrame();
@@ -501,6 +501,10 @@ function waitForTimer(seconds) {
 
 function getVideoFormat() {
 
+  if (!window.MediaRecorder) {
+    return "";
+  }
+
   const formats = [
     "video/mp4",
     "video/webm;codecs=vp9",
@@ -531,13 +535,25 @@ async function startRecording() {
 
   if (isRecording) return;
 
+  if (!window.MediaRecorder ||
+      !recordingCanvas.captureStream) {
+    showMessage("La grabación no está disponible en este navegador");
+    return;
+  }
+
   const seconds = Number(timerControl.value);
+
+  recordButton.disabled = true;
 
   await waitForTimer(seconds);
 
   clearTrails();
 
   captureFirstFrame();
+
+  // Reiniciamos el reloj de detección.
+
+  lastFrameTime = 0;
 
   recordedChunks = [];
 
@@ -577,6 +593,10 @@ async function startRecording() {
   } catch (error) {
 
     console.error(error);
+
+    isRecording = false;
+    recordButton.disabled = false;
+    stopButton.disabled = true;
 
     showMessage("No se pudo iniciar la grabación");
   }
@@ -632,7 +652,7 @@ function saveRecording() {
 
   saveFinalPhoto();
 
-  recordingStatus.textContent = "PREPARADO";
+  recordingStatus.textContent = "CAMARA ACTIVA";
 
   showMessage("Vídeo y fotografía guardados");
 }
@@ -652,14 +672,14 @@ function saveFinalPhoto() {
 
   const finalCtx = finalCanvas.getContext("2d");
 
-  // Fondo: exclusivamente el primer fotograma
+  // Fondo: exclusivamente el primer fotograma.
 
   finalCtx.drawImage(
     firstFrame,
     0, 0
   );
 
-  // Encima: todas las estelas acumuladas
+  // Encima: todas las estelas acumuladas.
 
   finalCtx.globalCompositeOperation = "lighter";
 
@@ -765,7 +785,7 @@ galleryInput.addEventListener("change", event => {
 
 window.addEventListener("resize", () => {
 
-  if (cameraStream) {
+  if (cameraStream && !isRecording) {
     resizeCanvases();
   }
 });
