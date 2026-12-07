@@ -1,6 +1,7 @@
+
 /* =====================================================
    IVAN CAPI LIGHTPAINTING
-   Acumulacion de trazas por diferencia entre fotogramas
+   Medicion inicial + acumulacion de luz + boton borrar
 ===================================================== */
 
 const video = document.getElementById("camera");
@@ -21,7 +22,6 @@ const message = document.getElementById("message");
 const zoomControl = document.getElementById("zoom");
 const sensitivityControl = document.getElementById("sensitivity");
 const trailMode = document.getElementById("trailMode");
-const captureMode = document.getElementById("captureMode");
 const timerControl = document.getElementById("timer");
 const galleryInput = document.getElementById("galleryInput");
 
@@ -29,32 +29,44 @@ let cameraStream = null;
 let recorder = null;
 let recordedChunks = [];
 let recordingCanvasStream = null;
+
 let isRecording = false;
 let isStarting = false;
 let animationId = null;
 let firstFrame = null;
 let zoomCapability = null;
 let lastFrameTime = 0;
+let lastAnalysisTime = 0;
 
-// Canvas donde se acumulan las trazas.
+// Canvas de acumulacion de trazas.
 const trailCanvas = document.createElement("canvas");
 const trailCtx = trailCanvas.getContext("2d");
 
-// Canvas de análisis a baja resolución para que funcione en móviles.
+// Canvas de analisis.
 const workCanvas = document.createElement("canvas");
-const workCtx = workCanvas.getContext("2d", { willReadFrequently: true });
-const previousCanvas = document.createElement("canvas");
-const previousCtx = previousCanvas.getContext("2d", { willReadFrequently: true });
+const workCtx = workCanvas.getContext("2d", {
+  willReadFrequently: true
+});
 
-// Canvas compuesto que se graba: vídeo en directo + trazas.
+const previousCanvas = document.createElement("canvas");
+const previousCtx = previousCanvas.getContext("2d", {
+  willReadFrequently: true
+});
+
+// Canvas del video final.
 const recordingCanvas = document.createElement("canvas");
 const recordingCtx = recordingCanvas.getContext("2d");
 
 const WORK_WIDTH = 480;
 const WORK_HEIGHT = 270;
 
-// Diferencia mínima de brillo entre un fotograma y el anterior.
-const CHANGE_THRESHOLD = 38;
+// Sensibilidad de deteccion.
+const CHANGE_THRESHOLD = 48;
+const MEASUREMENT_TIME = 2500;
+
+/* =====================================================
+   MENSAJES
+===================================================== */
 
 function showMessage(text) {
   if (!message) return;
@@ -69,6 +81,10 @@ function showMessage(text) {
   }, 3500);
 }
 
+/* =====================================================
+   BOTONES
+===================================================== */
+
 function setMainButton(recording) {
   if (!cameraButton) return;
 
@@ -78,13 +94,36 @@ function setMainButton(recording) {
     ? '<span>■</span><small>Parar</small>'
     : '<span>●</span><small>Grabar</small>';
 
-  cameraButton.setAttribute(
-    "aria-label",
-    recording ? "Parar grabación" : "Grabar"
-  );
-
   cameraButton.classList.toggle("recording", recording);
 }
+
+// Creamos el boton Borrar automaticamente.
+const mainButtons = document.querySelector(".main-buttons");
+
+const clearButton = document.createElement("button");
+
+clearButton.id = "clearButton";
+clearButton.className = "control-button";
+clearButton.innerHTML = '<span>⌫</span><small>Borrar</small>';
+
+if (mainButtons && settingsButton) {
+  mainButtons.insertBefore(clearButton, settingsButton);
+}
+
+// Borrar trazas sin detener la grabacion.
+clearButton.addEventListener("click", () => {
+  clearTrails();
+
+  if (cameraStream && video.readyState >= 2) {
+    resetPreviousFrame();
+  }
+
+  showMessage("Trazas borradas");
+});
+
+/* =====================================================
+   TAMAÑO Y LIENZOS
+===================================================== */
 
 function resizeCanvases() {
   const width = Math.max(
@@ -97,9 +136,13 @@ function resizeCanvases() {
     Math.floor(video.clientHeight || window.innerHeight)
   );
 
-  if (canvas.width === width && canvas.height === height) return;
+  if (
+    canvas.width === width &&
+    canvas.height === height
+  ) {
+    return;
+  }
 
-  // No cambiar dimensiones a mitad de una toma.
   if (isRecording) return;
 
   canvas.width = width;
@@ -134,6 +177,10 @@ function clearTrails() {
   );
 }
 
+/* =====================================================
+   FOTOGRAMA INICIAL
+===================================================== */
+
 function captureFirstFrame() {
   if (
     !video.videoWidth ||
@@ -162,6 +209,10 @@ function captureFirstFrame() {
   firstFrame = base;
 }
 
+/* =====================================================
+   CAMARA
+===================================================== */
+
 async function startCamera() {
   if (cameraStream) return true;
 
@@ -170,7 +221,7 @@ async function startCamera() {
     !navigator.mediaDevices.getUserMedia
   ) {
     showMessage(
-      "La cámara necesita una conexión segura HTTPS y un navegador compatible."
+      "La camara necesita HTTPS y un navegador compatible."
     );
 
     return false;
@@ -179,7 +230,6 @@ async function startCamera() {
   try {
     cameraStream = await navigator.mediaDevices.getUserMedia({
       audio: false,
-
       video: {
         facingMode: { ideal: "environment" },
         width: { ideal: 1920 },
@@ -191,7 +241,6 @@ async function startCamera() {
 
     await video.play();
 
-    // Espera a que el vídeo tenga dimensiones reales.
     if (!video.videoWidth) {
       await new Promise(resolve => {
         video.addEventListener(
@@ -212,7 +261,7 @@ async function startCamera() {
     setMainButton(false);
 
     showMessage(
-      "Cámara preparada. Pulsa el botón rojo para grabar."
+      "Camara preparada. Pulsa Grabar."
     );
 
     if (!animationId) {
@@ -222,46 +271,23 @@ async function startCamera() {
     return true;
 
   } catch (error) {
-    console.error("Error al activar cámara:", error);
+    console.error("Error de camara:", error);
 
     cameraStream = null;
 
     recordingStatus.textContent = "SIN CAMARA";
 
     showMessage(
-      "No se pudo activar la cámara. Revisa el permiso del navegador."
+      "No se pudo activar la camara. Revisa los permisos."
     );
 
     return false;
   }
 }
 
-function stopCamera() {
-  if (isRecording) {
-    stopRecording();
-  }
-
-  if (animationId) {
-    cancelAnimationFrame(animationId);
-  }
-
-  animationId = null;
-
-  if (cameraStream) {
-    cameraStream.getTracks().forEach(track => track.stop());
-  }
-
-  cameraStream = null;
-  video.srcObject = null;
-
-  clearTrails();
-
-  firstFrame = null;
-
-  recordingStatus.textContent = "SIN CAMARA";
-
-  setMainButton(false);
-}
+/* =====================================================
+   ZOOM
+===================================================== */
 
 async function setupZoom() {
   const track = cameraStream?.getVideoTracks()[0];
@@ -290,11 +316,7 @@ async function setupZoom() {
 
   } catch (error) {
     zoomCapability = null;
-
-    console.log(
-      "Control de zoom no disponible",
-      error
-    );
+    console.log("Zoom no disponible:", error);
   }
 }
 
@@ -312,30 +334,46 @@ zoomControl?.addEventListener("input", async () => {
       });
 
     } else {
-      // Zoom digital de respaldo.
       const value = Number(zoomControl.value);
 
       video.style.transform = `scale(${value})`;
       video.style.transformOrigin = "center center";
 
-      if (canvas) {
-        canvas.style.transform = `scale(${value})`;
-        canvas.style.transformOrigin = "center center";
-      }
+      canvas.style.transform = `scale(${value})`;
+      canvas.style.transformOrigin = "center center";
 
       showMessage("Zoom digital");
     }
 
   } catch (error) {
-    console.log(
-      "No se pudo aplicar el zoom",
-      error
-    );
+    console.log("Error de zoom:", error);
   }
 });
 
-// Copia el fotograma actual al lienzo de análisis.
-function drawAnalysisFrame() {
+/* =====================================================
+   MEDICION INICIAL
+===================================================== */
+
+// Espera a que la camara estabilice la imagen.
+// La referencia se toma al final de esta espera.
+function waitForStableScene() {
+  return new Promise(resolve => {
+    showMessage("Midiendo luz ambiente...");
+
+    setTimeout(() => {
+      resolve();
+    }, MEASUREMENT_TIME);
+  });
+}
+
+// Guarda la imagen de referencia SIN modificarla.
+function resetPreviousFrame() {
+  workCanvas.width = WORK_WIDTH;
+  workCanvas.height = WORK_HEIGHT;
+
+  previousCanvas.width = WORK_WIDTH;
+  previousCanvas.height = WORK_HEIGHT;
+
   workCtx.drawImage(
     video,
     0,
@@ -343,10 +381,21 @@ function drawAnalysisFrame() {
     WORK_WIDTH,
     WORK_HEIGHT
   );
+
+  previousCtx.clearRect(
+    0,
+    0,
+    WORK_WIDTH,
+    WORK_HEIGHT
+  );
+
+  previousCtx.drawImage(workCanvas, 0, 0);
 }
 
-// Compara los fotogramas y acumula solamente
-// los píxeles luminosos que han cambiado.
+/* =====================================================
+   DETECCION DE LUZ NUEVA
+===================================================== */
+
 function detectNewLight() {
   if (
     !isRecording ||
@@ -356,9 +405,15 @@ function detectNewLight() {
     return;
   }
 
-  drawAnalysisFrame();
+  // Capturamos la imagen actual.
+  workCtx.drawImage(
+    video,
+    0,
+    0,
+    WORK_WIDTH,
+    WORK_HEIGHT
+  );
 
-  // Primero leemos la imagen actual.
   const current = workCtx.getImageData(
     0,
     0,
@@ -366,9 +421,6 @@ function detectNewLight() {
     WORK_HEIGHT
   );
 
-  const currentPixels = current.data;
-
-  // Leemos la imagen ANTERIOR antes de actualizarla.
   const previous = previousCtx.getImageData(
     0,
     0,
@@ -376,13 +428,12 @@ function detectNewLight() {
     WORK_HEIGHT
   );
 
+  const currentPixels = current.data;
   const previousPixels = previous.data;
 
   const sensitivity = Number(
     sensitivityControl?.value || 110
   );
-
-  const changeThreshold = CHANGE_THRESHOLD;
 
   let found = false;
 
@@ -400,6 +451,7 @@ function detectNewLight() {
     const oldB = previousPixels[i + 2];
 
     const brightness = Math.max(r, g, b);
+
     const oldBrightness = Math.max(
       oldR,
       oldG,
@@ -408,14 +460,14 @@ function detectNewLight() {
 
     const increase = brightness - oldBrightness;
 
-    // El punto debe ser luminoso y haber cambiado.
+    // Solo acepta un aumento importante de luminosidad.
     if (
       brightness >= sensitivity &&
-      increase >= changeThreshold
+      increase >= CHANGE_THRESHOLD
     ) {
       const strength = Math.min(
         1,
-        (increase - changeThreshold + 45) / 150
+        (increase - CHANGE_THRESHOLD + 45) / 150
       );
 
       currentPixels[i + 3] = Math.round(
@@ -438,7 +490,7 @@ function detectNewLight() {
 
     trailCtx.globalCompositeOperation = "lighter";
 
-    // Halo discreto.
+    // Halo exterior.
     trailCtx.globalAlpha = natural ? 0.18 : 0.10;
     trailCtx.filter = "blur(5px)";
 
@@ -450,7 +502,7 @@ function detectNewLight() {
       trailCanvas.height
     );
 
-    // Núcleo de la luz.
+    // Luz principal.
     trailCtx.globalAlpha = natural ? 0.82 : 1;
     trailCtx.filter = "none";
 
@@ -465,8 +517,10 @@ function detectNewLight() {
     trailCtx.restore();
   }
 
-  // Actualizamos la referencia con el fotograma original,
-  // para compararlo con el siguiente.
+  // Guardamos la imagen ORIGINAL actual como referencia
+  // para la siguiente comparacion.
+  // Importante: se vuelve a dibujar desde el video,
+  // porque workCanvas puede contener los pixeles modificados.
   previousCtx.clearRect(
     0,
     0,
@@ -474,27 +528,18 @@ function detectNewLight() {
     WORK_HEIGHT
   );
 
-  previousCtx.drawImage(workCanvas, 0, 0);
-}
-
-function resetPreviousFrame() {
-  workCanvas.width = WORK_WIDTH;
-  workCanvas.height = WORK_HEIGHT;
-
-  previousCanvas.width = WORK_WIDTH;
-  previousCanvas.height = WORK_HEIGHT;
-
-  previousCtx.clearRect(
+  previousCtx.drawImage(
+    video,
     0,
     0,
     WORK_WIDTH,
     WORK_HEIGHT
   );
-
-  drawAnalysisFrame();
-
-  previousCtx.drawImage(workCanvas, 0, 0);
 }
+
+/* =====================================================
+   VIDEO COMPUESTO
+===================================================== */
 
 function drawRecordingFrame() {
   if (
@@ -513,7 +558,7 @@ function drawRecordingFrame() {
 
   recordingCtx.globalCompositeOperation = "source-over";
 
-  // Imagen de cámara en directo.
+  // Escena en directo.
   recordingCtx.drawImage(
     video,
     0,
@@ -522,13 +567,17 @@ function drawRecordingFrame() {
     recordingCanvas.height
   );
 
-  // Trazas acumuladas encima.
+  // Trazas acumuladas.
   recordingCtx.globalCompositeOperation = "lighter";
 
   recordingCtx.drawImage(trailCanvas, 0, 0);
 
   recordingCtx.globalCompositeOperation = "source-over";
 }
+
+/* =====================================================
+   BUCLE PRINCIPAL
+===================================================== */
 
 function processFrames(timestamp) {
   if (!cameraStream) return;
@@ -538,10 +587,10 @@ function processFrames(timestamp) {
 
     if (
       isRecording &&
-      timestamp - lastFrameTime >= 50
+      timestamp - lastAnalysisTime >= 50
     ) {
       detectNewLight();
-      lastFrameTime = timestamp;
+      lastAnalysisTime = timestamp;
     }
 
     ctx.clearRect(
@@ -561,10 +610,15 @@ function processFrames(timestamp) {
   animationId = requestAnimationFrame(processFrames);
 }
 
+/* =====================================================
+   TEMPORIZADOR
+===================================================== */
+
 function waitForTimer(seconds) {
   return new Promise(resolve => {
     if (seconds <= 0) {
-      return resolve();
+      resolve();
+      return;
     }
 
     let remaining = seconds;
@@ -576,15 +630,17 @@ function waitForTimer(seconds) {
 
       if (remaining > 0) {
         showMessage("Comenzamos en " + remaining);
-
       } else {
         clearInterval(timer);
         resolve();
       }
-
     }, 1000);
   });
 }
+
+/* =====================================================
+   GRABACION
+===================================================== */
 
 function getVideoFormat() {
   if (!window.MediaRecorder) return "";
@@ -610,7 +666,6 @@ async function startRecording() {
 
   if (!cameraStream) {
     const ready = await startCamera();
-
     if (!ready) return;
   }
 
@@ -619,36 +674,40 @@ async function startRecording() {
     !recordingCanvas.captureStream
   ) {
     showMessage(
-      "Este navegador no permite grabar el vídeo compuesto."
+      "Este navegador no permite grabar el video compuesto."
     );
-
     return;
   }
 
   isStarting = true;
-
   cameraButton.disabled = true;
 
   try {
-    const seconds = Number(
-      timerControl?.value || 0
-    );
+    const seconds = Number(timerControl?.value || 0);
 
     await waitForTimer(seconds);
 
+    // BORRAMOS cualquier traza anterior.
     clearTrails();
 
+    // MEDICION: esperamos antes de tomar la referencia.
+    await waitForStableScene();
+
+    // FOTOGRAFIA FIJA inicial.
     captureFirstFrame();
 
     if (!firstFrame) {
-      throw new Error(
-        "No se pudo capturar la imagen inicial."
-      );
+      throw new Error("No se pudo capturar el fondo.");
     }
 
+    // REFERENCIA de la escena.
     resetPreviousFrame();
 
-    lastFrameTime = 0;
+    // Dejamos estabilizar la referencia.
+    await new Promise(resolve => setTimeout(resolve, 500));
+
+    // Tomamos una segunda referencia limpia.
+    resetPreviousFrame();
 
     recordedChunks = [];
 
@@ -662,31 +721,28 @@ async function startRecording() {
     );
 
     recorder.ondataavailable = event => {
-      if (
-        event.data &&
-        event.data.size > 0
-      ) {
+      if (event.data && event.data.size > 0) {
         recordedChunks.push(event.data);
       }
     };
 
     recorder.onerror = event => {
-      console.error("Error de grabación:", event);
-
-      showMessage(
-        "Se ha producido un error durante la grabación."
-      );
+      console.error("Error de grabacion:", event);
+      showMessage("Error durante la grabacion.");
     };
 
     recorder.onstop = saveRecording;
 
+    // Primero activamos el estado de grabacion.
+    isRecording = true;
+    lastAnalysisTime = 0;
+
+    // Iniciamos el video compuesto.
     recorder.start(1000);
 
-    isRecording = true;
     isStarting = false;
 
     cameraButton.disabled = false;
-
     setMainButton(true);
 
     if (stopButton) {
@@ -696,7 +752,7 @@ async function startRecording() {
     recordingStatus.textContent = "GRABANDO";
 
     showMessage(
-      "Grabando escena y acumulando solo luz nueva"
+      "Grabando. Mueve ahora tu fuente de luz."
     );
 
   } catch (error) {
@@ -706,12 +762,9 @@ async function startRecording() {
     isStarting = false;
 
     cameraButton.disabled = false;
-
     setMainButton(false);
 
-    showMessage(
-      "No se pudo iniciar la grabación."
-    );
+    showMessage("No se pudo iniciar la grabacion.");
   }
 }
 
@@ -736,10 +789,12 @@ function stopRecording() {
     recordingCanvasStream = null;
   }
 
-  showMessage(
-    "Preparando vídeo y fotografía..."
-  );
+  showMessage("Preparando video y fotografia...");
 }
+
+/* =====================================================
+   GUARDAR VIDEO Y FOTOGRAFIA
+===================================================== */
 
 function saveRecording() {
   const mimeType = recorder?.mimeType || "video/webm";
@@ -753,7 +808,7 @@ function saveRecording() {
     ? "mp4"
     : "webm";
 
-  if (videoBlob.size) {
+  if (videoBlob.size > 0) {
     downloadFile(
       videoBlob,
       "ivan-capi-lightpainting." + extension
@@ -764,9 +819,7 @@ function saveRecording() {
 
   recordingStatus.textContent = "CAMARA ACTIVA";
 
-  showMessage(
-    "Vídeo y fotografía preparados"
-  );
+  showMessage("Video y fotografia preparados");
 }
 
 function saveFinalPhoto() {
@@ -779,10 +832,10 @@ function saveFinalPhoto() {
 
   const finalCtx = finalCanvas.getContext("2d");
 
-  // Fondo fijo: el primer fotograma de la toma.
+  // Solo el primer fotograma como fondo.
   finalCtx.drawImage(firstFrame, 0, 0);
 
-  // Encima, las trazas detectadas durante la grabación.
+  // Encima se añaden las trazas.
   finalCtx.globalCompositeOperation = "lighter";
 
   finalCtx.drawImage(trailCanvas, 0, 0);
@@ -808,9 +861,7 @@ function downloadFile(blob, filename) {
   link.download = filename;
 
   document.body.appendChild(link);
-
   link.click();
-
   link.remove();
 
   setTimeout(() => {
@@ -818,7 +869,11 @@ function downloadFile(blob, filename) {
   }, 10000);
 }
 
-// Botón rojo: inicia y detiene la grabación.
+/* =====================================================
+   CONTROLES
+===================================================== */
+
+// Boton rojo: grabar / parar.
 cameraButton?.addEventListener("click", () => {
   if (isRecording) {
     stopRecording();
@@ -827,7 +882,7 @@ cameraButton?.addEventListener("click", () => {
   }
 });
 
-// Ocultamos los botones antiguos de grabar y parar.
+// Ocultamos los botones antiguos.
 if (oldRecordButton) {
   oldRecordButton.style.display = "none";
 }
@@ -836,11 +891,9 @@ if (stopButton) {
   stopButton.style.display = "none";
 }
 
-stopButton?.addEventListener(
-  "click",
-  stopRecording
-);
+stopButton?.addEventListener("click", stopRecording);
 
+// Panel FN.
 settingsButton?.addEventListener("click", () => {
   settingsPanel?.classList.remove("hidden");
 });
@@ -849,6 +902,7 @@ closeSettings?.addEventListener("click", () => {
   settingsPanel?.classList.add("hidden");
 });
 
+// Galeria: por ahora abre el selector de archivos del dispositivo.
 galleryButton?.addEventListener("click", () => {
   galleryInput?.click();
 });
@@ -861,10 +915,9 @@ galleryInput?.addEventListener("change", event => {
       files.length + " archivo(s) seleccionado(s)"
     );
   }
-
-  // La galería interna todavía no está implementada.
 });
 
+// Ajuste al cambiar la orientacion.
 window.addEventListener("resize", () => {
   if (cameraStream && !isRecording) {
     resizeCanvases();
@@ -872,20 +925,19 @@ window.addEventListener("resize", () => {
   }
 });
 
+// Liberar la camara al abandonar la pagina.
 window.addEventListener("pagehide", () => {
   if (cameraStream) {
-    cameraStream
-      .getTracks()
-      .forEach(track => track.stop());
+    cameraStream.getTracks().forEach(track => track.stop());
   }
 });
 
-// Intento de apertura automática de cámara al cargar.
-// El navegador puede exigir que el usuario acepte el permiso.
+/* =====================================================
+   INICIO
+===================================================== */
+
 window.addEventListener("load", () => {
   startCamera();
 });
 
-console.log(
-  "Iván Capi lighpainting preparado"
-);
+console.log("Ivan Capi Lightpainting preparado");
