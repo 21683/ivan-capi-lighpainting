@@ -1,7 +1,7 @@
 
 /* ==================================
-   IVÁN CAPI LIGHTPAINTING
-   DISEÑO PRINCIPAL V2
+   IVAN CAPI LIGHTPAINTING
+   DISEÑO PRINCIPAL
 ================================== */
 
 * {
@@ -18,7 +18,6 @@ body {
   background: #080d18;
   font-family: Arial, sans-serif;
   color: white;
-  overscroll-behavior: none;
 }
 
 #app {
@@ -59,15 +58,14 @@ body {
   top: env(safe-area-inset-top, 12px);
   left: 0;
   width: 100%;
-  padding: 16px 18px;
+  padding: 18px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   z-index: 5;
   background: linear-gradient(
     to bottom,
-    rgba(0,0,0,.62),
-    rgba(0,0,0,.12),
+    rgba(0,0,0,.55),
     transparent
   );
 }
@@ -101,13 +99,9 @@ body {
   top: 20%;
   left: 50%;
   transform: translateX(-50%);
-  max-width: 90%;
   padding: 10px 18px;
-  border: 1px solid rgba(255,255,255,.12);
   border-radius: 20px;
-  background: rgba(0,0,0,.48);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(0,0,0,.45);
   font-size: 12px;
   text-align: center;
   z-index: 4;
@@ -125,8 +119,7 @@ body {
   z-index: 6;
   background: linear-gradient(
     to top,
-    rgba(0,0,0,.78),
-    rgba(0,0,0,.30),
+    rgba(0,0,0,.75),
     transparent
   );
 }
@@ -143,16 +136,21 @@ body {
 .zoom-control label {
   font-size: 10px;
   letter-spacing: 1px;
-  color: #eee;
-  white-space: nowrap;
+  color: #ddd;
 }
 
 .zoom-control input {
   flex: 1;
-  min-width: 0;
 }
 
 /* BOTONES */
+
+.main-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 6px;
+}
 
 button {
   color: white;
@@ -160,16 +158,6 @@ button {
   background: rgba(15,22,35,.75);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-  transition:
-    background .2s ease,
-    border-color .2s ease,
-    transform .15s ease;
-}
-
-button:active {
-  transform: scale(.96);
-  background: rgba(65,75,95,.9);
 }
 
 .control-button {
@@ -201,9 +189,7 @@ button:active {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  box-shadow:
-    0 0 20px rgba(255,20,40,.35),
-    inset 0 0 12px rgba(255,255,255,.12);
+  box-shadow: 0 0 20px rgba(255,20,40,.35);
 }
 
 .record-button span {
@@ -217,173 +203,69 @@ button:active {
 button:disabled {
   opacity: .35;
   cursor: default;
-  transform: none;
 }
 
-/* PANEL FN - CRISTAL TRANSLÚCIDO */
+/* PANEL FN */
 
 .settings-panel {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: min(90%, 390px);
-  max-height: 78%;
+  width: min(88%, 380px);
+  max-height: 75%;
   overflow-y: auto;
-  overscroll-behavior: contain;
   padding: 22px;
-  border: 1px solid rgba(255,255,255,.24);
-  border-radius: 22px;
-
-  background: rgba(10,16,30,.66);
-
-  backdrop-filter: blur(24px) saturate(145%);
-  -webkit-backdrop-filter: blur(24px) saturate(145%);
-
-  box-shadow:
-    0 12px 45px rgba(0,0,0,.42),
-    inset 0 1px 0 rgba(255,255,255,.10);
-
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 20px;
+  background: rgba(8,13,24,.94);
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
   z-index: 10;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255,255,255,.35) transparent;
-}
-
-.settings-panel::-webkit-scrollbar {
-  width: 5px;
-}
-
-.settings-panel::-webkit-scrollbar-thumb {
-  background: rgba(255,255,255,.3);
-  border-radius: 10px;
 }
 
 .settings-panel h2 {
   font-size: 19px;
   margin-bottom: 20px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid rgba(255,255,255,.16);
-  letter-spacing: .5px;
 }
 
 .settings-panel label {
   display: block;
   font-size: 12px;
-  margin: 17px 0 9px;
-  color: rgba(255,255,255,.88);
-  letter-spacing: .2px;
+  margin: 16px 0 8px;
+  color: #ddd;
 }
 
 .settings-panel select {
   width: 100%;
   padding: 12px;
-  border-radius: 11px;
-  border: 1px solid rgba(255,255,255,.20);
-  background: rgba(23,32,51,.76);
+  border-radius: 9px;
+  border: 1px solid #444;
+  background: #172033;
   color: white;
-  outline: none;
-}
-
-.settings-panel select:focus {
-  border-color: rgba(255,65,85,.8);
 }
 
 .settings-panel input {
   width: 100%;
 }
 
-/* FILAS DE CONTROLES Y PORCENTAJES */
-
-.settings-panel .setting-row,
-.settings-panel .range-row,
-.settings-panel .slider-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+.settings-panel button {
+  width: 100%;
+  margin-top: 20px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #b71c2c;
 }
 
-.settings-panel .setting-row input[type="range"],
-.settings-panel .range-row input[type="range"],
-.settings-panel .slider-row input[type="range"] {
-  flex: 1;
-  min-width: 0;
-}
-
-.settings-panel output,
-.settings-panel .range-value,
-.settings-panel .slider-value,
-.settings-panel .percentage,
-.settings-panel .percent-value {
-  min-width: 48px;
-  text-align: right;
-  color: #ff6977;
-  font-size: 12px;
-  font-weight: bold;
-  font-variant-numeric: tabular-nums;
+.hidden {
+  display: none;
 }
 
 /* DESLIZADORES */
 
 input[type="range"] {
-  appearance: none;
-  -webkit-appearance: none;
-  height: 5px;
-  border-radius: 10px;
-  background: rgba(255,255,255,.25);
   accent-color: #ff303f;
   cursor: pointer;
-  outline: none;
-}
-
-input[type="range"]::-webkit-slider-thumb {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #ff3548;
-  border: 2px solid white;
-  box-shadow: 0 0 10px rgba(255,40,65,.55);
-}
-
-input[type="range"]::-moz-range-thumb {
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  background: #ff3548;
-  border: 2px solid white;
-  box-shadow: 0 0 10px rgba(255,40,65,.55);
-}
-
-/* BOTÓN CERRAR / ACCIONES FN */
-
-.settings-panel button {
-  width: 100%;
-  margin-top: 20px;
-  padding: 12px;
-  border-radius: 11px;
-  background: rgba(183,28,44,.85);
-  border: 1px solid rgba(255,100,115,.35);
-  font-weight: bold;
-}
-
-.settings-panel button:active {
-  background: rgba(220,35,55,.95);
-}
-
-/* SEPARADORES OPCIONALES */
-
-.settings-panel hr {
-  border: 0;
-  border-top: 1px solid rgba(255,255,255,.13);
-  margin: 17px 0;
-}
-
-/* OCULTAR ELEMENTOS */
-
-.hidden {
-  display: none !important;
 }
 
 /* PANTALLA HORIZONTAL */
@@ -410,16 +292,6 @@ input[type="range"]::-moz-range-thumb {
   .message {
     top: 25%;
   }
-
-  .settings-panel {
-    max-height: 84%;
-    width: min(80%, 440px);
-    padding: 17px 21px;
-  }
-
-  .settings-panel label {
-    margin: 12px 0 7px;
-  }
 }
 
 /* PANTALLAS PEQUEÑAS */
@@ -436,32 +308,5 @@ input[type="range"]::-moz-range-thumb {
 
   .app-name {
     font-size: 12px;
-  }
-
-  .settings-panel {
-    width: 94%;
-    padding: 18px;
-  }
-}
-
-/* MÓVILES CON POCA ALTURA */
-
-@media (max-height: 500px) {
-  .settings-panel {
-    max-height: 88%;
-    padding: 13px 18px;
-  }
-
-  .settings-panel h2 {
-    margin-bottom: 10px;
-  }
-
-  .settings-panel label {
-    margin: 9px 0 6px;
-  }
-
-  .settings-panel button {
-    margin-top: 12px;
-    padding: 9px;
   }
 }
