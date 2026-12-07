@@ -661,7 +661,7 @@ function findLightCandidates(current, previous) {
 
   const brightnessThreshold = Math.max(
     125,
-    Math.min(235, 155 + (sensitivity - 90) * 0.45)
+    Math.min(235, 155 - (sensitivity - 90) * 0.45)
   );
 
   const speedRatio = traceSpeed / 100;
@@ -1741,3 +1741,31 @@ console.log("Iván Capi Lightpainting preparado");
   console.log("Seguimiento mejorado activado");
 
 })();
+
+// =====================================
+// VALORES VISIBLES DE LOS DESLIZADORES
+// =====================================
+
+window.addEventListener("load", () => {
+    function addSliderReadout(sliderId, suffix = "") {
+        const slider = document.getElementById(sliderId);
+        if (!slider || slider.dataset.readoutReady) return;
+
+        const readout = document.createElement("span");
+        readout.className = "slider-readout";
+
+        function updateReadout() {
+            readout.textContent = slider.value + suffix;
+        }
+
+        slider.insertAdjacentElement("afterend", readout);
+        slider.addEventListener("input", updateReadout);
+
+        slider.dataset.readoutReady = "true";
+        updateReadout();
+    }
+
+    addSliderReadout("zoom", "×");
+    addSliderReadout("sensitivity");
+    addSliderReadout("traceSpeed");
+});

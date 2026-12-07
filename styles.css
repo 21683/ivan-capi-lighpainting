@@ -310,3 +310,23 @@ input[type="range"] {
     font-size: 12px;
   }
 }
+
+/* Mejoras visuales del panel FN */
+.settings-panel {
+    background: rgba(8, 13, 24, 0.66) !important;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+}
+
+/* Valores de los deslizadores */
+.slider-readout {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
