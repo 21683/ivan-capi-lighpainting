@@ -1469,232 +1469,275 @@ window.addEventListener("load", () => {
 
 console.log("Iván Capi Lightpainting preparado");
 
-
 /* =========================================================
-   ENFOQUE TACTIL - INDICADOR TIPO CAMARA NATIVA
+   MEJORA 1 - SEGUIMIENTO SUAVE E INTERPOLACION
+   No modifica el detector original ni la grabacion.
 ========================================================= */
 
 (() => {
-  const focusVideo = document.getElementById("camera");
-  if (!focusVideo) return;
 
-  let selectedFocusPoint = null;
-  let focusLocked = false;
-  let markerTimer = null;
+  let trackingState = null;
 
-  const style = document.createElement("style");
+  /* SELECCION INTELIGENTE DEL EMISOR */
 
-  style.textContent = `
-    #focusMarker {
-      position: fixed;
-      width: 68px;
-      height: 68px;
-      border: 2px solid #ffd54f;
-      border-radius: 5px;
-      box-sizing: border-box;
-      transform: translate(-50%, -50%) scale(1.15);
-      pointer-events: none;
-      z-index: 10000;
-      opacity: 0;
-      transition: opacity .25s ease, transform .2s ease;
+  chooseTrackedLight = function(candidates, timestamp) {
+
+    // Si se han borrado las trazas, reiniciamos el seguimiento.
+    if (!lastLight) {
+      trackingState = null;
     }
 
-    #focusMarker.active {
-      opacity: 1;
-      transform: translate(-50%, -50%) scale(1);
-    }
+    if (!candidates.length) {
 
-    #focusMarker::before,
-    #focusMarker::after {
-      content: "";
-      position: absolute;
-      background: #ffd54f;
-    }
-
-    #focusMarker::before {
-      width: 2px;
-      height: 12px;
-      left: 31px;
-      top: -7px;
-    }
-
-    #focusMarker::after {
-      width: 12px;
-      height: 2px;
-      left: -7px;
-      top: 31px;
-    }
-  `;
-
-  document.head.appendChild(style);
-
-  const marker = document.createElement("div");
-  marker.id = "focusMarker";
-  document.body.appendChild(marker);
-
-  function showMarker(x, y) {
-    clearTimeout(markerTimer);
-
-    marker.style.left = x + "px";
-    marker.style.top = y + "px";
-
-    marker.classList.remove("active");
-
-    requestAnimationFrame(() => {
-      marker.classList.add("active");
-    });
-
-    markerTimer = setTimeout(() => {
-      marker.classList.remove("active");
-    }, 1100);
-  }
-
-  function getPoint(x, y) {
-    const rect = focusVideo.getBoundingClientRect();
-    const vw = focusVideo.videoWidth;
-    const vh = focusVideo.videoHeight;
-
-    if (!vw || !vh) return null;
-
-    const scale = Math.max(rect.width / vw, rect.height / vh);
-
-    const shownWidth = vw * scale;
-    const shownHeight = vh * scale;
-
-    const cropX = (shownWidth - rect.width) / 2;
-    const cropY = (shownHeight - rect.height) / 2;
-
-    return {
-      x: Math.max(0, Math.min(1,
-        (x - rect.left + cropX) / shownWidth
-      )),
-      y: Math.max(0, Math.min(1,
-        (y - rect.top + cropY) / shownHeight
-      ))
-    };
-  }
-
-  async function applySelectedFocus() {
-    if (!selectedFocusPoint || !focusVideo.srcObject) return;
-
-    const track = focusVideo.srcObject.getVideoTracks()[0];
-
-    if (!track?.getCapabilities || !track?.applyConstraints) {
-      showMessage("El navegador no ofrece control de enfoque");
-      return;
-    }
-
-    try {
-      const capabilities = track.getCapabilities();
-      const modes = capabilities.focusMode || [];
-
-      const supported =
-        navigator.mediaDevices.getSupportedConstraints?.() || {};
-
-      const supportsPoint =
-        capabilities.pointsOfInterest !== undefined ||
-        supported.pointsOfInterest === true;
-
-      if (!supportsPoint) {
-        focusLocked = false;
-        showMessage("Tu navegador no permite enfocar directamente el punto elegido");
-        return;
+      if (
+        trackingState &&
+        timestamp - trackingState.time > 240
+      ) {
+        trackingState = null;
+        lastLight = null;
+        lastLightTime = 0;
       }
 
-      if (!modes.includes("single-shot") &&
-          !modes.includes("continuous")) {
-        showMessage("No hay un modo de enfoque compatible");
-        return;
-      }
+      return null;
+    }
 
-      const settings = {
-        pointsOfInterest: [selectedFocusPoint],
-        focusMode: modes.includes("single-shot")
-          ? "single-shot"
-          : "continuous"
-      };
+    // Primer punto: elegimos el candidato más fiable.
+    if (!trackingState) {
+      candidates.sort((a, b) => b.score - a.score);
+      return candidates[0];
+    }
 
-      await track.applyConstraints({
-        advanced: [settings]
-      });
+    const elapsed = Math.max(
+      0,
+      Math.min(120, timestamp - trackingState.time)
+    );
 
-      const currentSettings = track.getSettings
-        ? track.getSettings()
-        : {};
+    // Predecimos dónde debería encontrarse la luz.
+    const predictedX =
+      trackingState.x + trackingState.vx * elapsed;
 
-      // No afirmar que ha enfocado si no podemos comprobarlo
-      if (currentSettings.focusMode &&
-          currentSettings.focusMode !== settings.focusMode) {
-        focusLocked = false;
-        showMessage("La cámara no ha aceptado el modo de enfoque");
-        return;
-      }
+    const predictedY =
+      trackingState.y + trackingState.vy * elapsed;
 
-      focusLocked = false;
+    const speedRatio = traceSpeed / 100;
 
-      // Intentar bloquear después de establecer el punto
-      if (modes.includes("manual")) {
-        await track.applyConstraints({
-          advanced: [{ focusMode: "manual" }]
-        });
+    const maxDistance = 44 + speedRatio * 38;
 
-        const lockedSettings = track.getSettings
-          ? track.getSettings()
-          : {};
+    let best = null;
+    let bestScore = -Infinity;
 
-        focusLocked = lockedSettings.focusMode === "manual";
-      }
+    for (const candidate of candidates) {
 
-      showMessage(
-        focusLocked
-          ? "Bloqueo de enfoque activado"
-          : "Solicitud de enfoque enviada; bloqueo no confirmado"
+      const dx = candidate.x - predictedX;
+      const dy = candidate.y - predictedY;
+
+      const distance = Math.sqrt(dx * dx + dy * dy);
+
+      if (distance > maxDistance) continue;
+
+      const sizeDifference = Math.abs(
+        Math.max(candidate.width, candidate.height) -
+        trackingState.size
       );
 
-    } catch (error) {
-      focusLocked = false;
-      console.info("Enfoque no disponible:", error);
-      showMessage("La cámara no permite aplicar este enfoque");
-    }
-  }
+      const colorDifference =
+        Math.abs(candidate.r - trackingState.r) +
+        Math.abs(candidate.g - trackingState.g) +
+        Math.abs(candidate.b - trackingState.b);
 
-  document.addEventListener("pointerdown", event => {
-    if (isRecording || isStarting) return;
-    if (!focusVideo.srcObject || focusVideo.readyState < 2) return;
+      const score =
+        candidate.score -
+        distance * 1.25 -
+        sizeDifference * 0.12 -
+        colorDifference * 0.018;
 
-    const rect = focusVideo.getBoundingClientRect();
-    const x = event.clientX;
-    const y = event.clientY;
-
-    if (
-      x < rect.left || x > rect.right ||
-      y < rect.top || y > rect.bottom
-    ) return;
-
-    const target = document.elementFromPoint(x, y);
-
-    if (target?.closest(
-      "button, input, select, textarea, .settings-panel, .top-bar"
-    )) return;
-
-    selectedFocusPoint = getPoint(x, y);
-    focusLocked = false;
-
-    showMarker(x, y);
-    applySelectedFocus();
-
-  }, true);
-
-  const originalStartRecording = startRecording;
-
-  startRecording = async function() {
-    if (isRecording || isStarting) return;
-
-    if (selectedFocusPoint) {
-      await applySelectedFocus();
+      if (score > bestScore) {
+        bestScore = score;
+        best = candidate;
+      }
     }
 
-    return originalStartRecording();
+    return best;
   };
+
+
+  /* DIBUJO CONTINUO Y ADAPTATIVO */
+
+  drawTrackedLight = function(light, timestamp) {
+
+    if (!light) return;
+
+    const scaleX =
+      trailCanvas.width / ANALYSIS_WIDTH;
+
+    const scaleY =
+      trailCanvas.height / ANALYSIS_HEIGHT;
+
+    let x = light.x;
+    let y = light.y;
+
+    const natural = trailMode?.value === "natural";
+
+    const apparentSize = Math.max(
+      light.width * scaleX,
+      light.height * scaleY
+    );
+
+    // El grosor responde al tamaño del emisor.
+    const lineWidth = Math.max(
+      1.2,
+      Math.min(10, apparentSize * 0.38)
+    );
+
+    // Suavizamos ligeramente el color sin cambiar su tonalidad.
+    let r = light.r;
+    let g = light.g;
+    let b = light.b;
+
+    if (trackingState) {
+      r = trackingState.r * 0.25 + light.r * 0.75;
+      g = trackingState.g * 0.25 + light.g * 0.75;
+      b = trackingState.b * 0.25 + light.b * 0.75;
+    }
+
+    const color = `rgb(
+      ${Math.round(r)},
+      ${Math.round(g)},
+      ${Math.round(b)}
+    )`;
+
+    // Suavizado de posición.
+    if (trackingState) {
+
+      const alpha = 0.68 + (traceSpeed / 100) * 0.22;
+
+      x =
+        trackingState.x +
+        (light.x - trackingState.x) * alpha;
+
+      y =
+        trackingState.y +
+        (light.y - trackingState.y) * alpha;
+    }
+
+    const displayX = x * scaleX;
+    const displayY = y * scaleY;
+
+    trailCtx.save();
+
+    trailCtx.globalCompositeOperation = "lighter";
+    trailCtx.strokeStyle = color;
+    trailCtx.fillStyle = color;
+    trailCtx.lineWidth = lineWidth;
+    trailCtx.lineCap = "round";
+    trailCtx.lineJoin = "round";
+
+    // Unimos el punto nuevo con el anterior.
+    if (trackingState) {
+
+      const oldX = trackingState.x * scaleX;
+      const oldY = trackingState.y * scaleY;
+
+      const dx = displayX - oldX;
+      const dy = displayY - oldY;
+
+      const distance = Math.sqrt(dx * dx + dy * dy);
+
+      const elapsed = timestamp - trackingState.time;
+
+      const maxBridge =
+        Math.min(trailCanvas.width, trailCanvas.height) * 0.24;
+
+      if (elapsed <= 320 && distance <= maxBridge) {
+
+        // Interpolación de puntos para evitar huecos.
+        const steps = Math.min(
+          120,
+          Math.max(
+            1,
+            Math.ceil(distance / Math.max(1.5, lineWidth * 0.4))
+          )
+        );
+
+        trailCtx.beginPath();
+        trailCtx.moveTo(oldX, oldY);
+
+        for (let i = 1; i <= steps; i++) {
+
+          const progress = i / steps;
+
+          const pointX = oldX + dx * progress;
+          const pointY = oldY + dy * progress;
+
+          trailCtx.lineTo(pointX, pointY);
+        }
+
+        trailCtx.globalAlpha = natural ? 0.82 : 1;
+        trailCtx.stroke();
+      }
+    }
+
+    // Núcleo luminoso.
+    trailCtx.beginPath();
+
+    trailCtx.arc(
+      displayX,
+      displayY,
+      Math.max(1.4, lineWidth * 0.43),
+      0,
+      Math.PI * 2
+    );
+
+    trailCtx.globalAlpha = natural ? 0.9 : 1;
+    trailCtx.fill();
+
+    // Halo suave para conservar la sensación luminosa.
+    trailCtx.beginPath();
+
+    trailCtx.arc(
+      displayX,
+      displayY,
+      Math.max(2, lineWidth * 0.85),
+      0,
+      Math.PI * 2
+    );
+
+    trailCtx.globalAlpha = natural ? 0.10 : 0.035;
+    trailCtx.fill();
+
+    trailCtx.restore();
+
+    // Actualizamos la velocidad y posición del seguimiento.
+    let vx = 0;
+    let vy = 0;
+
+    if (trackingState) {
+
+      const elapsed = Math.max(
+        1,
+        timestamp - trackingState.time
+      );
+
+      vx = (x - trackingState.x) / elapsed;
+      vy = (y - trackingState.y) / elapsed;
+    }
+
+    trackingState = {
+      x,
+      y,
+      vx,
+      vy,
+      size: Math.max(light.width, light.height),
+      r,
+      g,
+      b,
+      time: timestamp
+    };
+
+    lastLight = { x, y };
+    lastLightTime = timestamp;
+  };
+
+  console.log("Seguimiento mejorado activado");
 
 })();
