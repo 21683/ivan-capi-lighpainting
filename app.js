@@ -1,7 +1,7 @@
 
 /* =========================================================
    IVAN CAPI LIGHTPAINTING
-   Seguimiento de fuentes luminosas + guardado numerado
+   Seguimiento luminoso, velocidad regulable y guardado
 ========================================================= */
 
 const video = document.getElementById("camera");
@@ -43,7 +43,6 @@ let lastLightTime = 0;
 let pendingVideoBlob = null;
 let pendingPhotoBlob = null;
 
-// Lienzos de trabajo.
 const trailCanvas = document.createElement("canvas");
 const trailCtx = trailCanvas.getContext("2d");
 
@@ -60,15 +59,15 @@ const previousCtx = previousCanvas.getContext("2d", {
   willReadFrequently: true
 });
 
-// Resolución de análisis. Conserva la proporción de la cámara.
-const ANALYSIS_WIDTH = 320;
-let ANALYSIS_HEIGHT = 240;
+const ANALYSIS_WIDTH = 360;
+let ANALYSIS_HEIGHT = 300;
 
-const ANALYSIS_INTERVAL = 50;
-const MEASUREMENT_TIME = 2500;
+let traceSpeed = 75;
+const MIN_ANALYSIS_INTERVAL = 30;
+const MAX_ANALYSIS_INTERVAL = 55;
 
 /* =========================================================
-   ESTILOS DEL PANEL DE GUARDADO
+   PANEL DE GUARDADO
 ========================================================= */
 
 function installSaveStyles() {
@@ -210,7 +209,7 @@ function showMessage(text) {
 }
 
 /* =========================================================
-   BOTONES
+   BOTONES Y VELOCIDAD
 ========================================================= */
 
 function setMainButton(recording) {
@@ -223,6 +222,84 @@ function setMainButton(recording) {
     : '<span>●</span><small>Grabar</small>';
 
   cameraButton.classList.toggle("recording", recording);
+}
+
+function createTraceSpeedControl() {
+  if (!settingsPanel || document.getElementById("traceSpeed")) return;
+
+  const wrap = document.createElement("div");
+  wrap.id = "traceSpeedWrap";
+  wrap.style.cssText = "margin:14px 0;";
+
+  const label = document.createElement("label");
+  label.htmlFor = "traceSpeed";
+  label.textContent = "Velocidad de traza";
+  label.style.cssText = "display:block;margin-bottom:7px;";
+
+  const range = document.createElement("input");
+  range.type = "range";
+  range.id = "traceSpeed";
+  range.min = "0";
+  range.max = "100";
+  range.step = "5";
+  range.value = String(traceSpeed);
+  range.style.width = "100%";
+
+  const caption = document.createElement("div");
+  caption.style.cssText =
+    "display:flex;justify-content:space-between;font-size:12px;opacity:.8;margin-top:4px;";
+  caption.innerHTML = "<span>Lenta</span><strong>Rápida</strong>";
+
+  const note = document.createElement("small");
+  note.id = "traceSpeedNote";
+  note.textContent = "Rapidez de seguimiento del emisor";
+  note.style.cssText =
+    "display:block;font-size:11px;opacity:.7;margin-top:5px;";
+
+  wrap.append(label, range, caption, note);
+
+  const sensitivityLabel =
+    settingsPanel.querySelector('label[for="sensitivity"]');
+
+  if (sensitivityLabel) {
+    settingsPanel.insertBefore(wrap, sensitivityLabel);
+  } else {
+    settingsPanel.appendChild(wrap);
+  }
+
+  try {
+    const saved = Number(localStorage.getItem("ivanCapiTraceSpeed"));
+
+    if (Number.isFinite(saved) && saved >= 0 && saved <= 100) {
+      traceSpeed = saved;
+      range.value = String(saved);
+    }
+  } catch (error) {}
+
+  range.addEventListener("input", () => {
+    traceSpeed = Number(range.value);
+
+    try {
+      localStorage.setItem("ivanCapiTraceSpeed", String(traceSpeed));
+    } catch (error) {}
+
+    note.textContent = traceSpeed >= 80
+      ? "Seguimiento muy rápido"
+      : traceSpeed >= 55
+        ? "Seguimiento rápido"
+        : traceSpeed >= 30
+          ? "Seguimiento equilibrado"
+          : "Seguimiento suave";
+  });
+}
+
+function getAnalysisInterval() {
+  const ratio = traceSpeed / 100;
+
+  return Math.round(
+    MAX_ANALYSIS_INTERVAL -
+    ratio * (MAX_ANALYSIS_INTERVAL - MIN_ANALYSIS_INTERVAL)
+  );
 }
 
 function createClearButton() {
@@ -355,8 +432,41 @@ function captureFirstFrame() {
 }
 
 /* =========================================================
-   CAMARA
+   CAMARA Y EXPOSICION
 ========================================================= */
+
+async function tryLockCameraExposure() {
+  const track = cameraStream?.getVideoTracks()[0];
+
+  if (!track || !track.getCapabilities || !track.applyConstraints) {
+    return false;
+  }
+
+  try {
+    const capabilities = track.getCapabilities();
+    const modes = capabilities.exposureMode || [];
+
+    if (modes.includes("manual")) {
+      await track.applyConstraints({
+        advanced: [{ exposureMode: "manual" }]
+      });
+
+      return true;
+    }
+
+    if (modes.includes("locked")) {
+      await track.applyConstraints({
+        advanced: [{ exposureMode: "locked" }]
+      });
+
+      return true;
+    }
+  } catch (error) {
+    console.info("El navegador no permite bloquear la exposición:", error);
+  }
+
+  return false;
+}
 
 async function startCamera() {
   if (cameraStream) return true;
@@ -392,7 +502,16 @@ async function startCamera() {
 
     updateAnalysisSize();
     resizeCanvases();
+
+    const exposureLocked = await tryLockCameraExposure();
+
     captureFirstFrame();
+
+    if (!exposureLocked) {
+      console.info(
+        "Exposición automática: el dispositivo no ofrece bloqueo web."
+      );
+    }
 
     await setupZoom();
 
@@ -438,6 +557,7 @@ async function setupZoom() {
       zoomControl.max = capabilities.zoom.max;
       zoomControl.step = capabilities.zoom.step || 0.1;
       zoomControl.value = capabilities.zoom.min;
+
     } else {
       zoomCapability = null;
 
@@ -446,6 +566,7 @@ async function setupZoom() {
       zoomControl.step = 0.1;
       zoomControl.value = 1;
     }
+
   } catch (error) {
     zoomCapability = null;
   }
@@ -461,6 +582,7 @@ zoomControl?.addEventListener("input", async () => {
       await track.applyConstraints({
         advanced: [{ zoom: Number(zoomControl.value) }]
       });
+
     } else {
       const value = Number(zoomControl.value);
 
@@ -472,6 +594,7 @@ zoomControl?.addEventListener("input", async () => {
 
       showMessage("Zoom digital");
     }
+
   } catch (error) {
     console.log("No se pudo aplicar el zoom:", error);
   }
@@ -505,7 +628,6 @@ function resetPreviousFrame() {
 function waitForStableScene() {
   return new Promise(resolve => {
     showMessage("Midiendo la escena...");
-
     setTimeout(resolve, 2500);
   });
 }
@@ -514,7 +636,6 @@ function waitForStableScene() {
    DETECCION DE PUNTOS LUMINOSOS
 ========================================================= */
 
-// Calcula brillo y saturación de un píxel.
 function pixelProperties(r, g, b) {
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
@@ -525,8 +646,6 @@ function pixelProperties(r, g, b) {
   };
 }
 
-// Busca regiones pequeñas, intensas y compactas.
-// Se descartan regiones demasiado grandes o difusas.
 function findLightCandidates(current, previous) {
   const width = ANALYSIS_WIDTH;
   const height = ANALYSIS_HEIGHT;
@@ -540,11 +659,14 @@ function findLightCandidates(current, previous) {
 
   const sensitivity = Number(sensitivityControl?.value || 90);
 
-  // La sensibilidad del control ajusta el umbral de brillo.
   const brightnessThreshold = Math.max(
-    135,
+    125,
     Math.min(235, 155 + (sensitivity - 90) * 0.45)
   );
+
+  const speedRatio = traceSpeed / 100;
+  const colorDelta = Math.round(16 - speedRatio * 8);
+  const whiteDelta = Math.round(24 - speedRatio * 12);
 
   for (let p = 0, i = 0; p < total; p++, i += 4) {
     const r = currentData[i];
@@ -560,16 +682,14 @@ function findLightCandidates(current, previous) {
 
     const increase = now.brightness - before.brightness;
 
-    // Fuentes de color: deben ser brillantes y cambiar.
     const coloredSource =
       now.brightness >= brightnessThreshold &&
-      now.saturation >= 0.34 &&
-      increase >= 16;
+      now.saturation >= 0.30 &&
+      increase >= colorDelta;
 
-    // Fuentes blancas: se exige brillo muy alto.
     const whiteSource =
-      now.brightness >= 238 &&
-      increase >= 24;
+      now.brightness >= 232 &&
+      increase >= whiteDelta;
 
     if (coloredSource || whiteSource) {
       mask[p] = 1;
@@ -579,7 +699,6 @@ function findLightCandidates(current, previous) {
   const candidates = [];
   const queue = new Int32Array(total);
 
-  // Agrupación de píxeles vecinos en componentes.
   for (let start = 0; start < total; start++) {
     if (!mask[start] || visited[start]) continue;
 
@@ -635,13 +754,13 @@ function findLightCandidates(current, previous) {
 
       const nx = [
         x - 1, x, x + 1,
-        x - 1,     x + 1,
+        x - 1, x + 1,
         x - 1, x, x + 1
       ];
 
       const ny = [
         y - 1, y - 1, y - 1,
-        y,           y,
+        y, y,
         y + 1, y + 1, y + 1
       ];
 
@@ -673,14 +792,10 @@ function findLightCandidates(current, previous) {
     const meanBrightness = sumBrightness / area;
     const meanSaturation = sumSaturation / area;
 
-    // Rechaza regiones grandes, como manos y superficies.
     if (area > 700) continue;
-
-    // Rechaza zonas muy alargadas o dispersas.
     if (boxWidth > 65 || boxHeight > 65) continue;
     if (compactness < 0.08) continue;
 
-    // Puntuación: brillo, color y concentración.
     const score =
       meanBrightness * 0.55 +
       meanSaturation * 95 +
@@ -711,14 +826,13 @@ function findLightCandidates(current, previous) {
 
 function chooseTrackedLight(candidates, timestamp) {
   if (!candidates.length) {
-    if (timestamp - lastLightTime > 450) {
+    if (timestamp - lastLightTime > 550) {
       lastLight = null;
     }
 
     return null;
   }
 
-  // Si ya tenemos una fuente, buscamos la más cercana.
   if (lastLight) {
     let best = null;
     let bestScore = -Infinity;
@@ -728,11 +842,12 @@ function chooseTrackedLight(candidates, timestamp) {
       const dy = candidate.y - lastLight.y;
       const distance = Math.sqrt(dx * dx + dy * dy);
 
-      // Evita saltar a otra luz muy alejada.
-      if (distance > 55) continue;
+      const maxDistance = 48 + (traceSpeed / 100) * 42;
+
+      if (distance > maxDistance) continue;
 
       const score =
-        candidate.score - distance * 1.8;
+        candidate.score - distance * (traceSpeed >= 70 ? 1.0 : 1.5);
 
       if (score > bestScore) {
         bestScore = score;
@@ -743,8 +858,6 @@ function chooseTrackedLight(candidates, timestamp) {
     if (best) return best;
   }
 
-  // Si no hay seguimiento previo, elegimos el candidato
-  // más intenso y concentrado.
   candidates.sort((a, b) => b.score - a.score);
 
   return candidates[0];
@@ -763,16 +876,14 @@ function drawTrackedLight(light, timestamp) {
   const x = light.x * scaleX;
   const y = light.y * scaleY;
 
-  // Conservamos una anchura aproximada según el tamaño
-  // aparente del emisor en la imagen.
   const apparentSize = Math.max(
     light.width * scaleX,
     light.height * scaleY
   );
 
   const lineWidth = Math.max(
-    2,
-    Math.min(18, apparentSize)
+    1.2,
+    Math.min(6.5, apparentSize * 0.45)
   );
 
   const color = `rgb(
@@ -786,7 +897,6 @@ function drawTrackedLight(light, timestamp) {
   trailCtx.save();
   trailCtx.globalCompositeOperation = "lighter";
 
-  // Une la posición anterior con la actual.
   if (lastLight) {
     const oldX = lastLight.x * scaleX;
     const oldY = lastLight.y * scaleY;
@@ -795,8 +905,12 @@ function drawTrackedLight(light, timestamp) {
     const dy = y - oldY;
     const distance = Math.sqrt(dx * dx + dy * dy);
 
-    // Evita líneas largas cuando se pierde el seguimiento.
-    if (distance < Math.min(trailCanvas.width, trailCanvas.height) * 0.22) {
+    const elapsed = timestamp - lastLightTime;
+
+    if (
+      elapsed < 260 &&
+      distance < Math.min(trailCanvas.width, trailCanvas.height) * 0.24
+    ) {
       trailCtx.beginPath();
       trailCtx.moveTo(oldX, oldY);
       trailCtx.lineTo(x, y);
@@ -811,7 +925,6 @@ function drawTrackedLight(light, timestamp) {
     }
   }
 
-  // Conserva también el tamaño visible del punto emisor.
   trailCtx.beginPath();
   trailCtx.arc(
     x,
@@ -825,18 +938,17 @@ function drawTrackedLight(light, timestamp) {
   trailCtx.globalAlpha = natural ? 0.85 : 1;
   trailCtx.fill();
 
-  // Halo moderado.
   trailCtx.beginPath();
   trailCtx.arc(
     x,
     y,
-    Math.max(3, lineWidth * 1.5),
+    Math.max(1.8, lineWidth * 0.75),
     0,
     Math.PI * 2
   );
 
   trailCtx.fillStyle = color;
-  trailCtx.globalAlpha = natural ? 0.12 : 0.07;
+  trailCtx.globalAlpha = natural ? 0.07 : 0.025;
   trailCtx.fill();
 
   trailCtx.restore();
@@ -856,7 +968,6 @@ function drawTrackedLight(light, timestamp) {
 function detectLightSource(timestamp) {
   if (!isRecording || video.readyState < 2) return;
 
-  // Captura de la imagen actual.
   workCtx.drawImage(
     video,
     0,
@@ -879,21 +990,14 @@ function detectLightSource(timestamp) {
     ANALYSIS_HEIGHT
   );
 
-  const candidates = findLightCandidates(
-    current,
-    previous
-  );
+  const candidates = findLightCandidates(current, previous);
 
-  const selected = chooseTrackedLight(
-    candidates,
-    timestamp
-  );
+  const selected = chooseTrackedLight(candidates, timestamp);
 
   if (selected) {
     drawTrackedLight(selected, timestamp);
   }
 
-  // La imagen original actual pasa a ser la referencia.
   previousCtx.clearRect(
     0,
     0,
@@ -920,7 +1024,6 @@ function drawRecordingFrame() {
 
   recordingCtx.globalCompositeOperation = "source-over";
 
-  // Imagen de cámara en directo.
   recordingCtx.drawImage(
     video,
     0,
@@ -929,7 +1032,6 @@ function drawRecordingFrame() {
     recordingCanvas.height
   );
 
-  // Trazas encima de la imagen.
   recordingCtx.globalCompositeOperation = "lighter";
   recordingCtx.drawImage(trailCanvas, 0, 0);
   recordingCtx.globalCompositeOperation = "source-over";
@@ -947,7 +1049,7 @@ function processFrames(timestamp) {
 
     if (
       isRecording &&
-      timestamp - lastAnalysisTime >= ANALYSIS_INTERVAL
+      timestamp - lastAnalysisTime >= getAnalysisInterval()
     ) {
       detectLightSource(timestamp);
       lastAnalysisTime = timestamp;
@@ -1051,8 +1153,10 @@ async function startRecording() {
     lastLight = null;
     lastLightTime = 0;
 
-    // Medición inicial sin acumular trazas.
-    await waitForStableScene();
+    await new Promise(resolve => {
+      showMessage("Midiendo la escena...");
+      setTimeout(resolve, 2500);
+    });
 
     captureFirstFrame();
 
@@ -1060,7 +1164,6 @@ async function startRecording() {
       throw new Error("No se pudo capturar el fondo inicial.");
     }
 
-    // Tomamos la referencia justo antes de grabar.
     resetPreviousFrame();
 
     await new Promise(resolve => setTimeout(resolve, 250));
@@ -1094,7 +1197,7 @@ async function startRecording() {
     isRecording = true;
     lastAnalysisTime = 0;
 
-    recorder.start(1000);
+    recorder.start(500);
 
     isStarting = false;
     cameraButton.disabled = false;
@@ -1176,10 +1279,8 @@ function createFinalPhoto() {
 
     const finalCtx = finalCanvas.getContext("2d");
 
-    // Fondo: exclusivamente el primer fotograma.
     finalCtx.drawImage(firstFrame, 0, 0);
 
-    // Encima: recorrido del emisor luminoso.
     finalCtx.globalCompositeOperation = "lighter";
     finalCtx.drawImage(trailCanvas, 0, 0);
 
@@ -1225,14 +1326,13 @@ function reserveNextFileNumber() {
 }
 
 /* =========================================================
-   DESCARGA
+   DESCARGA Y GUARDADO
 ========================================================= */
 
 function downloadFile(blob, filename) {
   if (!blob) return;
 
   const url = URL.createObjectURL(blob);
-
   const link = document.createElement("a");
 
   link.href = url;
@@ -1264,7 +1364,6 @@ function handleSaveChoice(choice) {
   }
 
   const number = reserveNextFileNumber();
-
   const baseName = "Ivan-Capi-" + number;
 
   const mimeType = pendingVideoBlob?.type || "video/webm";
@@ -1363,6 +1462,7 @@ window.addEventListener("pagehide", () => {
 
 window.addEventListener("load", () => {
   createClearButton();
+  createTraceSpeedControl();
   createSaveDialog();
   startCamera();
 });
