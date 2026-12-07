@@ -1468,3 +1468,185 @@ window.addEventListener("load", () => {
 });
 
 console.log("Iván Capi Lightpainting preparado");
+
+// ============================================
+// ENFOQUE TACTIL: iPHONE Y ANDROID
+// ============================================
+(() => {
+    const video = document.getElementById("camera");
+    if (!video) return;
+
+    const style = document.createElement("style");
+    style.textContent = `
+        #focusMarker {
+            position: fixed;
+            width: 54px;
+            height: 54px;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 0 8px rgba(0,0,0,.8),
+                        inset 0 0 8px rgba(255,255,255,.25);
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 20;
+            display: none;
+        }
+        #focusMarker::before,
+        #focusMarker::after {
+            content: "";
+            position: absolute;
+            background: white;
+            box-shadow: 0 0 5px black;
+        }
+        #focusMarker::before {
+            width: 2px;
+            height: 70px;
+            left: 24px;
+            top: -10px;
+        }
+        #focusMarker::after {
+            height: 2px;
+            width: 70px;
+            top: 24px;
+            left: -10px;
+        }
+    `;
+    document.head.appendChild(style);
+
+    const marker = document.createElement("div");
+    marker.id = "focusMarker";
+    document.body.appendChild(marker);
+
+    function showFocusMarker(x, y) {
+        marker.style.left = `${x}px`;
+        marker.style.top = `${y}px`;
+        marker.style.display = "block";
+
+        marker.style.opacity = "1";
+        clearTimeout(marker._timer);
+        marker._timer = setTimeout(() => {
+            marker.style.opacity = ".65";
+        }, 1200);
+    }
+
+    function getVideoPoint(clientX, clientY) {
+        const rect = video.getBoundingClientRect();
+
+        const videoWidth = video.videoWidth;
+        const videoHeight = video.videoHeight;
+
+        if (!videoWidth || !videoHeight) return null;
+
+        // Ajustar coordenadas al recorte object-fit: cover
+        const scale = Math.max(
+            rect.width / videoWidth,
+            rect.height / videoHeight
+        );
+
+        const displayedWidth = videoWidth * scale;
+        const displayedHeight = videoHeight * scale;
+
+        const cropX = (displayedWidth - rect.width) / 2;
+        const cropY = (displayedHeight - rect.height) / 2;
+
+        const localX = clientX - rect.left + cropX;
+        const localY = clientY - rect.top + cropY;
+
+        return {
+            x: Math.max(0, Math.min(1, localX / displayedWidth)),
+            y: Math.max(0, Math.min(1, localY / displayedHeight))
+        };
+    }
+
+    video.addEventListener("pointerdown", async (event) => {
+        if (!video.srcObject) return;
+
+        const point = getVideoPoint(event.clientX, event.clientY);
+        if (!point) return;
+
+        showFocusMarker(event.clientX, event.clientY);
+
+        const stream = video.srcObject;
+        const track = stream.getVideoTracks()[0];
+
+        if (!track || !track.applyConstraints) {
+            if (typeof showMessage === "function") {
+                showMessage("Tu cámara no permite controlar el enfoque desde la aplicación");
+            }
+            return;
+        }
+
+        try {
+            const capabilities = track.getCapabilities
+                ? track.getCapabilities()
+                : {};
+
+            const modes = capabilities.focusMode || [];
+
+            // Comprobar si el dispositivo admite selección del punto
+            const supportsPoint =
+                "pointsOfInterest" in capabilities ||
+                (
+                    navigator.mediaDevices.getSupportedConstraints &&
+                    navigator.mediaDevices.getSupportedConstraints().pointsOfInterest
+                );
+
+            if (!supportsPoint) {
+                if (typeof showMessage === "function") {
+                    showMessage("Punto marcado. Tu cámara no permite enfocar directamente ese punto");
+                }
+                return;
+            }
+
+            const advanced = [{
+                pointsOfInterest: [{
+                    x: point.x,
+                    y: point.y
+                }]
+            }];
+
+            // Priorizar enfoque de una sola toma si está disponible
+            if (modes.includes("single-shot")) {
+                advanced[0].focusMode = "single-shot";
+            } else if (modes.includes("continuous")) {
+                advanced[0].focusMode = "continuous";
+            }
+
+            await track.applyConstraints({ advanced });
+
+            // Bloquear el enfoque solo si el dispositivo lo admite
+            if (modes.includes("manual")) {
+                try {
+                    await track.applyConstraints({
+                        advanced: [{
+                            focusMode: "manual"
+                        }]
+                    });
+
+                    if (typeof showMessage === "function") {
+                        showMessage("Enfoque seleccionado y bloqueo solicitado");
+                    }
+                } catch (lockError) {
+                    if (typeof showMessage === "function") {
+                        showMessage("Enfoque seleccionado; bloqueo no disponible");
+                    }
+                }
+            } else if (modes.includes("single-shot")) {
+                if (typeof showMessage === "function") {
+                    showMessage("Enfoque realizado; bloqueo permanente no disponible");
+                }
+            } else {
+                if (typeof showMessage === "function") {
+                    showMessage("Punto de enfoque seleccionado; la cámara puede seguir ajustándolo");
+                }
+            }
+
+        } catch (error) {
+            console.log("Enfoque táctil no disponible:", error);
+
+            if (typeof showMessage === "function") {
+                showMessage("Este dispositivo no permite controlar el enfoque táctil");
+            }
+        }
+    });
+})();
