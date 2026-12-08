@@ -1769,3 +1769,531 @@ window.addEventListener("load", () => {
     addSliderReadout("sensitivity");
     addSliderReadout("traceSpeed");
 });
+
+/* =========================================================
+   IVAN CAPI - MEJORA DE SEGUIMIENTO Y EXPOSICION
+   Añadir al FINAL del app.js actual.
+========================================================= */
+
+(() => {
+  let tracking = null;
+  let missedSince = 0;
+
+  const clamp = (value, min, max) =>
+    Math.max(min, Math.min(max, value));
+
+  /* -----------------------------------------
+     EXPOSICION: SOLO BLOQUEAR AL GRABAR
+  ----------------------------------------- */
+
+  tryLockCameraExposure = async function () {
+    const track = cameraStream?.getVideoTracks()[0];
+
+    if (!track?.getCapabilities || !track?.applyConstraints) {
+      return false;
+    }
+
+    try {
+      const capabilities = track.getCapabilities();
+      const modes = capabilities.exposureMode || [];
+
+      // No usamos manual sin controlar ISO y tiempo.
+      // Solo aceptamos un bloqueo real.
+      if (!modes.includes("locked")) {
+        console.info("Bloqueo de exposición no disponible.");
+        return false;
+      }
+
+      await track.applyConstraints({
+        advanced: [{ exposureMode: "locked" }]
+      });
+
+      console.info("Exposición bloqueada.");
+      return true;
+
+    } catch (error) {
+      console.info("No se pudo bloquear la exposición:", error);
+      return false;
+    }
+  };
+
+  async function releaseCameraExposure() {
+    const track = cameraStream?.getVideoTracks()[0];
+
+    if (!track?.getCapabilities || !track?.applyConstraints) {
+      return;
+    }
+
+    try {
+      const capabilities = track.getCapabilities();
+      const modes = capabilities.exposureMode || [];
+
+      if (modes.includes("continuous")) {
+        await track.applyConstraints({
+          advanced: [{ exposureMode: "continuous" }]
+        });
+      }
+    } catch (error) {
+      console.info("No se pudo restaurar la exposición automática.");
+    }
+  }
+
+  /* -----------------------------------------
+     CAMARA: PREVISUALIZACION AUTOMATICA
+  ----------------------------------------- */
+
+  startCamera = async function () {
+    if (cameraStream) return true;
+
+    if (
+      !navigator.mediaDevices ||
+      !navigator.mediaDevices.getUserMedia
+    ) {
+      showMessage("La cámara necesita HTTPS y un navegador compatible.");
+      return false;
+    }
+
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: { ideal: "environment" },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 }
+        }
+      });
+
+      video.srcObject = cameraStream;
+      await video.play();
+
+      if (!video.videoWidth) {
+        await new Promise(resolve => {
+          video.addEventListener("loadedmetadata", resolve, {
+            once: true
+          });
+        });
+      }
+
+      updateAnalysisSize();
+      resizeCanvases();
+
+      // No bloqueamos exposición ni capturamos fondo aquí.
+      firstFrame = null;
+
+      await setupZoom();
+
+      recordingStatus.textContent = "CAMARA ACTIVA";
+      setMainButton(false);
+
+      showMessage("Cámara preparada");
+
+      if (!animationId) {
+        animationId = requestAnimationFrame(processFrames);
+      }
+
+      return true;
+
+    } catch (error) {
+      console.error("Error de cámara:", error);
+
+      cameraStream = null;
+      recordingStatus.textContent = "SIN CAMARA";
+
+      showMessage("No se pudo activar la cámara. Revisa los permisos.");
+
+      return false;
+    }
+  };
+
+  /* -----------------------------------------
+     REDIMENSIONAR SIN CAPTURAR EL FONDO
+  ----------------------------------------- */
+
+  resizeCanvases = function () {
+    const width = Math.max(
+      1,
+      Math.floor(video.clientWidth || window.innerWidth)
+    );
+
+    const height = Math.max(
+      1,
+      Math.floor(video.clientHeight || window.innerHeight)
+    );
+
+    if (canvas.width === width && canvas.height === height) {
+      return;
+    }
+
+    if (isRecording) return;
+
+    canvas.width = width;
+    canvas.height = height;
+
+    trailCanvas.width = width;
+    trailCanvas.height = height;
+
+    recordingCanvas.width = width;
+    recordingCanvas.height = height;
+
+    clearTrails();
+
+    // El fondo se captura únicamente al comenzar a grabar.
+  };
+
+  /* -----------------------------------------
+     SELECCION DEL EMISOR
+  ----------------------------------------- */
+
+  chooseTrackedLight = function (candidates, timestamp) {
+    if (!candidates.length) {
+      if (!missedSince) missedSince = timestamp;
+
+      // No mantenemos una trayectoria antigua indefinidamente.
+      if (tracking && timestamp - tracking.time > 140) {
+        tracking = null;
+        lastLight = null;
+        lastLightTime = 0;
+      }
+
+      return null;
+    }
+
+    missedSince = 0;
+
+    // Primera detección o recuperación después de perder la luz.
+    if (!tracking || timestamp - tracking.time > 100) {
+      tracking = null;
+
+      candidates.sort((a, b) => b.score - a.score);
+
+      return candidates[0];
+    }
+
+    const elapsed = Math.max(1, timestamp - tracking.time);
+
+    const predictedX = tracking.x + tracking.vx * elapsed;
+    const predictedY = tracking.y + tracking.vy * elapsed;
+
+    const speed = traceSpeed / 100;
+    const maxDistance = 35 + speed * 45;
+
+    let best = null;
+    let bestScore = -Infinity;
+
+    for (const candidate of candidates) {
+      const dx = candidate.x - predictedX;
+      const dy = candidate.y - predictedY;
+      const distance = Math.hypot(dx, dy);
+
+      if (distance > maxDistance) continue;
+
+      const candidateSize = Math.max(
+        candidate.width,
+        candidate.height
+      );
+
+      const sizeDifference = Math.abs(
+        candidateSize - tracking.size
+      );
+
+      const colorDifference =
+        Math.abs(candidate.r - tracking.r) +
+        Math.abs(candidate.g - tracking.g) +
+        Math.abs(candidate.b - tracking.b);
+
+      const score =
+        candidate.score -
+        distance * 1.35 -
+        sizeDifference * 0.18 -
+        colorDifference * 0.012;
+
+      if (score > bestScore) {
+        bestScore = score;
+        best = candidate;
+      }
+    }
+
+    // Si no encontramos el mismo emisor, no saltamos a otro.
+    return best;
+  };
+
+  /* -----------------------------------------
+     DIBUJO DE TRAZA
+  ----------------------------------------- */
+
+  drawTrackedLight = function (light, timestamp) {
+    if (!light) return;
+
+    const scaleX = trailCanvas.width / ANALYSIS_WIDTH;
+    const scaleY = trailCanvas.height / ANALYSIS_HEIGHT;
+
+    let x = light.x;
+    let y = light.y;
+
+    const natural = trailMode?.value === "natural";
+
+    const apparentSize = Math.max(
+      light.width * scaleX,
+      light.height * scaleY
+    );
+
+    // Más fiel al tamaño aparente del emisor.
+    const lineWidth = clamp(
+      apparentSize * 0.85,
+      2,
+      24
+    );
+
+    let r = light.r;
+    let g = light.g;
+    let b = light.b;
+
+    if (tracking) {
+      const colorBlend = 0.78;
+
+      r = tracking.r * (1 - colorBlend) + light.r * colorBlend;
+      g = tracking.g * (1 - colorBlend) + light.g * colorBlend;
+      b = tracking.b * (1 - colorBlend) + light.b * colorBlend;
+
+      // Suavizado moderado para evitar saltos.
+      const smoothing = 0.82;
+
+      x = tracking.x + (light.x - tracking.x) * smoothing;
+      y = tracking.y + (light.y - tracking.y) * smoothing;
+    }
+
+    const displayX = x * scaleX;
+    const displayY = y * scaleY;
+
+    trailCtx.save();
+    trailCtx.globalCompositeOperation = "lighter";
+
+    trailCtx.strokeStyle =
+      `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
+
+    trailCtx.fillStyle = trailCtx.strokeStyle;
+    trailCtx.lineWidth = lineWidth;
+    trailCtx.lineCap = "round";
+    trailCtx.lineJoin = "round";
+
+    // Solo unimos detecciones recientes y cercanas.
+    // Nunca rellenamos pérdidas largas con rectas falsas.
+    if (tracking) {
+      const elapsed = timestamp - tracking.time;
+
+      const oldX = tracking.x * scaleX;
+      const oldY = tracking.y * scaleY;
+
+      const distance = Math.hypot(
+        displayX - oldX,
+        displayY - oldY
+      );
+
+      const maxDistance = Math.max(
+        12,
+        lineWidth * 3.5
+      );
+
+      if (elapsed <= 85 && distance <= maxDistance) {
+        trailCtx.beginPath();
+        trailCtx.moveTo(oldX, oldY);
+        trailCtx.lineTo(displayX, displayY);
+
+        trailCtx.globalAlpha = natural ? 0.88 : 1;
+        trailCtx.stroke();
+      }
+    }
+
+    // Núcleo luminoso.
+    trailCtx.beginPath();
+    trailCtx.arc(
+      displayX,
+      displayY,
+      Math.max(1.5, lineWidth * 0.48),
+      0,
+      Math.PI * 2
+    );
+
+    trailCtx.globalAlpha = natural ? 0.95 : 1;
+    trailCtx.fill();
+
+    // Halo exterior.
+    trailCtx.beginPath();
+    trailCtx.arc(
+      displayX,
+      displayY,
+      Math.max(2.5, lineWidth * 1.15),
+      0,
+      Math.PI * 2
+    );
+
+    trailCtx.globalAlpha = natural ? 0.12 : 0.045;
+    trailCtx.fill();
+
+    trailCtx.restore();
+
+    let vx = 0;
+    let vy = 0;
+
+    if (tracking) {
+      const elapsed = Math.max(1, timestamp - tracking.time);
+
+      vx = (x - tracking.x) / elapsed;
+      vy = (y - tracking.y) / elapsed;
+    }
+
+    tracking = {
+      x,
+      y,
+      vx,
+      vy,
+      size: Math.max(light.width, light.height),
+      r,
+      g,
+      b,
+      time: timestamp
+    };
+
+    lastLight = { x, y };
+    lastLightTime = timestamp;
+  };
+
+  /* -----------------------------------------
+     GRABAR: MEDIR, BLOQUEAR Y CAPTURAR FONDO
+  ----------------------------------------- */
+
+  startRecording = async function () {
+    if (isRecording || isStarting) return;
+
+    if (!cameraStream) {
+      const ready = await startCamera();
+      if (!ready) return;
+    }
+
+    if (
+      !window.MediaRecorder ||
+      !recordingCanvas.captureStream
+    ) {
+      showMessage("Este navegador no permite grabar el vídeo compuesto.");
+      return;
+    }
+
+    isStarting = true;
+    cameraButton.disabled = true;
+
+    try {
+      // Aseguramos exposición automática antes de medir.
+      await releaseCameraExposure();
+
+      await waitForTimer(Number(timerControl?.value || 0));
+
+      clearTrails();
+
+      tracking = null;
+      missedSince = 0;
+      lastLight = null;
+      lastLightTime = 0;
+
+      // Dejamos que la cámara mida la escena.
+      showMessage("Midiendo la escena y ajustando exposición...");
+      await new Promise(resolve => setTimeout(resolve, 2500));
+
+      // Bloqueo solo si el dispositivo lo permite.
+      const exposureLocked = await tryLockCameraExposure();
+
+      if (!exposureLocked) {
+        console.info("La cámara continuará con exposición automática.");
+      }
+
+      // El fondo se captura después de medir la escena.
+      captureFirstFrame();
+
+      if (!firstFrame) {
+        throw new Error("No se pudo capturar el fondo inicial.");
+      }
+
+      resetPreviousFrame();
+
+      await new Promise(resolve => setTimeout(resolve, 150));
+      resetPreviousFrame();
+
+      recordedChunks = [];
+
+      const format = getVideoFormat();
+
+      recordingCanvasStream = recordingCanvas.captureStream(20);
+
+      recorder = new MediaRecorder(
+        recordingCanvasStream,
+        format ? { mimeType: format } : {}
+      );
+
+      recorder.ondataavailable = event => {
+        if (event.data && event.data.size > 0) {
+          recordedChunks.push(event.data);
+        }
+      };
+
+      recorder.onerror = event => {
+        console.error("Error de grabación:", event);
+        showMessage("Error durante la grabación.");
+      };
+
+      recorder.onstop = finishRecording;
+
+      isRecording = true;
+      lastAnalysisTime = 0;
+
+      recorder.start(500);
+
+      isStarting = false;
+      cameraButton.disabled = false;
+
+      setMainButton(true);
+      recordingStatus.textContent = "GRABANDO";
+
+      showMessage("Grabando. Mueve la fuente luminosa.");
+
+    } catch (error) {
+      console.error("Error al iniciar:", error);
+
+      isRecording = false;
+      isStarting = false;
+
+      await releaseCameraExposure();
+
+      cameraButton.disabled = false;
+      setMainButton(false);
+
+      showMessage("No se pudo iniciar la grabación.");
+    }
+  };
+
+  /* -----------------------------------------
+     RESTAURAR EXPOSICION AL FINALIZAR
+  ----------------------------------------- */
+
+  const originalFinishRecording = finishRecording;
+
+  finishRecording = async function () {
+    await originalFinishRecording();
+    await releaseCameraExposure();
+  };
+
+  /* -----------------------------------------
+     REINICIAR SEGUIMIENTO AL BORRAR
+  ----------------------------------------- */
+
+  const originalClearTrails = clearTrails;
+
+  clearTrails = function () {
+    originalClearTrails();
+
+    tracking = null;
+    missedSince = 0;
+    lastLight = null;
+    lastLightTime = 0;
+  };
+
+  console.log("Iván Capi: seguimiento y exposición mejorados.");
+})();
