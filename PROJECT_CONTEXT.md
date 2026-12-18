@@ -187,3 +187,10 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - En esas ejecuciones, los smoke checks Ubuntu Node 20/22 pasaron, pero el job Chromium + WebKit falló por las dos pruebas descritas. Los jobs macOS seguían en cola al consultar. La nueva versión de las pruebas está pendiente de una ejecución CI posterior; no se declara resuelta hasta ver los resultados.
 - La prueba de fallo de `video.play()` también forma parte de la nueva batería, pero aún no se ha confirmado su resultado en una ejecución completa.
 - No se ha modificado la lógica de detección/acumulación ni la exclusión de personas, manos o herramientas. La rama de trabajo sigue separada de `main`; no integrar hasta validar.
+
+
+## Recuperación de cámara al salir y volver a la PWA (18-12-2026)
+- Se detectó que el listener `pagehide` detenía las pistas, pero dejaba `cameraStream` apuntando al stream ya detenido. Si Safari/iOS restauraba la página desde bfcache, `startCamera()` podía interpretar esa referencia como cámara activa y no solicitar un stream nuevo.
+- Se ajustó `pagehide` para guardar el stream localmente, limpiar `cameraStream` y `video.srcObject`, detener las pistas y cancelar/poner a cero el identificador de animación. Se añadió `pageshow` condicionado a `event.persisted` para reabrir la cámara al restaurar una página suspendida, respetando el flujo normal de permisos en la carga inicial.
+- Commits: app `a7376fdaac3fb68d41e820287f0d1c3cefbe7281`; prueba E2E `0df810c860d08887aea27fc52224ec6ee15f7816`. La prueba simula el evento `pagehide` y verifica liberación de pista, limpieza de referencias y reinicio del estado de animación.
+- Pendiente de CI. Esta simulación no demuestra el comportamiento de bfcache real de Safari en iOS ni la recuperación de cámara en dispositivos físicos. No se ha tocado el detector ni la exclusión de personas/manos/herramientas.
