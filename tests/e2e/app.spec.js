@@ -272,6 +272,7 @@ test("detiene la toma si cambia la orientación para proteger el encuadre fijo",
     window.__orientationStopCalls = () => stopCalls;
     recordingOrientation = "landscape";
     isRecording = true;
+    window.__canvasSizeBefore = [canvas.width, canvas.height, trailCanvas.width, trailCanvas.height];
   });
 
   // Un cambio de tamaño dentro de la misma orientación no debe interrumpir.
@@ -284,11 +285,16 @@ test("detiene la toma si cambia la orientación para proteger el encuadre fijo",
   const result = await page.evaluate(() => ({
     stopCalls: window.__orientationStopCalls(),
     orientationCleared: recordingOrientation === null,
-    status: recordingStatus.textContent
+    status: recordingStatus.textContent,
+    finalizing: isFinalizing,
+    canvasSizeAfter: [canvas.width, canvas.height, trailCanvas.width, trailCanvas.height],
+    canvasSizeBefore: window.__canvasSizeBefore
   }));
   expect(result.stopCalls).toBe(1);
   expect(result.orientationCleared).toBe(true);
   expect(result.status).toBe("FINALIZANDO");
+  expect(result.finalizing).toBe(true);
+  expect(result.canvasSizeAfter).toEqual(result.canvasSizeBefore);
 });
 
 test("libera la cámara al ocultar la página y limpia el estado del stream", async ({ page }) => {
