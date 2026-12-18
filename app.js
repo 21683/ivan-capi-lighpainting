@@ -699,32 +699,60 @@ function stopRecording() {
   // MediaRecorder necesita emitir el último dataavailable y el evento
   // stop antes de cerrar las pistas del canvas. El cierre se hace en
   // finishRecording(), cuando ya se ha recibido onstop.
-  if (recorder.state !== "inactive") recorder.stop();
-  setCameraExposureMode("continuous");
-  showMessage("Preparando la toma...");
+  try {
+    if (recorder.state !== "inactive") recorder.stop();
+    setCameraExposureMode("continuous");
+    showMessage("Preparando la toma...");
+  } catch (error) {
+    console.error("No se pudo detener MediaRecorder:", error);
+    isFinalizing = false;
+    if (recordingCanvasStream) {
+      recordingCanvasStream.getTracks().forEach(track => track.stop());
+      recordingCanvasStream = null;
+    }
+    setCameraExposureMode("continuous");
+    recordingStatus.textContent = "ERROR AL FINALIZAR";
+    showMessage("No se pudo cerrar la grabación. Puedes iniciar otra toma.");
+  }
 }
 
 async function finishRecording() {
-  // Este evento llega después del último dataavailable de MediaRecorder.
-  // Ahora sí es seguro cerrar las pistas usadas para capturar el canvas.
-  if (recordingCanvasStream) {
-    recordingCanvasStream.getTracks().forEach(track => track.stop());
-    recordingCanvasStream = null;
+  try {
+    // Este evento llega después del último dataavailable de MediaRecorder.
+    // Ahora sí es seguro cerrar las pistas usadas para capturar el canvas.
+    if (recordingCanvasStream) {
+      recordingCanvasStream.getTracks().forEach(track => track.stop());
+      recordingCanvasStream = null;
+    }
+    // Algunos navegadores informan el MIME en cada fragmento aunque
+    // recorder.mimeType venga vacío. Preferimos el dato real del fragmento.
+    const chunkMimeType = recordedChunks.find(chunk => chunk?.type)?.type;
+    const mimeType = recorder?.mimeType || chunkMimeType || "video/webm";
+    pendingVideoBlob = new Blob(recordedChunks, { type: mimeType });
+    pendingPhotoBlob = await createFinalPhoto();
+    recordingStatus.textContent = "TOMA FINALIZADA";
+    createSaveDialog();
+    document.getElementById("saveDialog").classList.add("visible");
+  } catch (error) {
+    console.error("Error al preparar los archivos:", error);
+    pendingPhotoBlob = null;
+    recordingStatus.textContent = pendingVideoBlob
+      ? "VÍDEO LISTO · FOTO NO DISPONIBLE"
+      : "ERROR AL FINALIZAR";
+    showMessage(pendingVideoBlob
+      ? "La fotografía falló, pero puedes guardar el vídeo."
+      : "No se pudieron preparar los archivos. Inténtalo de nuevo.");
+    if (pendingVideoBlob) {
+      createSaveDialog();
+      document.getElementById("saveDialog").classList.add("visible");
+    }
+  } finally {
+    isFinalizing = false;
+    if (cameraStream) {
+      updateAnalysisSize();
+      resizeCanvases();
+    }
   }
-  // Algunos navegadores informan el MIME en cada fragmento aunque
-  // recorder.mimeType venga vacío. Preferimos el dato real del fragmento.
-  const chunkMimeType = recordedChunks.find(chunk => chunk?.type)?.type;
-  const mimeType = recorder?.mimeType || chunkMimeType || "video/webm";
-  pendingVideoBlob = new Blob(recordedChunks, { type: mimeType });
-  pendingPhotoBlob = await createFinalPhoto();
-  isFinalizing = false;
-  if (cameraStream) {
-    updateAnalysisSize();
-    resizeCanvases();
-  }
-  recordingStatus.textContent = "TOMA FINALIZADA";
-  createSaveDialog();
-  document.getElementById("saveDialog").classList.add("visible");
 }
 
 /* ---------------- FOTO FINAL: FONDO + TRAZAS ---------------- */
