@@ -1105,6 +1105,44 @@ test("el detector Canvas real conserva el gradiente RGB y el grosor de una traza
   expect(result.thickness).toEqual(Array.from({ length: 4 }, () => [...result.expected[1], 255]));
 });
 
+test("el detector Canvas real conserva una traza fina de un píxel sin engordarla", async ({ page }) => {
+  await page.goto("/");
+  await installDetectorFrameHarness(page);
+
+  const result = await page.evaluate(() => {
+    const { fixture, fixtureCtx, width, height } = window.__detectorFixture;
+    fixtureCtx.fillStyle = "rgb(16,20,28)";
+    fixtureCtx.fillRect(0, 0, width, height);
+    baselineCtx.drawImage(fixture, 0, 0);
+    previousCtx.drawImage(fixture, 0, 0);
+    accumulationCtx.clearRect(0, 0, width, height);
+
+    fixtureCtx.fillStyle = "rgb(235,190,70)";
+    fixtureCtx.fillRect(260, 72, 100, 1);
+    detectAndPaintAllLight(33);
+
+    const image = accumulationCtx.getImageData(0, 0, width, height);
+    let minX = width, minY = height, maxX = -1, maxY = -1, count = 0;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const offset = (y * width + x) * 4;
+        if (image.data[offset + 3] !== 255) continue;
+        minX = Math.min(minX, x);
+        minY = Math.min(minY, y);
+        maxX = Math.max(maxX, x);
+        maxY = Math.max(maxY, y);
+        count++;
+      }
+    }
+    return { minX, minY, maxX, maxY, count, first: Array.from(image.data.slice((72 * width + 260) * 4, (72 * width + 260) * 4 + 4)) };
+  });
+
+  expect(result).toEqual({
+    minX: 260, minY: 72, maxX: 359, maxY: 72,
+    count: 100, first: [235, 190, 70, 255]
+  });
+});
+
 test("el detector Canvas real conserva una barra de luz larga con su longitud y grosor capturados", async ({ page }) => {
   await page.goto("/");
   await installDetectorFrameHarness(page);
