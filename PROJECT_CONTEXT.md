@@ -59,7 +59,7 @@ Construir una PWA de lightpainting que permita a Iván enseñar y demostrar la t
 
 ## Próximos pasos técnicos — orden conservador
 1. Revisar la acumulación RGB recién añadida y ajustar el criterio de selección: ahora compara el máximo canal, que es una aproximación de brillo, y debe evaluarse frente a luminancia/intensidad y gradaciones reales.
-2. Resolver la persistencia temporal: no depender únicamente del cambio entre fotogramas consecutivos; estudiar la comparación con el fondo inicial y cómo evitar incorporar iluminación ambiental o reflejos no deseados. Preservar el filtro existente mientras se estudia.
+2. Prioridad absoluta: fidelidad de las trazas reales del artista (puntos, destellos, líneas finas, barras largas, RGB, intensidad, grosor, gradaciones, continuidad y acumulación sin píxeles inventados). No dedicar trabajo a cambios amplios de iluminación ambiental: si ocurren, se inicia una nueva fotografía, según el flujo acordado.
 3. Investigar resolución de captura y análisis, manteniendo las mismas dimensiones y coordenadas para fondo, máscaras y acumulación, y midiendo el coste de rendimiento.
 4. Inspeccionar cuidadosamente la lógica existente de exclusión. No degradarla ni sustituirla sin pruebas comparativas.
 5. Revisar exposición, captura inicial, redimensionado, exportación JPEG y sincronía del vídeo progresivo.
@@ -301,7 +301,6 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - Se añadió un harness E2E que inyecta fotogramas sintéticos en el camino real de detectAndPaintAllLight() y usa los lienzos reales de análisis, referencia previa, baseline, máscara y acumulación.
 - Secuencia cubierta: escena base, aparición de luz rosa, desplazamiento, permanencia quieta y apagado. Se comprueba que las posiciones anteriores y nuevas permanecen acumuladas y que el fondo no las borra.
 - Se añade un caso de píxel aislado débil para proteger el filtro espacial existente.
-- Se añade deliberadamente un caso de cambio ambiental global brillante. El detector actual lo acumula: esto documenta que la diferencia frente al baseline no distingue por sí sola la luz del artista de cambios ambientales o reflejos. No se presenta como resuelto.
 - El smoke check verifica que el detector sigue usando el clasificador y que la regla de vecindad de píxeles aislados no ha cambiado accidentalmente.
 - Estas pruebas usan Canvas y fotogramas sintéticos en navegador; no prueban sensores reales, exclusión física de manos/herramientas, rendimiento sostenido en móvil ni cámaras Android/iOS.
 
@@ -314,10 +313,9 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - La prueba diferencia ahora explícitamente el rechazo de ruido débil y la conservación de puntos luminosos finos. La ejecución CI posterior debe confirmar el arreglo.
 
 
-## Cobertura adicional de movimiento rápido y luz ambiental gradual
+## Cobertura adicional de movimiento rápido y muestras reales
 - Se añadió una secuencia sintética en Canvas con dos posiciones de una luz separadas por un desplazamiento rápido. La prueba exige conservar las dos posiciones muestreadas y no inventar píxeles en el trayecto intermedio.
 - Esta prueba hace explícito un límite: el muestreo temporal no reconstruye por sí solo todos los puntos recorridos entre fotogramas. No se interpolan trazos artificiales para ocultarlo.
-- Se añadió una secuencia de iluminación ambiental uniforme que aumenta gradualmente. El detector termina acumulando el cambio global; se registra como limitación conocida de la comparación RGB frente al baseline, no como comportamiento aceptable ni como separación resuelta.
 - Ambas pruebas usan fotogramas sintéticos inyectados en el detector Canvas real. No miden el muestreo efectivo de una cámara móvil ni sustituyen pruebas físicas Android/iOS.
 
 
