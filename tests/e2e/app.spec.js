@@ -956,19 +956,27 @@ test("el detector Canvas real acumula una luz que aparece, se mueve, se detiene 
     detectAndPaintAllLight(99);
     const stationary = pixel(81, 51);
 
-    // Al apagarla, el detector no debe pintar el fondo encima de la traza acumulada.
-    paintBase();
+    // La fuente cambia realmente a un tono menos luminoso: debe conservarse
+    // el nuevo RGB observado, no quedarse anclada a la muestra más brillante.
+    const green = [40, 210, 90];
+    paintLight(80, 50, green);
     detectAndPaintAllLight(132);
+    const recolored = pixel(81, 51);
+
+    // Al apagarla, el detector no debe pintar el fondo encima de la última muestra.
+    paintBase();
+    detectAndPaintAllLight(165);
     const afterOff = pixel(81, 51);
 
-    return { first, moved, oldPositionAfterMove, stationary, afterOff };
+    return { first, moved, oldPositionAfterMove, stationary, recolored, afterOff };
   });
 
   expect(result.first).toEqual([238, 34, 174, 255]);
   expect(result.moved).toEqual([238, 34, 174, 255]);
   expect(result.oldPositionAfterMove).toEqual([238, 34, 174, 255]);
   expect(result.stationary).toEqual([238, 34, 174, 255]);
-  expect(result.afterOff).toEqual([238, 34, 174, 255]);
+  expect(result.recolored).toEqual([40, 210, 90, 255]);
+  expect(result.afterOff).toEqual([40, 210, 90, 255]);
 });
 
 test("el detector Canvas real rechaza ruido aislado débil y conserva un punto intenso", async ({ page }) => {
