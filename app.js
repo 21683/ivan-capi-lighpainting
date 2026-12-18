@@ -331,6 +331,12 @@ function getPixelBrightness(r, g, b) {
   return Math.max(r, g, b);
 }
 
+// Luminancia perceptual usada SOLO para elegir entre muestras completas.
+// No modifica los umbrales ni la máscara del detector.
+function getPixelLuminance(r, g, b) {
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
 function detectAndPaintAllLight(timestamp) {
   if (!isRecording || video.readyState < 2) return;
 
@@ -407,9 +413,9 @@ function detectAndPaintAllLight(timestamp) {
   const acc = accumulated.data;
   for (let i = 0; i < dst.length; i += 4) {
     if (dst[i + 3] === 0) continue;
-    const sampleBrightness = getPixelBrightness(dst[i], dst[i + 1], dst[i + 2]);
-    const storedBrightness = getPixelBrightness(acc[i], acc[i + 1], acc[i + 2]);
-    if (sampleBrightness > storedBrightness || acc[i + 3] === 0) {
+    const sampleLuminance = getPixelLuminance(dst[i], dst[i + 1], dst[i + 2]);
+    const storedLuminance = getPixelLuminance(acc[i], acc[i + 1], acc[i + 2]);
+    if (sampleLuminance > storedLuminance || acc[i + 3] === 0) {
       acc[i] = dst[i];
       acc[i + 1] = dst[i + 1];
       acc[i + 2] = dst[i + 2];
