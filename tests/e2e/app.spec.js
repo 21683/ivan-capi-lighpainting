@@ -20,7 +20,14 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("muestra la dedicatoria en el primer inicio y la recuerda al continuar", async ({ page }) => {
-  await page.addInitScript(() => localStorage.removeItem("ivanCapiWelcomeSeen"));
+  await page.addInitScript(() => {
+    // Inicializa el primer inicio solo una vez: addInitScript también se
+    // ejecuta tras page.reload(), donde debemos conservar la bienvenida vista.
+    if (sessionStorage.getItem("ivanCapiWelcomeTestInitialized") !== "yes") {
+      localStorage.removeItem("ivanCapiWelcomeSeen");
+      sessionStorage.setItem("ivanCapiWelcomeTestInitialized", "yes");
+    }
+  });
   await page.goto("/");
   const welcome = page.locator("#welcomeScreen");
   await expect(welcome).toBeVisible();
