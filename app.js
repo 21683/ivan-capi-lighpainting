@@ -234,8 +234,20 @@ function clearTrails() {
 
 function captureFirstFrame() {
   if (!video.videoWidth || !video.videoHeight || !canvas.width || !canvas.height) return;
+
+  // Conserva el fondo al máximo tamaño nativo disponible, manteniendo
+  // exactamente la proporción del área visible que usa el análisis.
+  const displayRatio = canvas.height / canvas.width;
+  let outputWidth = video.videoWidth;
+  let outputHeight = Math.round(outputWidth * displayRatio);
+  if (outputHeight > video.videoHeight) {
+    outputHeight = video.videoHeight;
+    outputWidth = Math.round(outputHeight / displayRatio);
+  }
+
   const base = document.createElement("canvas");
-  base.width = canvas.width; base.height = canvas.height;
+  base.width = outputWidth;
+  base.height = outputHeight;
   drawVideoCover(base.getContext("2d"), base.width, base.height);
   firstFrame = base;
 }
