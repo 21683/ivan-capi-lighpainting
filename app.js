@@ -658,7 +658,10 @@ async function startRecording() {
     };
     recorder.onerror = event => {
       console.error("Error de grabación:", event);
-      showMessage("Error durante la grabación.");
+      showMessage("Error durante la grabación. Intentando recuperar el vídeo...");
+      // Si la grabación seguía activa, se solicita un cierre ordenado para
+      // recoger los fragmentos disponibles y liberar el stream del canvas.
+      if (isRecording) stopRecording();
     };
     recorder.onstop = finishRecording;
 
