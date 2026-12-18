@@ -150,3 +150,10 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - Los dos smoke checks macOS (Node 20 y Node 22) permanecían en cola al consultar; no se anotan como superados.
 - Esta cobertura confirma compatibilidad básica de interfaz en Chromium y WebKit de escritorio. No prueba cámara física, MediaRecorder real, grabación/exportación real, calidad del detector/exclusión, Safari en iPhone/iPad ni Android/iOS físicos. Esas validaciones siguen pendientes y obligatorias.
 - Se actualizó el nombre del job a `Browser tests (Chromium + WebKit)` y el paso de instalación a `Install Chromium and WebKit` para reflejar exactamente la cobertura. La suite no modifica el detector ni la exclusión.
+
+
+## Pruebas E2E de negociación MIME de vídeo (18-12-2026)
+- Se añadieron dos pruebas Playwright que verifican la selección del primer MIME que el navegador declara compatible y el fallback a formato predeterminado cuando la consulta MIME lanza una excepción.
+- Las pruebas simulan la API MediaRecorder.isTypeSupported; no realizan una grabación ni validan códecs, reproducción, tamaño o descarga de un archivo real.
+- Se ejecutan en los proyectos Chromium y WebKit configurados. Pendiente comprobar el resultado CI de este nuevo commit.
+- No se modificó app.js, el detector de luz, la acumulación RGB ni la exclusión de personas/manos/herramientas.
