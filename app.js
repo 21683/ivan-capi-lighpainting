@@ -425,10 +425,6 @@ function getPixelBrightness(r, g, b) {
 
 // Luminancia perceptual usada SOLO para elegir entre muestras completas.
 // No modifica los umbrales ni la máscara del detector.
-function getPixelLuminance(r, g, b) {
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
 // Solo considera nueva una muestra que difiere de la fotografía inicial.
 // La referencia es inmutable; la comparación RGB se hace por píxel y no
 // combina canales ni convierte cambios de iluminación base en trazas.
@@ -458,7 +454,7 @@ function isEligibleLightPixel(r, g, b, pr, pg, pb, br, bg, bb, brightnessThresho
 
 // La acumulación sustituye una muestra solo por otra de mayor luminancia;
 // los tres canales RGB viajan juntos y un píxel nuevo ocupa una posición vacía.
-function shouldReplaceAccumulatedPixel(r, g, b, oldR, oldG, oldB, oldAlpha) {
+function shouldReplaceAccumulatedPixel(r, g, b) {
   // Cada muestra detectada es una observación real de la luz en ese instante.
   // La última muestra válida sustituye a la anterior para conservar cambios
   // reales de color e intensidad, sin mezclar canales ni sintetizar valores.
@@ -535,8 +531,7 @@ function detectAndPaintAllLight(timestamp) {
   const acc = accumulated.data;
   for (let i = 0; i < dst.length; i += 4) {
     if (dst[i + 3] === 0) continue;
-    if (shouldReplaceAccumulatedPixel(dst[i], dst[i + 1], dst[i + 2],
-      acc[i], acc[i + 1], acc[i + 2], acc[i + 3])) {
+    if (shouldReplaceAccumulatedPixel(dst[i], dst[i + 1], dst[i + 2])) {
       acc[i] = dst[i];
       acc[i + 1] = dst[i + 1];
       acc[i + 2] = dst[i + 2];
