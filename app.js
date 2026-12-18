@@ -699,7 +699,7 @@ async function startRecording() {
     }
     recorder = null;
     await setCameraExposureMode("continuous");
-    showMessage("No se pudo iniciar la grabación.");
+    showMessage(error?.message || "No se pudo iniciar la grabación.");
   }
 }
 
