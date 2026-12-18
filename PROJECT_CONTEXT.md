@@ -102,3 +102,12 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - Este ajuste es una defensa de compatibilidad basada en APIs; no acredita funcionamiento en dispositivos físicos Android o iOS. Hay que probar la creación, reproducción y extensión del archivo exportado en ambos sistemas.
 - No se modificaron el detector, sus umbrales, la acumulación RGB ni las reglas de exclusión de personas/manos/herramientas.
 - Revisión de orientación sigue pendiente: durante una grabación los lienzos mantienen el tamaño inicial mientras el CSS de la vista previa responde a cambios de viewport. Debe resolverse sin alterar las coordenadas del fondo y de la luz ni depender de una API de bloqueo de orientación que no está disponible de forma uniforme en iOS.
+
+
+## Infraestructura inicial de pruebas automatizadas (18-12-2026)
+- Se añadió `tests/smoke-check.mjs`: comprobaciones estáticas de elementos principales de la interfaz, manifiesto PWA e iconos, referencias a recursos, detección de cámara, defensas de selección MIME y composición del vídeo de proceso (fondo fijo + capa de luz, sin dibujar el vídeo en directo).
+- Se añadió `.github/workflows/cross-platform-baseline.yml`: matriz GitHub Actions prevista para Ubuntu y macOS con Node 20 y 22; ejecuta `node --check app.js` y el smoke check.
+- Los archivos se volvieron a leer desde la rama después de crearlos. La rama está 24 commits por delante de `main` y 0 por detrás.
+- En la consulta posterior a la creación todavía no aparecía ninguna ejecución asociada al commit del workflow. Por tanto, estos tests están añadidos pero NO hay resultado de CI que permita decir que han pasado. El intento de ejecutarlos localmente tampoco pudo descargar los archivos por falta de resolución de red del entorno.
+- Alcance limitado: son pruebas estáticas de humo, no pruebas de navegador real, cámara, permisos, grabación, reproducción, exportación ni rendimiento. No prueban el algoritmo de detección ni la exclusión de personas/manos/herramientas.
+- Próximos niveles de validación: (1) conseguir que el workflow ejecute y corregir cualquier fallo; (2) añadir pruebas de navegador automatizadas con cámara simulada y escenarios de orientación/viewport; (3) pruebas manuales en dispositivos físicos Android e iOS para cámara, permisos, lifecycle, grabación y archivos exportados. Ningún cambio se considera validado en ambos sistemas hasta completar el tercer nivel.
