@@ -23,6 +23,8 @@ assert.ok(app.includes("const baselineCanvas = document.createElement(\"canvas\"
 assert.ok(app.includes("baselineCtx.drawImage(firstFrame, 0, 0, ANALYSIS_WIDTH, ANALYSIS_HEIGHT);"), "La referencia de análisis debe derivarse de la primera fotografía");
 assert.ok(app.includes("const baseline = baselineCtx.getImageData(0, 0, ANALYSIS_WIDTH, ANALYSIS_HEIGHT);"), "El detector no consulta la referencia inicial");
 assert.ok(app.includes("changedFromInitial"), "El detector no exige un cambio respecto a la escena inicial");
+assert.ok(/\|\|\\s*changedFromInitial/.test(app), "La luz nueva debe seguir activa aunque permanezca quieta y no cambie respecto al fotograma anterior");
+
 
 
 const drawFrame = app.match(/function drawRecordingFrame\(\) \{[\s\S]*?\n\}/)?.[0];
