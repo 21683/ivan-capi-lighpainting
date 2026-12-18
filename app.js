@@ -423,8 +423,8 @@ function getPixelBrightness(r, g, b) {
   return Math.max(r, g, b);
 }
 
-// Luminancia perceptual usada SOLO para elegir entre muestras completas.
-// No modifica los umbrales ni la máscara del detector.
+// Brillo máximo de canal usado por el umbral del detector.
+// No interviene en la política de sustitución RGB de la acumulación.
 // Solo considera nueva una muestra que difiere de la fotografía inicial.
 // La referencia es inmutable; la comparación RGB se hace por píxel y no
 // combina canales ni convierte cambios de iluminación base en trazas.
