@@ -289,3 +289,9 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - finishRecording() ahora usa try/catch/finally: el estado isFinalizing se libera siempre, incluso si falla la generación de la fotografía. Si el vídeo ya está disponible, se conserva y se permite guardarlo aunque la foto haya fallado.
 - Se añadieron pruebas E2E para simular un fallo de exportación de foto y una excepción al detener MediaRecorder; el smoke check verifica las guardas de recuperación.
 - Estos tests simulan fallos de software en navegador; no prueban errores reales de hardware, Safari/iOS físico ni la exportación en todos los dispositivos.
+
+
+## MediaRecorder ya inactivo al solicitar parada
+- Si stopRecording() encuentra MediaRecorder en estado inactive, llama directamente al cierre común en lugar de esperar un evento stop adicional que no se producirá.
+- Se añade una prueba E2E que simula ese estado y comprueba que la finalización termina y presenta los archivos.
+- Es una prueba de control de flujo simulado; la secuencia exacta de eventos debe verificarse también en Safari/iOS y Android físicos.
