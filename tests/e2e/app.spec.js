@@ -398,6 +398,48 @@ test("solicita finalizar la grabación antes de liberar la cámara en pagehide",
 });
 
 
+test("el vídeo conserva el mismo fondo entre fotogramas mientras las trazas crecen", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(() => {
+    firstFrame = document.createElement("canvas");
+    firstFrame.width = 24;
+    firstFrame.height = 24;
+    const bg = firstFrame.getContext("2d");
+    bg.fillStyle = "rgb(12, 34, 210)";
+    bg.fillRect(0, 0, 24, 24);
+
+    trailCanvas.width = 24;
+    trailCanvas.height = 24;
+    trailCtx.clearRect(0, 0, 24, 24);
+    trailCtx.fillStyle = "rgb(240, 20, 120)";
+    trailCtx.fillRect(3, 3, 3, 3);
+
+    recordingCanvas.width = 24;
+    recordingCanvas.height = 24;
+    drawRecordingFrame();
+    const first = recordingCtx.getImageData(0, 0, 24, 24).data;
+
+    // En el siguiente instante solo crece la capa de luz; el fondo inicial
+    // permanece idéntico y la primera traza no desaparece.
+    trailCtx.fillStyle = "rgb(20, 230, 80)";
+    trailCtx.fillRect(15, 15, 3, 3);
+    drawRecordingFrame();
+    const second = recordingCtx.getImageData(0, 0, 24, 24).data;
+    const pixel = (data, x, y) => Array.from(data.slice((y * 24 + x) * 4, (y * 24 + x) * 4 + 4));
+    return {
+      firstBackground: pixel(first, 0, 0),
+      secondBackground: pixel(second, 0, 0),
+      retainedFirstTrace: pixel(second, 4, 4),
+      newTrace: pixel(second, 16, 16)
+    };
+  });
+
+  expect(result.secondBackground).toEqual(result.firstBackground);
+  expect(result.secondBackground.slice(0, 3)).toEqual([12, 34, 210]);
+  expect(result.retainedFirstTrace.slice(0, 3)).toEqual([240, 20, 120]);
+  expect(result.newTrace.slice(0, 3)).toEqual([20, 230, 80]);
+});
+
 test("la referencia inicial permanece fija y solo admite cambios RGB nuevos", async ({ page }) => {
   await page.goto("/");
   const result = await page.evaluate(() => {
