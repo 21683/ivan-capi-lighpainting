@@ -23,6 +23,8 @@ assert.ok(app.includes("function isAppleMobilePlatform()"), "Falta la detección
 assert.ok(app.includes('return requiresMp4 ? null : "";'), "iOS debe fallar de forma explícita si no puede confirmar MP4");
 assert.ok(app.includes('const formats = requiresMp4\n    ? ["video/mp4"]'), "iOS debe seleccionar MP4 sin fallback a WebM");
 assert.ok(app.includes("const chunkMimeType = recordedChunks.find(chunk => chunk?.type)?.type;"), "Falta el fallback MIME de fragmentos");
+assert.ok(app.includes("if (isAppleMobilePlatform() && !actualMimeType.toLowerCase().startsWith(\"video/mp4\"))"), "iOS debe rechazar fragmentos que no sean MP4");
+assert.ok(app.includes("expectedMimeType.split(\";\")[0].toLowerCase() !== chunkMimeType.split(\";\")[0].toLowerCase()"), "Debe rechazarse la discrepancia de contenedor entre recorder y fragmentos");
 assert.ok(app.includes("const baselineCanvas = document.createElement(\"canvas\");"), "Falta la referencia inmutable de la primera escena");
 assert.ok(app.includes("baselineCtx.drawImage(firstFrame, 0, 0, ANALYSIS_WIDTH, ANALYSIS_HEIGHT);"), "La referencia de análisis debe derivarse de la primera fotografía");
 assert.ok(app.includes("const baseline = baselineCtx.getImageData(0, 0, ANALYSIS_WIDTH, ANALYSIS_HEIGHT);"), "El detector no consulta la referencia inicial");
