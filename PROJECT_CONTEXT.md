@@ -55,6 +55,7 @@ Construir una PWA de lightpainting que permita a Iván enseñar y demostrar la t
 
 
 - Resolución de salida: el fondo inicial se captura ahora al máximo tamaño que permite el fotograma de cámara, conservando la proporción del área visible. La capa de trazas se escala explícitamente a las dimensiones de salida tanto en el vídeo como en la fotografía. Es una mejora de resolución del fondo, no del detalle de luz: el detector continúa trabajando a 640 píxeles de ancho. Pendiente comprobar orientación, zoom, recorte y alineación con cámara real; vigilar memoria y rendimiento en móviles.
+- Zoom digital: se unificó como recorte de la imagen fuente en `drawVideoCover()`. La vista previa amplía el vídeo, mientras el lienzo de luz ya no recibe una segunda transformación CSS; análisis, fondo fijo y exportación usan el mismo factor de recorte. El zoom óptico sigue aplicándose mediante constraints de cámara. Pendiente validar físicamente en móviles y comprobar los límites de zoom de distintos navegadores.
 
 ## Próximos pasos técnicos — orden conservador
 1. Revisar la acumulación RGB recién añadida y ajustar el criterio de selección: ahora compara el máximo canal, que es una aproximación de brillo, y debe evaluarse frente a luminancia/intensidad y gradaciones reales.
