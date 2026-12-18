@@ -440,6 +440,27 @@ test("el vídeo conserva el mismo fondo entre fotogramas mientras las trazas cre
   expect(result.newTrace.slice(0, 3)).toEqual([20, 230, 80]);
 });
 
+test("el vídeo usa el MIME real de los fragmentos cuando difiere del MIME declarado", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async () => {
+    recorder = { mimeType: "video/webm" };
+    recordedChunks = [new Blob(["fragmento"], { type: "video/mp4" })];
+    recordingCanvasStream = null;
+    cameraStream = null;
+    isFinalizing = true;
+    createFinalPhoto = async () => new Blob(["foto"], { type: "image/jpeg" });
+    await finishRecording();
+    return {
+      videoType: pendingVideoBlob.type,
+      finalizing: isFinalizing,
+      dialogVisible: document.getElementById("saveDialog").classList.contains("visible")
+    };
+  });
+  expect(result.videoType).toBe("video/mp4");
+  expect(result.finalizing).toBe(false);
+  expect(result.dialogVisible).toBe(true);
+});
+
 test("la referencia inicial permanece fija y solo admite cambios RGB nuevos", async ({ page }) => {
   await page.goto("/");
   const result = await page.evaluate(() => {
