@@ -68,3 +68,13 @@ Construir una PWA de lightpainting que permita a Iván enseñar y demostrar la t
 
 ## Regla de continuidad
 Este documento es la referencia del proyecto entre conversaciones. Antes de continuar, leer este archivo y revisar el estado real de la rama/PR. Actualizar este documento después de cada cambio significativo, indicando archivos, commits, pruebas ejecutadas y resultados. No pedir al usuario que repita requisitos ya documentados.
+
+
+## Revisión posterior de encuadre y orientación (18-12-2026)
+- Se revisaron de nuevo `index.html`, `styles.css`, `app.js` y `service-worker.js` directamente en la rama. El CSS confirma que la vista previa usa `object-fit: cover` y ocupa el viewport.
+- Los commits más recientes ya presentes en la rama son `188cd4f` (fondo a resolución del recorte nativo), `4d39c92` (escalado de trazas a salida), `f36c2d0` (documentación), `754bc10` (recorte de zoom digital compartido) y `8a7218f` (documentación del zoom).
+- Revisión geométrica: `drawVideoCover()` aplica un recorte centrado a partir del tamaño objetivo; el zoom digital se aplica al recorte de fuente. El vídeo de vista previa se amplía con `transform: scale()`, que también escala alrededor del centro. Para el encuadre inicial y durante una sesión sin cambios de orientación, las transformaciones están planteadas para coincidir.
+- Hallazgo pendiente: durante la grabación, `resizeCanvases()` retorna sin redimensionar y el listener de `resize` solo llama a `updateAnalysisSize()`/ `resizeCanvases()` cuando `!isRecording`. Por tanto, si el dispositivo gira durante la toma, los lienzos de salida y la proporción del análisis permanecen con la geometría de inicio, mientras que la vista previa CSS se adapta al nuevo viewport. El fondo y las trazas exportados mantienen entre sí el encuadre inicial, pero la vista previa podría mostrar un recorte distinto tras el giro. No se ha cambiado el comportamiento: hace falta decidir si la orientación debe bloquearse visualmente durante una toma o si se debe adaptar la previsualización sin alterar el sistema de coordenadas ya capturado.
+- No se modificó `app.js` en esta revisión; tampoco se tocaron los umbrales, máscaras ni reglas de exclusión de personas/manos/herramientas.
+- Se consultó el estado de CI para el commit `8a7218f07b84ddfd156477b13dcafbaecff02c39`: GitHub no devuelve estados ni ejecuciones de Actions para ese commit. Esto no equivale a una prueba superada.
+- Comparación confirmada: rama `lightpainting/fondo-fijo-video` está 18 commits por delante y 0 por detrás de `main`. `main` permanece intacta. No se ha probado en cámara física.
