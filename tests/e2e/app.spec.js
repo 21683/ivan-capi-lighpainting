@@ -218,3 +218,40 @@ test("espera al evento stop de MediaRecorder antes de cerrar el stream del canva
   expect(result.streamReleased).toBe(true);
   expect(result.videoBlobSize).toBeGreaterThan(0);
 });
+
+test("libera las pistas si la cámara se obtiene pero falla video.play()", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#recordingStatus")).toHaveText("SIN CAMARA", { timeout: 5000 });
+
+  const result = await page.evaluate(async () => {
+    const stream = new MediaStream();
+    let stoppedTracks = 0;
+    const fakeTrack = { stop: () => { stoppedTracks++; } };
+    Object.defineProperty(stream, "getTracks", { configurable: true, value: () => [fakeTrack] });
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: async () => stream }
+    });
+
+    const originalPlay = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = async () => {
+      throw new Error("Simulated playback startup failure");
+    };
+    try {
+      const started = await startCamera();
+      return {
+        started,
+        stoppedTracks,
+        sourceCleared: document.getElementById("camera").srcObject === null,
+        status: document.getElementById("recordingStatus").textContent
+      };
+    } finally {
+      HTMLMediaElement.prototype.play = originalPlay;
+    }
+  });
+
+  expect(result.started).toBe(false);
+  expect(result.stoppedTracks).toBe(1);
+  expect(result.sourceCleared).toBe(true);
+  expect(result.status).toBe("SIN CAMARA");
+});
