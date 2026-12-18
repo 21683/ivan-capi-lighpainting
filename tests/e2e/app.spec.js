@@ -396,3 +396,45 @@ test("solicita finalizar la grabación antes de liberar la cámara en pagehide",
   expect(result.videoSourceCleared).toBe(true);
   expect(result.canvasStreamKeptUntilRecorderStopEvent).toBe(true);
 });
+
+
+test("la referencia inicial permanece fija y solo admite cambios RGB nuevos", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(() => {
+    // La imagen base representa la escena antes de que empiece el artista.
+    baselineCanvas.width = 2;
+    baselineCanvas.height = 1;
+    const baseImage = baselineCtx.createImageData(2, 1);
+    baseImage.data.set([
+      35, 45, 55, 255,   // iluminación original de la escena
+      10, 20, 30, 255    // segundo píxel oscuro
+    ]);
+    baselineCtx.putImageData(baseImage, 0, 0);
+
+    const before = Array.from(baselineCtx.getImageData(0, 0, 2, 1).data);
+    // Simula un fotograma posterior distinto: la referencia no se actualiza.
+    previousCanvas.width = 2;
+    previousCanvas.height = 1;
+    const laterFrame = previousCtx.createImageData(2, 1);
+    laterFrame.data.set([
+      35, 45, 55, 255,
+      220, 25, 180, 255
+    ]);
+    previousCtx.putImageData(laterFrame, 0, 0);
+
+    const after = Array.from(baselineCtx.getImageData(0, 0, 2, 1).data);
+    return {
+      unchangedScenePixel: isNewLightComparedWithBase(35, 45, 55, 35, 45, 55, 12),
+      newColoredPixel: isNewLightComparedWithBase(220, 25, 180, 10, 20, 30, 12),
+      unchangedBaseline: before.join(",") === after.join(","),
+      baseRGB: before.slice(0, 3),
+      newRGB: [220, 25, 180]
+    };
+  });
+
+  expect(result.unchangedScenePixel).toBe(false);
+  expect(result.newColoredPixel).toBe(true);
+  expect(result.unchangedBaseline).toBe(true);
+  expect(result.baseRGB).toEqual([35, 45, 55]);
+  expect(result.newRGB).toEqual([220, 25, 180]);
+});
