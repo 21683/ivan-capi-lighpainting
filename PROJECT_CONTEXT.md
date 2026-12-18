@@ -259,3 +259,11 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - Commits: app `8d585fc1da5f88f1939881881d8d4a06247237a2`; E2E `62a6eb05dbed56b9b66c5dc487718b801c7bcd99`; smoke `b714c0f6ddce0b7723207ea4bb412a9eac832db6`.
 - Alcance y límites: esta condición reduce la aceptación de iluminación preexistente, pero no identifica por sí sola al artista ni distingue de forma universal una fuente emisora de un reflejo, un cambio ambiental o un objeto brillante que entra en escena. Se conserva el filtro temporal existente y no se declara resuelta la exclusión artística. Las pruebas nuevas requieren ejecución CI; no son pruebas con cámara física ni acreditan fidelidad artística.
 - Pendiente prioritario: ejecutar CI, revisar el comportamiento del detector con secuencias temporales controladas (escena estática, luz nueva, luz quieta, luz rápida, luz que se apaga, movimiento del artista y reflejos), y validar en dispositivos físicos Android e iOS. `main` permanece intacta y no se debe integrar hasta completar la validación.
+
+
+## Luz nueva que permanece quieta (18-12-2026)
+- Revisión del detector tras añadir baseline inmutable: se detectó que exigir siempre cambio respecto al fotograma anterior podía registrar solo el primer instante de una luz que luego permanecía quieta.
+- Ajuste conservador: un píxel suficientemente brillante que sigue siendo distinto de la primera fotografía continúa siendo candidato aunque su delta temporal con el fotograma inmediatamente anterior sea cero. Se mantienen los umbrales de brillo/color, filtro espacial, acumulación RGB y composición existentes.
+- Pruebas añadidas: caso E2E para una luz constante distinta del baseline y guarda estática que exige mantener activa esa diferencia. No es una prueba de calidad visual ni de exclusión del artista.
+- Commits: app `d68749afa9844059d17b0723f34104acabc9fc96`; E2E `d13348a45d16f661ee9e1072dd14b7d79e042040`; smoke corregido `40fe5ff3fb108a8539d1190a58f45aa607ab3e5a`.
+- Riesgo pendiente: una diferencia persistente respecto al baseline también puede deberse a cambios de iluminación ambiental, reflejos o elementos brillantes que entran en escena. La cámara RGB no permite separar universalmente esas causas. Hay que medir falsos positivos antes de considerar resuelto el detector.
