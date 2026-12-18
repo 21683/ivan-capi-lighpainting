@@ -733,7 +733,7 @@ async function finishRecording() {
     // Algunos navegadores informan el MIME en cada fragmento aunque
     // recorder.mimeType venga vacío. Preferimos el dato real del fragmento.
     const chunkMimeType = recordedChunks.find(chunk => chunk?.type)?.type;
-    const mimeType = recorder?.mimeType || chunkMimeType || "video/webm";
+    const mimeType = chunkMimeType || recorder?.mimeType || "video/webm";
     pendingVideoBlob = new Blob(recordedChunks, { type: mimeType });
     pendingPhotoBlob = await createFinalPhoto();
     recordingStatus.textContent = "TOMA FINALIZADA";
