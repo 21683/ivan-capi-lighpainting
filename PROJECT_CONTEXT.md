@@ -173,3 +173,8 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - Se añadió una prueba E2E que simula un evento `stop` asíncrono y verifica que las pistas del canvas no se cierran antes de recibirlo y sí se liberan después. Commits de implementación y prueba: `20e8f7c589803867c8e8aff9cfe9da8e3a91ac0c` y `0fa2401fb329640812c60d21039270bd3f94985e`.
 - Estas dos correcciones y la prueba nueva están pendientes de ejecución CI en el commit actualizado. Las pruebas siguen usando APIs/streams simulados; no acreditan grabación real, cámara física ni funcionamiento en Safari/iOS o Android físicos.
 - Se mantiene intacta la detección de luz, la acumulación RGB y la exclusión de personas/manos/herramientas.
+
+## Prueba de limpieza ante fallo de reproducción de cámara (18-12-2026)
+- Se añadió una prueba E2E que sustituye la adquisición de cámara por un MediaStream simulado, fuerza el rechazo de `video.play()` y comprueba que la función devuelve fallo, detiene las pistas obtenidas, limpia `video.srcObject` y muestra el estado `SIN CAMARA`.
+- Commit de la prueba: `56250ce50a5d7164fd6bd18bdbc554dfd3dbc323`. Está pendiente de ejecución CI.
+- La ejecución anterior `50395760978` corresponde al cambio de ciclo de parada y a la limpieza de streams de cámara, pero todavía no se había consultado su resultado final al añadir esta prueba. No declarar superada esa batería hasta revisar sus logs.
