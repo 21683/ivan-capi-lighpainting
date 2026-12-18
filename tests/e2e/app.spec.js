@@ -518,6 +518,63 @@ test("el vídeo conserva el mismo fondo entre fotogramas mientras las trazas cre
   expect(result.newTrace.slice(0, 3)).toEqual([20, 230, 80]);
 });
 
+test("la exportación rechaza fragmentos WebM en iOS aunque el recorder declare MP4", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async () => {
+    const originalUA = Object.getOwnPropertyDescriptor(navigator, "userAgent");
+    const originalPlatform = Object.getOwnPropertyDescriptor(navigator, "platform");
+    try {
+      Object.defineProperty(navigator, "userAgent", { configurable: true, value: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)" });
+      Object.defineProperty(navigator, "platform", { configurable: true, value: "iPhone" });
+      recorder = { mimeType: "video/mp4" };
+      recordedChunks = [new Blob(["fragmento-webm"], { type: "video/webm" })];
+      recordingCanvasStream = null;
+      cameraStream = null;
+      isFinalizing = true;
+      createFinalPhoto = async () => new Blob(["foto"], { type: "image/jpeg" });
+      await finishRecording();
+      return {
+        video: pendingVideoBlob,
+        photo: pendingPhotoBlob,
+        status: recordingStatus.textContent,
+        finalizing: isFinalizing,
+        dialogVisible: document.getElementById("saveDialog").classList.contains("visible")
+      };
+    } finally {
+      if (originalUA) Object.defineProperty(navigator, "userAgent", originalUA);
+      else delete navigator.userAgent;
+      if (originalPlatform) Object.defineProperty(navigator, "platform", originalPlatform);
+      else delete navigator.platform;
+    }
+  });
+  expect(result.video).toBeNull();
+  expect(result.photo).toBeNull();
+  expect(result.status).toBe("ERROR AL FINALIZAR");
+  expect(result.finalizing).toBe(false);
+  expect(result.dialogVisible).toBe(false);
+});
+
+test("la exportación rechaza discrepancias de contenedor entre recorder y fragmentos", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async () => {
+    recorder = { mimeType: "video/webm;codecs=vp8" };
+    recordedChunks = [new Blob(["fragmento"], { type: "video/mp4" })];
+    recordingCanvasStream = null;
+    cameraStream = null;
+    isFinalizing = true;
+    createFinalPhoto = async () => new Blob(["foto"], { type: "image/jpeg" });
+    await finishRecording();
+    return {
+      video: pendingVideoBlob,
+      finalizing: isFinalizing,
+      status: recordingStatus.textContent
+    };
+  });
+  expect(result.video).toBeNull();
+  expect(result.finalizing).toBe(false);
+  expect(result.status).toBe("ERROR AL FINALIZAR");
+});
+
 test("el vídeo usa el MIME real de los fragmentos cuando difiere del MIME declarado", async ({ page }) => {
   await page.goto("/");
   const result = await page.evaluate(async () => {
