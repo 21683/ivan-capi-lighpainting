@@ -457,7 +457,7 @@ test("una luz nueva que permanece quieta sigue siendo candidata frente a la prim
       nextFrameDelta,
       stillNewAgainstBaseline,
       detectorKeepsBaselineDifferenceActive: /\|\|\s*changedFromInitial/.test(
-        detectAndPaintAllLight.toString()
+        isEligibleLightPixel.toString()
       )
     };
   });
