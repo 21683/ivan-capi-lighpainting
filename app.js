@@ -322,6 +322,12 @@ async function startCamera() {
     resizeCanvases();
     firstFrame = null;
     await setupZoom();
+    if (startupLifecycleVersion !== lifecycleVersion) {
+      requestedStream.getTracks().forEach(track => track.stop());
+      if (cameraStream === requestedStream) cameraStream = null;
+      if (video.srcObject === requestedStream) video.srcObject = null;
+      return false;
+    }
     recordingStatus.textContent = "CAMARA ACTIVA";
     setMainButton(false);
     showMessage("Cámara preparada");
@@ -607,6 +613,7 @@ async function startRecording() {
 
     resetPreviousFrame();
     await new Promise(resolve => setTimeout(resolve, 120));
+    if (startupLifecycleVersion !== lifecycleVersion) return;
     resetPreviousFrame();
 
     recordedChunks = [];
