@@ -368,3 +368,9 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - La regla de detección, umbrales, comparación con la primera escena y filtro espacial de exclusión no se han modificado.
 - Se amplió la prueba E2E del detector Canvas para verificar un cambio de rosa a verde menos luminoso en la misma posición y que ese último color persiste después de apagar la fuente. También se actualizaron las pruebas unitarias de la regla RGB.
 - Esta mejora aún necesita revisión visual con herramientas reales y luces de distintos colores/intensidades. Las pruebas sintéticas no certifican la fidelidad artística ni la exclusión universal de reflejos.
+
+## Fidelidad geométrica de barras y trazos largos
+- Se añadió una prueba E2E del detector Canvas real con una barra luminosa sintética de 120 × 4 píxeles de análisis.
+- La prueba comprueba la caja exacta de píxeles detectados, el número total de píxeles (sin huecos ni crecimiento lateral) y el RGB capturado. Así se vigila que el detector no reduzca una barra larga a un punto, no acorte sus extremos ni engorde/afine la forma en la resolución de análisis.
+- Los 120 píxeles son una dimensión de fixture, no una equivalencia universal con un metro físico. La longitud métrica real depende de distancia, perspectiva, focal y calibración; la app debe conservar la proyección capturada por la cámara, no inventar una escala métrica.
+- La prueba sintética no demuestra todavía la conservación de una barra física de un metro en Android/iPhone reales. La resolución de análisis, el reescalado de salida y la óptica pueden afectar al detalle fino; se requiere validación visual y física posterior.
