@@ -93,6 +93,84 @@ test("selecciona el primer formato de vídeo que el navegador declara compatible
   expect(selected).toBe("video/webm;codecs=vp8");
 });
 
+test("en iOS prioriza MP4 y nunca selecciona WebM", async ({ page }) => {
+  await page.goto("/");
+  const selected = await page.evaluate(() => {
+    const originalRecorder = Object.getOwnPropertyDescriptor(window, "MediaRecorder");
+    const originalUA = Object.getOwnPropertyDescriptor(navigator, "userAgent");
+    const originalPlatform = Object.getOwnPropertyDescriptor(navigator, "platform");
+    try {
+      Object.defineProperty(navigator, "userAgent", { configurable: true, value: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)" });
+      Object.defineProperty(navigator, "platform", { configurable: true, value: "iPhone" });
+      Object.defineProperty(window, "MediaRecorder", {
+        configurable: true,
+        value: { isTypeSupported: type => type === "video/mp4" || type.startsWith("video/webm") }
+      });
+      return window.getVideoFormat();
+    } finally {
+      if (originalRecorder) Object.defineProperty(window, "MediaRecorder", originalRecorder);
+      else delete window.MediaRecorder;
+      if (originalUA) Object.defineProperty(navigator, "userAgent", originalUA);
+      else delete navigator.userAgent;
+      if (originalPlatform) Object.defineProperty(navigator, "platform", originalPlatform);
+      else delete navigator.platform;
+    }
+  });
+  expect(selected).toBe("video/mp4");
+});
+
+test("en iOS no cae a WebM si MP4 no está disponible", async ({ page }) => {
+  await page.goto("/");
+  const selected = await page.evaluate(() => {
+    const originalRecorder = Object.getOwnPropertyDescriptor(window, "MediaRecorder");
+    const originalUA = Object.getOwnPropertyDescriptor(navigator, "userAgent");
+    const originalPlatform = Object.getOwnPropertyDescriptor(navigator, "platform");
+    try {
+      Object.defineProperty(navigator, "userAgent", { configurable: true, value: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)" });
+      Object.defineProperty(navigator, "platform", { configurable: true, value: "iPhone" });
+      Object.defineProperty(window, "MediaRecorder", {
+        configurable: true,
+        value: { isTypeSupported: type => type.startsWith("video/webm") }
+      });
+      return window.getVideoFormat();
+    } finally {
+      if (originalRecorder) Object.defineProperty(window, "MediaRecorder", originalRecorder);
+      else delete window.MediaRecorder;
+      if (originalUA) Object.defineProperty(navigator, "userAgent", originalUA);
+      else delete navigator.userAgent;
+      if (originalPlatform) Object.defineProperty(navigator, "platform", originalPlatform);
+      else delete navigator.platform;
+    }
+  });
+  expect(selected).toBeNull();
+});
+
+test("en Android prioriza WebM y conserva MP4 como alternativa", async ({ page }) => {
+  await page.goto("/");
+  const selected = await page.evaluate(() => {
+    const originalRecorder = Object.getOwnPropertyDescriptor(window, "MediaRecorder");
+    const originalUA = Object.getOwnPropertyDescriptor(navigator, "userAgent");
+    const originalPlatform = Object.getOwnPropertyDescriptor(navigator, "platform");
+    try {
+      Object.defineProperty(navigator, "userAgent", { configurable: true, value: "Mozilla/5.0 (Linux; Android 14) Chrome/120.0 Mobile" });
+      Object.defineProperty(navigator, "platform", { configurable: true, value: "Linux armv8l" });
+      Object.defineProperty(window, "MediaRecorder", {
+        configurable: true,
+        value: { isTypeSupported: type => type === "video/webm;codecs=vp8" || type === "video/mp4" }
+      });
+      return window.getVideoFormat();
+    } finally {
+      if (originalRecorder) Object.defineProperty(window, "MediaRecorder", originalRecorder);
+      else delete window.MediaRecorder;
+      if (originalUA) Object.defineProperty(navigator, "userAgent", originalUA);
+      else delete navigator.userAgent;
+      if (originalPlatform) Object.defineProperty(navigator, "platform", originalPlatform);
+      else delete navigator.platform;
+    }
+  });
+  expect(selected).toBe("video/webm;codecs=vp8");
+});
+
 test("deja el formato predeterminado al navegador si la consulta MIME falla", async ({ page }) => {
   await page.goto("/");
   const selected = await page.evaluate(() => {
