@@ -586,3 +586,28 @@ test("si MediaRecorder lanza al detenerse, se libera el estado de finalización"
   expect(result.canvasStreamReleased).toBe(true);
   expect(result.status).toBe("ERROR AL FINALIZAR");
 });
+
+
+test("finaliza sin esperar un evento stop si MediaRecorder ya está inactivo", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async () => {
+    isRecording = true;
+    isFinalizing = false;
+    recorder = { state: "inactive", mimeType: "video/webm" };
+    recordedChunks = [];
+    recordingCanvasStream = { getTracks: () => [{ stop() {} }] };
+    createFinalPhoto = async () => new Blob(["foto"], { type: "image/jpeg" });
+
+    stopRecording();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    return {
+      finalizingReleased: isFinalizing === false,
+      status: recordingStatus.textContent,
+      saveDialogVisible: document.getElementById("saveDialog").classList.contains("visible")
+    };
+  });
+
+  expect(result.finalizingReleased).toBe(true);
+  expect(result.status).toBe("TOMA FINALIZADA");
+  expect(result.saveDialogVisible).toBe(true);
+});
