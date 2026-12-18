@@ -1362,30 +1362,3 @@ test("la fotografía final conserva la barra larga al componer las trazas sobre 
     count: 120 * 4, background: [12, 24, 36, 255]
   });
 });
-
-) => {
-  await page.goto("/");
-  await installDetectorFrameHarness(page);
-
-  const result = await page.evaluate(() => {
-    const { fixture, fixtureCtx, width, height } = window.__detectorFixture;
-    fixtureCtx.fillStyle = "rgb(16,20,28)";
-    fixtureCtx.fillRect(0, 0, width, height);
-    baselineCtx.drawImage(fixture, 0, 0);
-    previousCtx.drawImage(fixture, 0, 0);
-    accumulationCtx.clearRect(0, 0, width, height);
-
-    // Simula un cambio ambiental uniforme que aumenta poco a poco.
-    for (let value = 40; value <= 220; value += 20) {
-      fixtureCtx.fillStyle = `rgb(${value},${value},${value})`;
-      fixtureCtx.fillRect(0, 0, width, height);
-      detectAndPaintAllLight(value);
-    }
-
-    return Array.from(accumulationCtx.getImageData(320, 80, 1, 1).data);
-  });
-
-  // El detector basado en cámara RGB no puede distinguir este cambio global
-  // de una nueva fuente de luz: se conserva como limitación visible, no como éxito.
-  expect(result).toEqual([220, 220, 220, 255]);
-});
