@@ -29,7 +29,7 @@ Construir una PWA de lightpainting que permita a Iván enseñar y demostrar la t
 - Rama principal `main`: no modificada por este trabajo.
 - PR en borrador: https://github.com/21683/ivan-capi-lighpainting/pull/1
 - Rama: https://github.com/21683/ivan-capi-lighpainting/tree/lightpainting/fondo-fijo-video
-- Última actualización de `app.js`: commit `c1c1fbbc287303339c23d1dafcbf8cac4c8a5232` (recorte `object-fit: cover` compartido entre análisis, referencia y fondo inicial).
+- Última actualización de `app.js`: commit `4d39c92b3178367890780d2f25a582494e7869ff` (fondo inicial a resolución nativa del recorte de cámara y escalado coherente de la capa de luz en vídeo/foto).
 - Se verificó por lectura del archivo en GitHub que el buffer de acumulación y su borrado están presentes; no se ha ejecutado prueba real con cámara ni se ha integrado el PR.
 
 ### Cambios presentes en la rama
@@ -52,6 +52,9 @@ Construir una PWA de lightpainting que permita a Iván enseñar y demostrar la t
 
 
 - Alineación geométrica: se añadió `drawVideoCover()` para aplicar el mismo recorte centrado que CSS `object-fit: cover` al fotograma de análisis, a la referencia temporal y al fondo inicial. La altura del análisis se calcula ahora con la proporción del área visible. Esto evita que el análisis estire la imagen completa mientras la vista previa recorta laterales. Pendiente comprobar orientación, relación de aspecto y zoom digital en móviles reales.
+
+
+- Resolución de salida: el fondo inicial se captura ahora al máximo tamaño que permite el fotograma de cámara, conservando la proporción del área visible. La capa de trazas se escala explícitamente a las dimensiones de salida tanto en el vídeo como en la fotografía. Es una mejora de resolución del fondo, no del detalle de luz: el detector continúa trabajando a 640 píxeles de ancho. Pendiente comprobar orientación, zoom, recorte y alineación con cámara real; vigilar memoria y rendimiento en móviles.
 
 ## Próximos pasos técnicos — orden conservador
 1. Revisar la acumulación RGB recién añadida y ajustar el criterio de selección: ahora compara el máximo canal, que es una aproximación de brillo, y debe evaluarse frente a luminancia/intensidad y gradaciones reales.
