@@ -379,3 +379,6 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 
 Se añadió una prueba E2E que toma la barra sintética de 120 × 4 píxeles detectada a 640 × 160 y la escala a una capa de salida de 1280 × 320. Comprueba en el fotograma compuesto del vídeo que la barra ocupa exactamente 240 × 8 píxeles (1.920 píxeles), con límites duplicados proporcionalmente, sin alterar el RGB y conservando intacto el fondo fijo. Esta comprobación cubre el escalado de la capa de trazas y la composición del vídeo; no constituye una calibración física de un metro ni sustituye la validación en cámaras Android/iOS reales.
 
+### Conservación de píxeles al ampliar la capa de luz
+
+La prueba de escalado detectó que el suavizado bilineal de Canvas interpolaba los bordes de la barra y reducía su caja de píxeles de color exacto (aunque el detector conservaba la barra completa en la resolución de análisis). Se desactivó `imageSmoothingEnabled` únicamente al ampliar `accumulationCanvas` hacia `trailCanvas`, para usar muestreo de vecino más cercano y conservar los límites y el RGB observado sin inventar tonos intermedios. La prueba E2E de escalado debe confirmar el efecto en Chromium y WebKit. Esto no sustituye pruebas con relaciones de escala no enteras ni cámaras físicas Android/iOS.
