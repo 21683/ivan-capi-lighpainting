@@ -306,3 +306,9 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - Estas pruebas usan Canvas y fotogramas sintéticos en navegador; no prueban sensores reales, exclusión física de manos/herramientas, rendimiento sostenido en móvil ni cámaras Android/iOS.
 
 - Ajuste del harness: la altura de análisis se fija también a 160 px durante la prueba, de modo que el tamaño de los lienzos coincide con la dimensión que usa el detector al leer y escribir ImageData.
+
+
+## Ajuste de la prueba de píxel aislado
+- La primera ejecución real de Chromium y WebKit detectó que el fixture etiquetado como débil usaba RGB(238,34,174), cuyo canal máximo activa correctamente la excepción existente para puntos de brillo >= 238.
+- Se corrigió el fixture débil a RGB(180,34,130), manteniendo el detector intacto, y se añadió una comprobación complementaria: el punto aislado intenso RGB(238,34,174) sí debe conservarse.
+- La prueba diferencia ahora explícitamente el rechazo de ruido débil y la conservación de puntos luminosos finos. La ejecución CI posterior debe confirmar el arreglo.
