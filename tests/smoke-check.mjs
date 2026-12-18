@@ -33,6 +33,7 @@ assert.ok(app.includes("|| changedFromInitial;"), "La luz nueva debe seguir acti
 assert.ok(app.includes("function isEligibleLightPixel("), "Falta el clasificador real por píxel");
 assert.ok(app.includes("if (isEligibleLightPixel(r, g, b, pr, pg, pb, br, bg, bb, brightnessThreshold, deltaThreshold)) active[p] = 1;"), "El detector no usa el clasificador cubierto por pruebas");
 assert.ok(app.includes("function shouldReplaceAccumulatedPixel("), "Falta la regla pura de sustitución RGB");
+assert.ok(app.includes("return Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b);"), "La acumulación debe conservar muestras RGB reales y finitas");
 assert.ok(app.includes("if (shouldReplaceAccumulatedPixel(dst[i], dst[i + 1], dst[i + 2])) {"), "La acumulación real no usa la regla RGB cubierta por pruebas");
 
 
