@@ -5,6 +5,7 @@ const app = readFileSync("app.js", "utf8");
 const html = readFileSync("index.html", "utf8");
 const manifest = JSON.parse(readFileSync("manifest.json", "utf8"));
 const sw = readFileSync("service-worker.js", "utf8");
+const e2e = readFileSync("tests/e2e/app.spec.js", "utf8");
 
 const requiredIds = ["camera", "lightCanvas", "cameraButton", "settingsPanel", "galleryInput"];
 for (const id of requiredIds) {
