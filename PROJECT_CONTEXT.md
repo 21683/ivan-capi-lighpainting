@@ -342,3 +342,8 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 ### Corrección de prioridad MIME en la exportación
 - `finishRecording()` ahora prioriza el MIME efectivo declarado por los fragmentos `dataavailable` frente al MIME genérico del objeto `MediaRecorder`, y usa el MIME del recorder como fallback.
 - Añadida prueba E2E con MIME del recorder `video/webm` y fragmento `video/mp4`; comprueba que el Blob final conserva `video/mp4` y que la finalización libera su estado.
+
+### Requisito de formato de vídeo por plataforma
+- iOS/iPadOS: se identifica la plataforma móvil Apple (incluido iPadOS que se presenta como MacIntel con pantalla táctil) y se exige `MediaRecorder.isTypeSupported('video/mp4')`. Nunca se cae a WebM en iOS; si MP4 no está disponible o no se puede consultar, la grabación se detiene con un mensaje claro.
+- Android y otras plataformas: se prioriza WebM (VP9, VP8 o WebM) y MP4 queda como alternativa compatible.
+- La extensión del archivo guardado se deriva del MIME real de los fragmentos. Esta selección está cubierta por pruebas simuladas; la disponibilidad real de MP4/H.264 y el flujo de guardado/compartición de Safari en iPhone/iPad requieren validación física posterior.
