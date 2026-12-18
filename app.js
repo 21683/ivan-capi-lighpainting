@@ -29,6 +29,7 @@ let recorder = null;
 let recordedChunks = [];
 let recordingCanvasStream = null;
 let isRecording = false;
+let isFinalizing = false;
 let isStarting = false;
 let animationId = null;
 let firstFrame = null;
@@ -225,7 +226,7 @@ function resizeCanvases() {
   const width = Math.max(1, Math.floor(video.clientWidth || window.innerWidth));
   const height = Math.max(1, Math.floor(video.clientHeight || window.innerHeight));
   if (canvas.width === width && canvas.height === height) return;
-  if (isRecording) return;
+  if (isRecording || isFinalizing) return;
   canvas.width = width; canvas.height = height;
   trailCanvas.width = width; trailCanvas.height = height;
   recordingCanvas.width = width; recordingCanvas.height = height;
@@ -580,7 +581,7 @@ function getVideoFormat() {
 /* ---------------- GRABACIÓN ---------------- */
 
 async function startRecording() {
-  if (isRecording || isStarting) return;
+  if (isRecording || isStarting || isFinalizing) return;
   const startupLifecycleVersion = lifecycleVersion;
   if (!cameraStream && !(await startCamera())) return;
   if (startupLifecycleVersion !== lifecycleVersion) return;
@@ -660,6 +661,7 @@ async function startRecording() {
 function stopRecording() {
   if (!isRecording || !recorder) return;
   isRecording = false;
+  isFinalizing = true;
   recordingOrientation = null;
   setMainButton(false);
   recordingStatus.textContent = "FINALIZANDO";
@@ -684,6 +686,11 @@ async function finishRecording() {
   const mimeType = recorder?.mimeType || chunkMimeType || "video/webm";
   pendingVideoBlob = new Blob(recordedChunks, { type: mimeType });
   pendingPhotoBlob = await createFinalPhoto();
+  isFinalizing = false;
+  if (cameraStream) {
+    updateAnalysisSize();
+    resizeCanvases();
+  }
   recordingStatus.textContent = "TOMA FINALIZADA";
   createSaveDialog();
   document.getElementById("saveDialog").classList.add("visible");
@@ -798,6 +805,7 @@ window.addEventListener("resize", () => {
       // fotogramas con recortes distintos en la misma composición.
       stopRecording();
       showMessage("Toma detenida: la orientación cambió. Inicia otra toma para mantener el encuadre.");
+      return;
     }
   }
   if (cameraStream && !isRecording) {
