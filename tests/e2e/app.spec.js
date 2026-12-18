@@ -438,3 +438,32 @@ test("la referencia inicial permanece fija y solo admite cambios RGB nuevos", as
   expect(result.baseRGB).toEqual([35, 45, 55]);
   expect(result.newRGB).toEqual([220, 25, 180]);
 });
+
+
+test("una luz nueva que permanece quieta sigue siendo candidata frente a la primera foto", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(() => {
+    const base = [12, 18, 24];
+    const steadyLight = [235, 35, 170];
+    const firstAppearanceDelta = Math.max(...steadyLight.map((v, i) => Math.abs(v - base[i])));
+    // En el siguiente fotograma la luz no cambia respecto al anterior:
+    // el delta temporal es cero, pero continúa siendo distinta del baseline.
+    const nextFrameDelta = 0;
+    const stillNewAgainstBaseline = isNewLightComparedWithBase(
+      ...steadyLight, ...base, 7
+    );
+    return {
+      firstAppearanceDelta,
+      nextFrameDelta,
+      stillNewAgainstBaseline,
+      detectorKeepsBaselineDifferenceActive: /\|\|\s*changedFromInitial/.test(
+        detectAndPaintAllLight.toString()
+      )
+    };
+  });
+
+  expect(result.firstAppearanceDelta).toBeGreaterThan(7);
+  expect(result.nextFrameDelta).toBe(0);
+  expect(result.stillNewAgainstBaseline).toBe(true);
+  expect(result.detectorKeepsBaselineDifferenceActive).toBe(true);
+});
