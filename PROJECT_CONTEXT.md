@@ -389,3 +389,13 @@ La prueba de escalado detectó que el suavizado bilineal de Canvas interpolaba l
 - El service worker pasa a caché v10 para que las instalaciones existentes reciban los nuevos recursos.
 - La PWA ya cuenta con manifiesto y metadatos iOS. Próxima fase de distribución: evaluar Capacitor como contenedor común para generar proyecto Android (APK/AAB) y proyecto iOS (IPA), manteniendo una sola base de código. La compilación iOS y la distribución firmada requieren macOS/Xcode y credenciales/certificados de Apple; Google Play requiere su proceso de firma y publicación. No se debe prometer una IPA instalable universalmente sin firma ni perfil de distribución.
 - Antes de declarar la versión instalable lista, validar cámara, grabación, reproducción, exportación MP4, permisos y ciclo de vida en dispositivos Android e iPhone físicos. La PWA/WebKit automatizada no sustituye esas pruebas.
+
+
+## Verificación de destellos puntuales en la fotografía final
+
+Se añadió una prueba E2E que recorre el detector Canvas real con dos destellos de un píxel en posiciones distintas y en muestras consecutivas. El primer destello se apaga antes de aparecer el segundo; ambos deben permanecer en la acumulación con sus RGB originales. Después se compone la fotografía final sobre un fondo fijo y se comprueba que:
+- ambos puntos aparecen en su posición escalada y mantienen sus colores;
+- no se añade un halo artificial alrededor del primer destello;
+- los píxeles no iluminados y el fondo inicial permanecen intactos.
+
+La prueba usa fotogramas sintéticos y valida la ruta de composición, no sustituye la comprobación con luces, cámara y dispositivos físicos. Tampoco demuestra que cualquier destello de cualquier intensidad vaya a superar el umbral de detección; esa sensibilidad debe evaluarse sin sacrificar el rechazo de ruido.
