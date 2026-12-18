@@ -39,6 +39,7 @@ let pendingVideoBlob = null;
 let pendingPhotoBlob = null;
 let traceSpeed = 75;
 let lifecycleVersion = 0;
+let recordingOrientation = null;
 
 const trailCanvas = document.createElement("canvas");
 const trailCtx = trailCanvas.getContext("2d");
@@ -629,6 +630,7 @@ async function startRecording() {
     };
     recorder.onstop = finishRecording;
 
+    recordingOrientation = window.innerWidth >= window.innerHeight ? "landscape" : "portrait";
     isRecording = true;
     lastAnalysisTime = 0;
     recorder.start(500);
@@ -658,6 +660,7 @@ async function startRecording() {
 function stopRecording() {
   if (!isRecording || !recorder) return;
   isRecording = false;
+  recordingOrientation = null;
   setMainButton(false);
   recordingStatus.textContent = "FINALIZANDO";
   // MediaRecorder necesita emitir el último dataavailable y el evento
@@ -787,6 +790,16 @@ galleryInput?.addEventListener("change", event => {
 });
 
 window.addEventListener("resize", () => {
+  if (isRecording) {
+    const currentOrientation = window.innerWidth >= window.innerHeight ? "landscape" : "portrait";
+    if (recordingOrientation && currentOrientation !== recordingOrientation) {
+      // El encuadre de análisis y el fondo se fijan al iniciar la toma.
+      // Si cambia la orientación, detenemos limpiamente antes de mezclar
+      // fotogramas con recortes distintos en la misma composición.
+      stopRecording();
+      showMessage("Toma detenida: la orientación cambió. Inicia otra toma para mantener el encuadre.");
+    }
+  }
   if (cameraStream && !isRecording) {
     updateAnalysisSize();
     resizeCanvases();
