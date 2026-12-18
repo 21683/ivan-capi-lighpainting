@@ -240,3 +240,12 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - Prueba E2E añadida: confirma que un cambio de tamaño sin cambio de orientación no detiene la toma y que un cambio real de orientación sí solicita una única parada.
 - Esta es una protección conservadora, no una adaptación continua del encuadre durante la toma. El usuario debe iniciar una nueva toma tras girar el dispositivo.
 - Pendiente validar en dispositivos físicos Android e iOS, incluyendo comportamiento real de resize/orientationchange, eventos de ciclo de vida y finalización de MediaRecorder.
+
+
+## Corrección adicional: congelar geometría hasta completar el cierre de la grabación (18-12-2026)
+- Revisión del nuevo control de orientación encontró una carrera: el evento `resize` podía detener la toma y, en el mismo evento, redimensionar los lienzos antes de que `MediaRecorder` emitiera el último fragmento y `finishRecording()` compusiera la foto.
+- Se añadió el estado `isFinalizing`. Mientras la grabación finaliza, `resizeCanvases()` conserva dimensiones y `startRecording()` no acepta una nueva toma.
+- El manejador de orientación retorna inmediatamente tras solicitar la parada, evitando redimensionar los lienzos en ese mismo evento.
+- Una vez recibido `onstop`, cerradas las pistas del canvas y creada la foto final, se libera el estado de finalización y se actualizan las dimensiones para la siguiente toma.
+- La prueba de orientación comprueba que las dimensiones de los lienzos no cambian durante el cierre.
+- Pendiente CI. Este control no sustituye pruebas físicas de rotación y grabación en Android/iOS.
