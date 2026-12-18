@@ -138,11 +138,32 @@ test("compone el vídeo y la foto con fondo fijo y luz, sin usar cámara en dire
     const videoLight = Array.from(videoPixels.slice((1 * 4 + 1) * 4, (1 * 4 + 1) * 4 + 4));
 
     const photoBlob = await createFinalPhoto();
+    const photoBitmap = await createImageBitmap(photoBlob);
+    const photoCanvas = document.createElement("canvas");
+    photoCanvas.width = photoBitmap.width;
+    photoCanvas.height = photoBitmap.height;
+    const photoContext = photoCanvas.getContext("2d");
+    photoContext.drawImage(photoBitmap, 0, 0);
+    const photoPixels = photoContext.getImageData(0, 0, 4, 4).data;
+    const photoBackground = Array.from(photoPixels.slice(0, 4));
+    const photoLight = Array.from(photoPixels.slice((1 * 4 + 1) * 4, (1 * 4 + 1) * 4 + 4));
+
+    // Verifica también el empaquetado del vídeo a partir de fragmentos
+    // simulados, sin afirmar que se haya ejecutado MediaRecorder real.
+    recorder = { mimeType: "" };
+    recordedChunks = [new Blob(["fake-video-data"], { type: "video/webm" })];
+    await finishRecording();
+
     return {
       videoBackground,
       videoLight,
       photoType: photoBlob?.type || "",
-      photoSize: photoBlob?.size || 0
+      photoSize: photoBlob?.size || 0,
+      photoBackground,
+      photoLight,
+      packagedVideoType: pendingVideoBlob?.type || "",
+      packagedVideoSize: pendingVideoBlob?.size || 0,
+      packagedPhotoType: pendingPhotoBlob?.type || ""
     };
   });
 
@@ -151,4 +172,9 @@ test("compone el vídeo y la foto con fondo fijo y luz, sin usar cámara en dire
   expect(result.videoLight[2]).toBe(0);
   expect(result.photoType).toBe("image/jpeg");
   expect(result.photoSize).toBeGreaterThan(0);
+  expect(result.photoBackground[2]).toBeGreaterThan(190);
+  expect(result.photoLight[0]).toBeGreaterThan(180);
+  expect(result.packagedVideoType).toBe("video/webm");
+  expect(result.packagedVideoSize).toBeGreaterThan(0);
+  expect(result.packagedPhotoType).toBe("image/jpeg");
 });
