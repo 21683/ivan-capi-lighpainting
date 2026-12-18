@@ -750,7 +750,17 @@ async function finishRecording() {
     // Algunos navegadores informan el MIME en cada fragmento aunque
     // recorder.mimeType venga vacío. Preferimos el dato real del fragmento.
     const chunkMimeType = recordedChunks.find(chunk => chunk?.type)?.type;
-    const mimeType = chunkMimeType || recorder?.mimeType || "video/webm";
+    const recorderMimeType = recorder?.mimeType || "";
+    const expectedMimeType = recorderMimeType || "";
+    const actualMimeType = chunkMimeType || expectedMimeType;
+    if (isAppleMobilePlatform() && !actualMimeType.toLowerCase().startsWith("video/mp4")) {
+      throw new Error("iOS ha devuelto un vídeo que no es MP4. No se ofrecerá como archivo compatible; prueba con otro navegador o dispositivo.");
+    }
+    if (expectedMimeType && chunkMimeType &&
+        expectedMimeType.split(";")[0].toLowerCase() !== chunkMimeType.split(";")[0].toLowerCase()) {
+      throw new Error("El formato real de los fragmentos no coincide con el formato solicitado. Se evita exportar un archivo con formato dudoso.");
+    }
+    const mimeType = actualMimeType || "video/webm";
     pendingVideoBlob = new Blob(recordedChunks, { type: mimeType });
     pendingPhotoBlob = await createFinalPhoto();
     recordingStatus.textContent = "TOMA FINALIZADA";
