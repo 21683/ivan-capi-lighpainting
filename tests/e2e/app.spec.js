@@ -467,3 +467,24 @@ test("una luz nueva que permanece quieta sigue siendo candidata frente a la prim
   expect(result.stillNewAgainstBaseline).toBe(true);
   expect(result.detectorKeepsBaselineDifferenceActive).toBe(true);
 });
+
+
+test("el clasificador real acepta luz RGB quieta y rechaza escena base, ruido oscuro y cambios neutros débiles", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(() => {
+    const classify = (...args) => isEligibleLightPixel(...args, 180, 7);
+    const baseline = [18, 24, 30];
+    const unchangedScene = classify(...baseline, ...baseline, ...baseline);
+    const steadyColoredLight = classify(238, 32, 176, 238, 32, 176, ...baseline);
+    const dimChangedPixel = classify(70, 20, 50, 70, 20, 50, ...baseline);
+    const weakNeutralChange = classify(190, 190, 190, 190, 190, 190, 184, 184, 184);
+    const brightNeutralLight = classify(230, 230, 230, 230, 230, 230, ...baseline);
+    return { unchangedScene, steadyColoredLight, dimChangedPixel, weakNeutralChange, brightNeutralLight };
+  });
+
+  expect(result.unchangedScene).toBe(false);
+  expect(result.steadyColoredLight).toBe(true);
+  expect(result.dimChangedPixel).toBe(false);
+  expect(result.weakNeutralChange).toBe(false);
+  expect(result.brightNeutralLight).toBe(true);
+});
