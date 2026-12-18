@@ -49,7 +49,7 @@ const previousCtx = previousCanvas.getContext("2d", { willReadFrequently: true }
 const lightMaskCanvas = document.createElement("canvas");
 const lightMaskCtx = lightMaskCanvas.getContext("2d", { willReadFrequently: true });
 
-const ANALYSIS_WIDTH = 480;
+const ANALYSIS_WIDTH = 640;
 let ANALYSIS_HEIGHT = 360;
 const ANALYSIS_INTERVAL = 33;
 
@@ -402,7 +402,7 @@ function detectAndPaintAllLight(timestamp) {
   const natural = trailMode?.value === "natural";
 
   trailCtx.save();
-  trailCtx.globalCompositeOperation = "lighter";
+  trailCtx.globalCompositeOperation = "lighten";
   trailCtx.globalAlpha = natural ? 0.88 : 1;
   trailCtx.imageSmoothingEnabled = true;
   trailCtx.drawImage(lightMaskCanvas, 0, 0, ANALYSIS_WIDTH, ANALYSIS_HEIGHT,
@@ -425,7 +425,7 @@ function drawRecordingFrame() {
   recordingCtx.drawImage(firstFrame, 0, 0, recordingCanvas.width, recordingCanvas.height);
 
   // La capa de luz se conserva como una composición independiente.
-  recordingCtx.globalCompositeOperation = "lighter";
+  recordingCtx.globalCompositeOperation = "lighten";
   recordingCtx.drawImage(trailCanvas, 0, 0);
   recordingCtx.globalCompositeOperation = "source-over";
 }
@@ -565,7 +565,7 @@ function createFinalPhoto() {
     finalCanvas.height = firstFrame.height;
     const finalCtx = finalCanvas.getContext("2d");
     finalCtx.drawImage(firstFrame, 0, 0);
-    finalCtx.globalCompositeOperation = "lighter";
+    finalCtx.globalCompositeOperation = "lighten";
     finalCtx.drawImage(trailCanvas, 0, 0);
     finalCtx.globalCompositeOperation = "source-over";
     finalCanvas.toBlob(blob => resolve(blob), "image/jpeg", 0.95);
