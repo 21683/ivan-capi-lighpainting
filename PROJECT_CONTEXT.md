@@ -127,3 +127,11 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - El trabajo Chromium falló antes de instalar dependencias: `actions/setup-node` con `cache: npm` exige un archivo lock npm que el repositorio todavía no tiene. Los tests E2E no llegaron a ejecutarse.
 - Se corrigió el workflow retirando la caché npm, manteniendo `npm install` y la instalación explícita de Chromium. Esta corrección elimina la dependencia de un lockfile inexistente; no equivale a una suite E2E superada.
 - Dos trabajos macOS de esa ejecución seguían en cola al revisar el estado. Hay que volver a consultar la ejecución posterior a esta corrección.
+
+
+## Primera suite E2E ejecutada correctamente (18-12-2026)
+- Ejecución GitHub Actions `50393080660`: el trabajo `Chromium browser tests` terminó con conclusión `success`.
+- El registro del trabajo confirma **4 pruebas pasadas**: carga y degradación ante permiso de cámara denegado (simulado), apertura/cierre de ajustes, disponibilidad de manifiesto/recursos PWA y adaptación de viewport vertical/horizontal.
+- En la misma ejecución, los smoke checks de Ubuntu con Node 20 y Node 22 terminaron correctamente.
+- Los dos trabajos macOS estaban todavía en cola al consultar; no se registran como superados.
+- Alcance: Chromium en entorno CI con cámara denegada simulada. No acredita cámara física, grabación real, calidad del lightpainting, exclusión artística, Safari/iOS ni dispositivos Android/iOS físicos.
