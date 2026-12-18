@@ -111,3 +111,12 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - En la consulta posterior a la creación todavía no aparecía ninguna ejecución asociada al commit del workflow. Por tanto, estos tests están añadidos pero NO hay resultado de CI que permita decir que han pasado. El intento de ejecutarlos localmente tampoco pudo descargar los archivos por falta de resolución de red del entorno.
 - Alcance limitado: son pruebas estáticas de humo, no pruebas de navegador real, cámara, permisos, grabación, reproducción, exportación ni rendimiento. No prueban el algoritmo de detección ni la exclusión de personas/manos/herramientas.
 - Próximos niveles de validación: (1) conseguir que el workflow ejecute y corregir cualquier fallo; (2) añadir pruebas de navegador automatizadas con cámara simulada y escenarios de orientación/viewport; (3) pruebas manuales en dispositivos físicos Android e iOS para cámara, permisos, lifecycle, grabación y archivos exportados. Ningún cambio se considera validado en ambos sistemas hasta completar el tercer nivel.
+
+
+## Configuración E2E ejecutable añadida (18-12-2026)
+- Se confirmó que `tests/e2e/app.spec.js` ya existía en la rama, pero faltaban `package.json` y `playwright.config.js`; por ello todavía no era ejecutable como suite Playwright.
+- Se añadieron `package.json` con scripts `test`, `test:smoke` y `test:e2e`, dependencias de Playwright y servidor estático; y `playwright.config.js` con servidor local y Chromium.
+- Se actualizó el workflow para instalar dependencias con `npm install` (no `npm ci`, porque no se ha incorporado un lockfile) e instalar Chromium antes de ejecutar la suite E2E.
+- Se ajustó la aserción del estado de cámara denegada para esperar el cambio asíncrono de la interfaz.
+- Los E2E cubren carga de interfaz, denegación simulada de permiso, panel de ajustes, recursos PWA y adaptación de viewport. No validan hardware ni el detector artístico.
+- Pendiente: verificar resultado real del nuevo workflow y corregir fallos que reporte. Las pruebas físicas en Android e iOS siguen siendo obligatorias. No se ha tocado el detector ni la exclusión.
