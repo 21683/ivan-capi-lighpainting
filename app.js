@@ -447,6 +447,12 @@ function isEligibleLightPixel(r, g, b, pr, pg, pb, br, bg, bb, brightnessThresho
   return brightEnough && changedEnough && changedFromInitial && (colored || whiteOrNeutral);
 }
 
+// La acumulación sustituye una muestra solo por otra de mayor luminancia;
+// los tres canales RGB viajan juntos y un píxel nuevo ocupa una posición vacía.
+function shouldReplaceAccumulatedPixel(r, g, b, oldR, oldG, oldB, oldAlpha) {
+  return oldAlpha === 0 || getPixelLuminance(r, g, b) > getPixelLuminance(oldR, oldG, oldB);
+}
+
 function detectAndPaintAllLight(timestamp) {
   if (!isRecording || video.readyState < 2) return;
 
@@ -515,9 +521,8 @@ function detectAndPaintAllLight(timestamp) {
   const acc = accumulated.data;
   for (let i = 0; i < dst.length; i += 4) {
     if (dst[i + 3] === 0) continue;
-    const sampleLuminance = getPixelLuminance(dst[i], dst[i + 1], dst[i + 2]);
-    const storedLuminance = getPixelLuminance(acc[i], acc[i + 1], acc[i + 2]);
-    if (sampleLuminance > storedLuminance || acc[i + 3] === 0) {
+    if (shouldReplaceAccumulatedPixel(dst[i], dst[i + 1], dst[i + 2],
+      acc[i], acc[i + 1], acc[i + 2], acc[i + 3])) {
       acc[i] = dst[i];
       acc[i + 1] = dst[i + 1];
       acc[i + 2] = dst[i + 2];
