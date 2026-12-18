@@ -1080,6 +1080,47 @@ test("el detector Canvas real conserva el gradiente RGB y el grosor de una traza
   expect(result.thickness).toEqual(Array.from({ length: 4 }, () => [...result.expected[1], 255]));
 });
 
+test("el detector Canvas real conserva una barra de luz larga con su longitud y grosor capturados", async ({ page }) => {
+  await page.goto("/");
+  await installDetectorFrameHarness(page);
+
+  const result = await page.evaluate(() => {
+    const { fixture, fixtureCtx, width, height } = window.__detectorFixture;
+    fixtureCtx.fillStyle = "rgb(16,20,28)";
+    fixtureCtx.fillRect(0, 0, width, height);
+    baselineCtx.drawImage(fixture, 0, 0);
+    previousCtx.drawImage(fixture, 0, 0);
+    accumulationCtx.clearRect(0, 0, width, height);
+
+    // Barra larga y uniforme: 120 px de longitud por 4 px de grosor.
+    // Es una prueba geométrica en píxeles de cámara, no una calibración métrica.
+    fixtureCtx.fillStyle = "rgb(240,210,80)";
+    fixtureCtx.fillRect(220, 76, 120, 4);
+    detectAndPaintAllLight(33);
+
+    const image = accumulationCtx.getImageData(0, 0, width, height);
+    let minX = width, minY = height, maxX = -1, maxY = -1, count = 0;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const alpha = image.data[(y * width + x) * 4 + 3];
+        if (!alpha) continue;
+        minX = Math.min(minX, x);
+        minY = Math.min(minY, y);
+        maxX = Math.max(maxX, x);
+        maxY = Math.max(maxY, y);
+        count++;
+      }
+    }
+    const center = Array.from(accumulationCtx.getImageData(280, 77, 1, 1).data);
+    return { minX, minY, maxX, maxY, count, center };
+  });
+
+  expect(result).toEqual({
+    minX: 220, minY: 76, maxX: 339, maxY: 79,
+    count: 120 * 4, center: [240, 210, 80, 255]
+  });
+});
+
 test("el detector Canvas real documenta el riesgo de iluminación ambiental gradual", async ({ page }) => {
   await page.goto("/");
   await installDetectorFrameHarness(page);
