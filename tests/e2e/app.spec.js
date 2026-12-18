@@ -575,7 +575,7 @@ test("la exportación rechaza discrepancias de contenedor entre recorder y fragm
   expect(result.status).toBe("ERROR AL FINALIZAR");
 });
 
-test("el vídeo usa el MIME real de los fragmentos cuando difiere del MIME declarado", async ({ page }) => {
+test("la exportación rechaza una discrepancia entre MIME declarado y fragmentos", async ({ page }) => {
   await page.goto("/");
   const result = await page.evaluate(async () => {
     recorder = { mimeType: "video/webm" };
@@ -586,14 +586,16 @@ test("el vídeo usa el MIME real de los fragmentos cuando difiere del MIME decla
     createFinalPhoto = async () => new Blob(["foto"], { type: "image/jpeg" });
     await finishRecording();
     return {
-      videoType: pendingVideoBlob.type,
+      video: pendingVideoBlob,
       finalizing: isFinalizing,
-      dialogVisible: document.getElementById("saveDialog").classList.contains("visible")
+      dialogVisible: document.getElementById("saveDialog").classList.contains("visible"),
+      status: recordingStatus.textContent
     };
   });
-  expect(result.videoType).toBe("video/mp4");
+  expect(result.video).toBeNull();
   expect(result.finalizing).toBe(false);
-  expect(result.dialogVisible).toBe(true);
+  expect(result.dialogVisible).toBe(false);
+  expect(result.status).toBe("ERROR AL FINALIZAR");
 });
 
 test("la referencia inicial permanece fija y solo admite cambios RGB nuevos", async ({ page }) => {
