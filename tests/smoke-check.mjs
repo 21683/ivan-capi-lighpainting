@@ -43,3 +43,5 @@ console.log("Smoke checks completados: estructura PWA, manifiesto, referencias, 
 assert.ok(app.includes("async function finishRecording() {"), "Falta el cierre asíncrono de la grabación");
 assert.ok(app.includes("} finally {\n    isFinalizing = false;"), "El estado FINALIZANDO debe liberarse incluso si falla la exportación de la foto");
 assert.ok(app.includes("No se pudo detener MediaRecorder:"), "Falta la recuperación si MediaRecorder falla al detenerse");
+
+assert.ok(app.includes('else finishRecording();'), "MediaRecorder inactivo debe finalizar sin esperar otro evento stop");
