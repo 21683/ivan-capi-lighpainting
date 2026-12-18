@@ -51,5 +51,5 @@ assert.ok(app.includes("function detectAndPaintAllLight(timestamp)"), "Falta el 
 assert.ok(app.includes("isEligibleLightPixel(r, g, b, pr, pg, pb, br, bg, bb, brightnessThreshold, deltaThreshold)"), "El detector debe usar el clasificador probado");
 assert.ok(app.includes("if (neighbours >= 1 || brightness >= 238)"), "La regla espacial de exclusión de píxeles aislados ha cambiado inesperadamente");
 assert.ok(e2e.includes("el detector Canvas real acumula una luz que aparece, se mueve, se detiene y se apaga"), "Falta la secuencia completa del detector Canvas");
-assert.ok(e2e.includes("el detector Canvas real no acumula un píxel aislado débil"), "Falta la prueba de ruido aislado");
+assert.ok(e2e.includes("el detector Canvas real rechaza ruido aislado débil y conserva un punto intenso"), "Falta la prueba de ruido aislado");
 assert.ok(e2e.includes("riesgo de cambios ambientales amplios"), "Falta la prueba que documenta el límite de cambios ambientales");
