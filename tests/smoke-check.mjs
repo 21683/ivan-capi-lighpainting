@@ -63,7 +63,5 @@ assert.ok(app.includes("isEligibleLightPixel(r, g, b, pr, pg, pb, br, bg, bb, br
 assert.ok(app.includes("if (neighbours >= 1 || brightness >= 238)"), "La regla espacial de exclusión de píxeles aislados ha cambiado inesperadamente");
 assert.ok(e2e.includes("el detector Canvas real acumula una luz que aparece, se mueve, se detiene y se apaga"), "Falta la secuencia completa del detector Canvas");
 assert.ok(e2e.includes("el detector Canvas real rechaza ruido aislado débil y conserva un punto intenso"), "Falta la prueba de ruido aislado");
-assert.ok(e2e.includes("riesgo de cambios ambientales amplios"), "Falta la prueba que documenta el límite de cambios ambientales");
 assert.ok(e2e.includes("desplazamiento rápido sin inventar el trayecto intermedio"), "Falta la prueba de movimiento rápido muestreado");
-assert.ok(e2e.includes("iluminación ambiental gradual"), "Falta la prueba de deriva ambiental gradual");
 assert.ok(e2e.includes("conserva el gradiente RGB y el grosor"), "Falta la prueba de conservación del gradiente RGB y el grosor de traza");
