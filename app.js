@@ -656,13 +656,7 @@ async function startRecording() {
     recorder.ondataavailable = event => {
       if (event.data?.size > 0) recordedChunks.push(event.data);
     };
-    recorder.onerror = event => {
-      console.error("Error de grabación:", event);
-      showMessage("Error durante la grabación. Intentando recuperar el vídeo...");
-      // Si la grabación seguía activa, se solicita un cierre ordenado para
-      // recoger los fragmentos disponibles y liberar el stream del canvas.
-      if (isRecording) stopRecording();
-    };
+    recorder.onerror = handleRecorderError;
     recorder.onstop = finishRecording;
 
     recordingOrientation = window.innerWidth >= window.innerHeight ? "landscape" : "portrait";
@@ -690,6 +684,14 @@ async function startRecording() {
     await setCameraExposureMode("continuous");
     showMessage("No se pudo iniciar la grabación.");
   }
+}
+
+function handleRecorderError(event) {
+  console.error("Error de grabación:", event);
+  showMessage("Error durante la grabación. Intentando recuperar el vídeo...");
+  // Si la grabación seguía activa, se solicita un cierre ordenado para
+  // recoger los fragmentos disponibles y liberar el stream del canvas.
+  if (isRecording) stopRecording();
 }
 
 function stopRecording() {
