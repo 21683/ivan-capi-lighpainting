@@ -746,11 +746,11 @@ test("una secuencia controlada conserva la luz tras apagarse y no mezcla canales
 
     const dimmer = [90, 12, 65];
     const brighter = [245, 42, 190];
-    const shouldKeepDarkerRGB = shouldReplaceAccumulatedPixel(...dimmer, ...brighter, 255);
-    const shouldReplaceWithBrighterRGB = shouldReplaceAccumulatedPixel(...brighter, ...dimmer, 255);
+    const shouldUpdateToDarkerRGB = shouldReplaceAccumulatedPixel(...dimmer, ...brighter, 255);
+    const shouldUpdateToNewHue = shouldReplaceAccumulatedPixel(30, 210, 95, ...light, 255);
     return {
       acceptedOnset, acceptedWhileSteady, acceptedAfterSwitchOff,
-      stored, shouldKeepDarkerRGB, shouldReplaceWithBrighterRGB
+      stored, shouldUpdateToDarkerRGB, shouldUpdateToNewHue
     };
   });
 
@@ -758,8 +758,8 @@ test("una secuencia controlada conserva la luz tras apagarse y no mezcla canales
   expect(result.acceptedWhileSteady).toBe(true);
   expect(result.acceptedAfterSwitchOff).toBe(false);
   expect(result.stored).toEqual([230, 34, 168, 255]);
-  expect(result.shouldKeepDarkerRGB).toBe(false);
-  expect(result.shouldReplaceWithBrighterRGB).toBe(true);
+  expect(result.shouldUpdateToDarkerRGB).toBe(true);
+  expect(result.shouldUpdateToNewHue).toBe(true);
 });
 
 
