@@ -24,6 +24,8 @@ assert.ok(app.includes("baselineCtx.drawImage(firstFrame, 0, 0, ANALYSIS_WIDTH, 
 assert.ok(app.includes("const baseline = baselineCtx.getImageData(0, 0, ANALYSIS_WIDTH, ANALYSIS_HEIGHT);"), "El detector no consulta la referencia inicial");
 assert.ok(app.includes("changedFromInitial"), "El detector no exige un cambio respecto a la escena inicial");
 assert.ok(app.includes("|| changedFromInitial;"), "La luz nueva debe seguir activa aunque permanezca quieta y no cambie respecto al fotograma anterior");
+assert.ok(app.includes("function isEligibleLightPixel("), "Falta el clasificador real por píxel");
+assert.ok(app.includes("if (isEligibleLightPixel(r, g, b, pr, pg, pb, br, bg, bb, brightnessThreshold, deltaThreshold)) active[p] = 1;"), "El detector no usa el clasificador cubierto por pruebas");
 
 
 
