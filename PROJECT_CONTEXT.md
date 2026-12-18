@@ -29,7 +29,7 @@ Construir una PWA de lightpainting que permita a Iván enseñar y demostrar la t
 - Rama principal `main`: no modificada por este trabajo.
 - PR en borrador: https://github.com/21683/ivan-capi-lighpainting/pull/1
 - Rama: https://github.com/21683/ivan-capi-lighpainting/tree/lightpainting/fondo-fijo-video
-- Última actualización de `app.js`: commit `703655ebbbb465fdfcca3711ae327d23db437d75` (selección RGB por luminancia perceptual y comprobación de exposición efectiva).
+- Última actualización de `app.js`: commit `c1c1fbbc287303339c23d1dafcbf8cac4c8a5232` (recorte `object-fit: cover` compartido entre análisis, referencia y fondo inicial).
 - Se verificó por lectura del archivo en GitHub que el buffer de acumulación y su borrado están presentes; no se ha ejecutado prueba real con cámara ni se ha integrado el PR.
 
 ### Cambios presentes en la rama
@@ -49,6 +49,9 @@ Construir una PWA de lightpainting que permita a Iván enseñar y demostrar la t
 
 - Comprobación de exposición: después de solicitar `exposureMode: locked`, el código consulta `track.getSettings().exposureMode` y solo considera confirmado el bloqueo si el valor efectivo coincide. Al iniciar la grabación informa si se pudo confirmar. Si el navegador no expone ese ajuste, el mensaje indica que no se pudo confirmar; no afirma que la cámara necesariamente haya fallado.
 - Revisión de controles: `captureMode` está en `index.html` con las opciones `source` y `environment`, pero no se lee ni se usa en `app.js`. No conectarlo hasta definir y probar exactamente qué significa cada modo para la separación de luz directa y luz proyectada.
+
+
+- Alineación geométrica: se añadió `drawVideoCover()` para aplicar el mismo recorte centrado que CSS `object-fit: cover` al fotograma de análisis, a la referencia temporal y al fondo inicial. La altura del análisis se calcula ahora con la proporción del área visible. Esto evita que el análisis estire la imagen completa mientras la vista previa recorta laterales. Pendiente comprobar orientación, relación de aspecto y zoom digital en móviles reales.
 
 ## Próximos pasos técnicos — orden conservador
 1. Revisar la acumulación RGB recién añadida y ajustar el criterio de selección: ahora compara el máximo canal, que es una aproximación de brillo, y debe evaluarse frente a luminancia/intensidad y gradaciones reales.
