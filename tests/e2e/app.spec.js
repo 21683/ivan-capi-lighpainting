@@ -611,3 +611,139 @@ test("finaliza sin esperar un evento stop si MediaRecorder ya está inactivo", a
   expect(result.status).toBe("TOMA FINALIZADA");
   expect(result.saveDialogVisible).toBe(true);
 });
+
+
+async function installDetectorFrameHarness(page) {
+  await page.evaluate(() => {
+    const width = 640;
+    const height = 160;
+    const fixture = document.createElement("canvas");
+    fixture.width = width;
+    fixture.height = height;
+    const fixtureCtx = fixture.getContext("2d", { willReadFrequently: true });
+    const originalDrawImage = workCtx.drawImage.bind(workCtx);
+
+    Object.defineProperty(video, "videoWidth", { configurable: true, value: width });
+    Object.defineProperty(video, "videoHeight", { configurable: true, value: height });
+    Object.defineProperty(video, "readyState", { configurable: true, value: 4 });
+
+    for (const target of [workCanvas, previousCanvas, lightMaskCanvas, accumulationCanvas, baselineCanvas]) {
+      target.width = width;
+      target.height = height;
+    }
+    trailCanvas.width = width;
+    trailCanvas.height = height;
+    workCtx.drawImage = (...args) => {
+      if (args[0] === video) return originalDrawImage(fixture, ...args.slice(1));
+      return originalDrawImage(...args);
+    };
+
+    window.__detectorFixture = { fixture, fixtureCtx, width, height };
+    isRecording = true;
+    digitalZoomFactor = 1;
+    sensitivityControl.value = "90";
+    traceSpeed = 100;
+  });
+}
+
+test("el detector Canvas real acumula una luz que aparece, se mueve, se detiene y se apaga", async ({ page }) => {
+  await page.goto("/");
+  await installDetectorFrameHarness(page);
+
+  const result = await page.evaluate(() => {
+    const { fixture, fixtureCtx, width, height } = window.__detectorFixture;
+    const base = [16, 20, 28];
+    const paintBase = () => {
+      fixtureCtx.fillStyle = `rgb(${base.join(",")})`;
+      fixtureCtx.fillRect(0, 0, width, height);
+    };
+    const paintLight = (x, y, color) => {
+      fixtureCtx.fillStyle = `rgb(${color.join(",")})`;
+      fixtureCtx.fillRect(x, y, 4, 4);
+    };
+    const pixel = (x, y) => Array.from(
+      accumulationCtx.getImageData(x, y, 1, 1).data
+    );
+
+    paintBase();
+    baselineCtx.drawImage(fixture, 0, 0);
+    previousCtx.drawImage(fixture, 0, 0);
+    accumulationCtx.clearRect(0, 0, width, height);
+
+    const pink = [238, 34, 174];
+    paintLight(40, 50, pink);
+    detectAndPaintAllLight(33);
+    const first = pixel(41, 51);
+
+    // La fuente se desplaza: la nueva posición debe añadirse sin borrar la anterior.
+    paintBase();
+    paintLight(80, 50, pink);
+    detectAndPaintAllLight(66);
+    const moved = pixel(81, 51);
+    const oldPositionAfterMove = pixel(41, 51);
+
+    // La luz se queda quieta: changedFromInitial mantiene su elegibilidad.
+    detectAndPaintAllLight(99);
+    const stationary = pixel(81, 51);
+
+    // Al apagarla, el detector no debe pintar el fondo encima de la traza acumulada.
+    paintBase();
+    detectAndPaintAllLight(132);
+    const afterOff = pixel(81, 51);
+
+    return { first, moved, oldPositionAfterMove, stationary, afterOff };
+  });
+
+  expect(result.first).toEqual([238, 34, 174, 255]);
+  expect(result.moved).toEqual([238, 34, 174, 255]);
+  expect(result.oldPositionAfterMove).toEqual([238, 34, 174, 255]);
+  expect(result.stationary).toEqual([238, 34, 174, 255]);
+  expect(result.afterOff).toEqual([238, 34, 174, 255]);
+});
+
+test("el detector Canvas real no acumula un píxel aislado débil", async ({ page }) => {
+  await page.goto("/");
+  await installDetectorFrameHarness(page);
+
+  const result = await page.evaluate(() => {
+    const { fixture, fixtureCtx, width, height } = window.__detectorFixture;
+    fixtureCtx.fillStyle = "rgb(16,20,28)";
+    fixtureCtx.fillRect(0, 0, width, height);
+    baselineCtx.drawImage(fixture, 0, 0);
+    previousCtx.drawImage(fixture, 0, 0);
+    accumulationCtx.clearRect(0, 0, width, height);
+
+    fixtureCtx.fillStyle = "rgb(238,34,174)";
+    fixtureCtx.fillRect(120, 80, 1, 1);
+    detectAndPaintAllLight(33);
+
+    return Array.from(accumulationCtx.getImageData(120, 80, 1, 1).data);
+  });
+
+  expect(result).toEqual([0, 0, 0, 0]);
+});
+
+test("el detector Canvas real deja visible el riesgo de cambios ambientales amplios", async ({ page }) => {
+  await page.goto("/");
+  await installDetectorFrameHarness(page);
+
+  const result = await page.evaluate(() => {
+    const { fixture, fixtureCtx, width, height } = window.__detectorFixture;
+    fixtureCtx.fillStyle = "rgb(16,20,28)";
+    fixtureCtx.fillRect(0, 0, width, height);
+    baselineCtx.drawImage(fixture, 0, 0);
+    previousCtx.drawImage(fixture, 0, 0);
+    accumulationCtx.clearRect(0, 0, width, height);
+
+    // Simula un cambio global brillante respecto al fondo inicial.
+    fixtureCtx.fillStyle = "rgb(230,230,230)";
+    fixtureCtx.fillRect(0, 0, width, height);
+    detectAndPaintAllLight(33);
+
+    return Array.from(accumulationCtx.getImageData(320, 80, 1, 1).data);
+  });
+
+  // Este resultado documenta el límite actual: RGB no identifica por sí solo
+  // si el cambio proviene de la herramienta, un reflejo o la iluminación ambiental.
+  expect(result).toEqual([230, 230, 230, 255]);
+});
