@@ -488,3 +488,50 @@ test("el clasificador real acepta luz RGB quieta y rechaza escena base, ruido os
   expect(result.weakNeutralChange).toBe(false);
   expect(result.brightNeutralLight).toBe(true);
 });
+
+
+test("una secuencia controlada conserva la luz tras apagarse y no mezcla canales RGB", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(() => {
+    const base = [16, 20, 28];
+    const light = [230, 34, 168];
+    const off = base;
+    const threshold = 7;
+    const brightnessThreshold = 180;
+    const classify = (current, previous) => isEligibleLightPixel(
+      ...current, ...previous, ...base, brightnessThreshold, threshold
+    );
+
+    const acceptedOnset = classify(light, base);
+    const acceptedWhileSteady = classify(light, light);
+    const acceptedAfterSwitchOff = classify(off, light);
+
+    // Reproduce la regla usada en el buffer persistente, sin Canvas ni cámara.
+    let stored = [0, 0, 0, 0];
+    if (acceptedOnset && shouldReplaceAccumulatedPixel(...light, ...stored.slice(0, 3), stored[3])) {
+      stored = [...light, 255];
+    }
+    if (acceptedWhileSteady && shouldReplaceAccumulatedPixel(...light, ...stored.slice(0, 3), stored[3])) {
+      stored = [...light, 255];
+    }
+    if (acceptedAfterSwitchOff && shouldReplaceAccumulatedPixel(...off, ...stored.slice(0, 3), stored[3])) {
+      stored = [...off, 255];
+    }
+
+    const dimmer = [90, 12, 65];
+    const brighter = [245, 42, 190];
+    const shouldKeepDarkerRGB = shouldReplaceAccumulatedPixel(...dimmer, ...brighter, 255);
+    const shouldReplaceWithBrighterRGB = shouldReplaceAccumulatedPixel(...brighter, ...dimmer, 255);
+    return {
+      acceptedOnset, acceptedWhileSteady, acceptedAfterSwitchOff,
+      stored, shouldKeepDarkerRGB, shouldReplaceWithBrighterRGB
+    };
+  });
+
+  expect(result.acceptedOnset).toBe(true);
+  expect(result.acceptedWhileSteady).toBe(true);
+  expect(result.acceptedAfterSwitchOff).toBe(false);
+  expect(result.stored).toEqual([230, 34, 168, 255]);
+  expect(result.shouldKeepDarkerRGB).toBe(false);
+  expect(result.shouldReplaceWithBrighterRGB).toBe(true);
+});
