@@ -145,7 +145,7 @@ test("compone el vídeo y la foto con fondo fijo y luz, sin usar cámara en dire
     const photoContext = photoCanvas.getContext("2d");
     photoContext.drawImage(photoBitmap, 0, 0);
     const photoPixels = photoContext.getImageData(0, 0, 32, 32).data;
-    const photoBackground = Array.from(photoPixels.slice(0, 4));
+    const photoBackground = Array.from(photoPixels.slice((4 * 32 + 4) * 4, (4 * 32 + 4) * 4 + 4));
     const photoLight = Array.from(photoPixels.slice((16 * 32 + 16) * 4, (16 * 32 + 16) * 4 + 4));
 
     // Verifica también el empaquetado del vídeo a partir de fragmentos
@@ -188,6 +188,7 @@ test("espera al evento stop de MediaRecorder antes de cerrar el stream del canva
     firstFrame.getContext("2d").fillRect(0, 0, 2, 2);
 
     let stoppedTracks = 0;
+    let stopEventFired = false;
     recordingCanvasStream = {
       getTracks: () => [{ stop: () => { stoppedTracks++; } }]
     };
@@ -197,7 +198,7 @@ test("espera al evento stop de MediaRecorder antes de cerrar el stream del canva
       mimeType: "video/webm",
       stop() {
         this.state = "inactive";
-        setTimeout(() => this.onstop(), 25);
+        setTimeout(() => { stopEventFired = true; this.onstop(); }, 25);
       }
     };
     recorder.onstop = finishRecording;
@@ -208,6 +209,7 @@ test("espera al evento stop de MediaRecorder antes de cerrar el stream del canva
     await new Promise(resolve => setTimeout(resolve, 60));
     return {
       immediatelyAfterStopCall,
+      stopEventFired,
       afterStopEvent: stoppedTracks,
       streamReleased: recordingCanvasStream === null,
       videoBlobSize: pendingVideoBlob?.size || 0
@@ -215,6 +217,7 @@ test("espera al evento stop de MediaRecorder antes de cerrar el stream del canva
   });
 
   expect(result.immediatelyAfterStopCall).toBe(0);
+  expect(result.stopEventFired).toBe(true);
   expect(result.afterStopEvent).toBe(1);
   expect(result.streamReleased).toBe(true);
   expect(result.videoBlobSize).toBeGreaterThan(0);
