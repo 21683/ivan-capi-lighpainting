@@ -19,6 +19,11 @@ assert.ok(Array.isArray(manifest.icons) && manifest.icons.length > 0, "El manifi
 assert.ok(app.includes("navigator.mediaDevices?.getUserMedia"), "No se detecta la disponibilidad de cámara");
 assert.ok(app.includes('typeof MediaRecorder.isTypeSupported !== "function"'), "Falta la protección de compatibilidad MIME");
 assert.ok(app.includes("const chunkMimeType = recordedChunks.find(chunk => chunk?.type)?.type;"), "Falta el fallback MIME de fragmentos");
+assert.ok(app.includes("const baselineCanvas = document.createElement(\"canvas\");"), "Falta la referencia inmutable de la primera escena");
+assert.ok(app.includes("baselineCtx.drawImage(firstFrame, 0, 0, ANALYSIS_WIDTH, ANALYSIS_HEIGHT);"), "La referencia de análisis debe derivarse de la primera fotografía");
+assert.ok(app.includes("const baseline = baselineCtx.getImageData(0, 0, ANALYSIS_WIDTH, ANALYSIS_HEIGHT);"), "El detector no consulta la referencia inicial");
+assert.ok(app.includes("changedFromInitial"), "El detector no exige un cambio respecto a la escena inicial");
+
 
 const drawFrame = app.match(/function drawRecordingFrame\(\) \{[\s\S]*?\n\}/)?.[0];
 assert.ok(drawFrame, "No se encuentra drawRecordingFrame()");
