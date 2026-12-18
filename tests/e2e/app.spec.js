@@ -299,13 +299,13 @@ test("compone el vídeo y la foto con fondo fijo y luz, sin usar cámara en dire
   expect(result.videoBackground[2]).toBe(200);
   expect(result.videoLight[0]).toBe(220);
   expect(result.videoLight[2]).toBe(0);
-  expect(result.photoType).toBe("image/jpeg");
+  expect(result.photoType).toBe("image/png");
   expect(result.photoSize).toBeGreaterThan(0);
   expect(result.photoBackground[2]).toBeGreaterThan(190);
   expect(result.photoLight[0]).toBeGreaterThan(180);
   expect(result.packagedVideoType).toBe("video/webm");
   expect(result.packagedVideoSize).toBeGreaterThan(0);
-  expect(result.packagedPhotoType).toBe("image/jpeg");
+  expect(result.packagedPhotoType).toBe("image/png");
 });
 
 test("espera al evento stop de MediaRecorder antes de cerrar el stream del canvas", async ({ page }) => {
