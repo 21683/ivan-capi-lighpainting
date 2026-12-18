@@ -222,3 +222,12 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 
 - Revisión adicional de arranques asíncronos: también se comprueba la versión de ciclo de vida tras la preparación del zoom y tras la espera breve previa a crear el grabador. Esto evita que un flujo que estaba en pausa de preparación arranque la grabación después de `pagehide`.
 - Último cambio de código de esta revisión: `93a8b71c71da75be08d9fba992b0d0510d04a7ba`. La ejecución CI disparada por la prueba anterior no debe considerarse validación de este último commit; se espera una ejecución nueva.
+
+
+## CI de protecciones de suspensión — resultado (18-12-2026)
+- Ejecución: https://github.com/21683/ivan-capi-lighpainting/actions/runs/50396925204
+- En el commit de código `93a8b71c71da75be08d9fba992b0d0510d04a7ba`, Chromium + WebKit finalizaron correctamente: **24/24 pruebas E2E**, 12 por motor.
+- Las dos pruebas nuevas pasaron en ambos motores: descarte de un stream que llega tarde tras `pagehide` y solicitud de parada del grabador antes de liberar la cámara.
+- También pasaron los chequeos estáticos de Ubuntu con Node 20 y Node 22.
+- En la última consulta, los dos trabajos de macOS (Node 20 y 22) seguían en cola; no se consideran validados.
+- Las pruebas E2E son automatizadas con cámara/streams simulados. No prueban suspensión real del sistema operativo ni garantizan que el navegador entregue el último fragmento de una grabación si el proceso es terminado abruptamente. Se requiere validación física en iPhone/iPad y Android.
