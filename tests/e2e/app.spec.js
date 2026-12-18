@@ -1197,7 +1197,7 @@ test("la barra larga conserva sus proporciones al escalarse al vídeo de salida"
       }
     }
     const background = Array.from(recordingCtx.getImageData(10, 10, 1, 1).data);
-    return { minX, minY, maxX, maxY, count, background };
+    return { accumulationCount, trailCount, minX, minY, maxX, maxY, count, background };
   });
 
   expect(result.accumulationCount).toBe(120 * 4);
