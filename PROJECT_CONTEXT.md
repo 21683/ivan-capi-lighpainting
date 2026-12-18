@@ -135,3 +135,10 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - En la misma ejecución, los smoke checks de Ubuntu con Node 20 y Node 22 terminaron correctamente.
 - Los dos trabajos macOS estaban todavía en cola al consultar; no se registran como superados.
 - Alcance: Chromium en entorno CI con cámara denegada simulada. No acredita cámara física, grabación real, calidad del lightpainting, exclusión artística, Safari/iOS ni dispositivos Android/iOS físicos.
+
+
+## Cobertura adicional del motor WebKit (18-12-2026)
+- Se amplió Playwright para ejecutar la misma batería E2E en Chromium y WebKit (proyecto Desktop Safari).
+- GitHub Actions instala ambos motores antes de ejecutar la suite. WebKit aporta cobertura adicional del motor usado por Safari, pero es una ejecución de escritorio en CI: no equivale a Safari real en iPhone/iPad ni prueba permisos/cámara/hardware iOS.
+- Se conserva el simulacro de cámara denegada en ambos motores; los tests verifican la degradación de interfaz, ajustes, recursos PWA y cambios de viewport.
+- Pendiente validar la nueva ejecución CI, especialmente compatibilidad de los mocks de permisos en WebKit. No se toca el detector ni la exclusión.
