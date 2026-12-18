@@ -286,11 +286,13 @@ async function startCamera() {
     showMessage("La cámara necesita HTTPS y un navegador compatible.");
     return false;
   }
+  let requestedStream = null;
   try {
-    cameraStream = await navigator.mediaDevices.getUserMedia({
+    requestedStream = await navigator.mediaDevices.getUserMedia({
       audio: false,
       video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }
     });
+    cameraStream = requestedStream;
     video.srcObject = cameraStream;
     await video.play();
     if (!video.videoWidth) {
@@ -307,7 +309,9 @@ async function startCamera() {
     return true;
   } catch (error) {
     console.error("Error de cámara:", error);
+    requestedStream?.getTracks?.().forEach(track => track.stop());
     cameraStream = null;
+    video.srcObject = null;
     recordingStatus.textContent = "SIN CAMARA";
     showMessage("No se pudo activar la cámara. Revisa los permisos.");
     return false;
@@ -609,6 +613,11 @@ async function startRecording() {
     isStarting = false;
     cameraButton.disabled = false;
     setMainButton(false);
+    if (recordingCanvasStream) {
+      recordingCanvasStream.getTracks().forEach(track => track.stop());
+      recordingCanvasStream = null;
+    }
+    recorder = null;
     await setCameraExposureMode("continuous");
     showMessage("No se pudo iniciar la grabación.");
   }
@@ -619,16 +628,21 @@ function stopRecording() {
   isRecording = false;
   setMainButton(false);
   recordingStatus.textContent = "FINALIZANDO";
+  // MediaRecorder necesita emitir el último dataavailable y el evento
+  // stop antes de cerrar las pistas del canvas. El cierre se hace en
+  // finishRecording(), cuando ya se ha recibido onstop.
   if (recorder.state !== "inactive") recorder.stop();
-  if (recordingCanvasStream) {
-    recordingCanvasStream.getTracks().forEach(track => track.stop());
-    recordingCanvasStream = null;
-  }
   setCameraExposureMode("continuous");
   showMessage("Preparando la toma...");
 }
 
 async function finishRecording() {
+  // Este evento llega después del último dataavailable de MediaRecorder.
+  // Ahora sí es seguro cerrar las pistas usadas para capturar el canvas.
+  if (recordingCanvasStream) {
+    recordingCanvasStream.getTracks().forEach(track => track.stop());
+    recordingCanvasStream = null;
+  }
   // Algunos navegadores informan el MIME en cada fragmento aunque
   // recorder.mimeType venga vacío. Preferimos el dato real del fragmento.
   const chunkMimeType = recordedChunks.find(chunk => chunk?.type)?.type;
