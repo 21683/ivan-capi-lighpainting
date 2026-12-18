@@ -38,6 +38,7 @@ let lastAnalysisTime = 0;
 let pendingVideoBlob = null;
 let pendingPhotoBlob = null;
 let traceSpeed = 75;
+let lifecycleVersion = 0;
 
 const trailCanvas = document.createElement("canvas");
 const trailCtx = trailCanvas.getContext("2d");
@@ -554,7 +555,9 @@ function getVideoFormat() {
 
 async function startRecording() {
   if (isRecording || isStarting) return;
+  const startupLifecycleVersion = lifecycleVersion;
   if (!cameraStream && !(await startCamera())) return;
+  if (startupLifecycleVersion !== lifecycleVersion) return;
   if (!window.MediaRecorder || !recordingCanvas.captureStream) {
     showMessage("Este navegador no permite grabar el vídeo compuesto.");
     return;
@@ -565,6 +568,7 @@ async function startRecording() {
 
   try {
     await waitForTimer(Number(timerControl?.value || 0));
+    if (startupLifecycleVersion !== lifecycleVersion) return;
     clearTrails();
     await setCameraExposureMode("continuous");
 
@@ -572,10 +576,12 @@ async function startRecording() {
       showMessage("Midiendo la escena...");
       setTimeout(resolve, 2500);
     });
+    if (startupLifecycleVersion !== lifecycleVersion) return;
 
     // El bloqueo se intenta solo al iniciar la toma y se comprueba
     // leyendo los ajustes efectivos que expone el navegador.
     const exposureLocked = await tryLockCameraExposure();
+    if (startupLifecycleVersion !== lifecycleVersion) return;
 
     captureFirstFrame();
     if (!firstFrame) throw new Error("No se pudo capturar el fondo inicial.");
@@ -761,6 +767,16 @@ window.addEventListener("resize", () => {
   }
 });
 window.addEventListener("pagehide", () => {
+  // Invalidamos cualquier arranque asíncrono que siga esperando temporizador,
+  // medición o constraints: no debe comenzar una toma después de ocultar la app.
+  lifecycleVersion++;
+  if (isRecording) stopRecording();
+  if (isStarting) {
+    isStarting = false;
+    if (cameraButton) cameraButton.disabled = false;
+    setMainButton(false);
+  }
+
   // Safari/iOS puede restaurar esta página desde bfcache: liberar la cámara
   // y limpiar la referencia evita reutilizar un stream ya detenido.
   const streamToRelease = cameraStream;
