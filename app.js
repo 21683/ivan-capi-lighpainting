@@ -595,18 +595,32 @@ function waitForTimer(seconds) {
   });
 }
 
+function isAppleMobilePlatform() {
+  const platform = navigator.platform || "";
+  const userAgent = navigator.userAgent || "";
+  // iPadOS puede identificarse como MacIntel cuando usa navegación de escritorio.
+  return /iPhone|iPad|iPod/i.test(userAgent) ||
+    (platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
 function getVideoFormat() {
-  if (!window.MediaRecorder || typeof MediaRecorder.isTypeSupported !== "function") return "";
-  const formats = ["video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+  const requiresMp4 = isAppleMobilePlatform();
+  if (!window.MediaRecorder || typeof MediaRecorder.isTypeSupported !== "function") {
+    // En iOS no aceptamos un formato predeterminado desconocido: podría ser WebM.
+    return requiresMp4 ? null : "";
+  }
+  const formats = requiresMp4
+    ? ["video/mp4"]
+    : ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"];
   for (const format of formats) {
     try {
       if (MediaRecorder.isTypeSupported(format)) return format;
     } catch (error) {
-      // Si el navegador no puede consultar formatos, se deja que
-      // MediaRecorder elija su formato predeterminado.
+      // Sin una respuesta fiable, iOS falla de forma explícita en lugar
+      // de producir un archivo WebM que no cumpla el requisito de guardado.
     }
   }
-  return "";
+  return requiresMp4 ? null : "";
 }
 
 /* ---------------- GRABACIÓN ---------------- */
@@ -651,6 +665,9 @@ async function startRecording() {
 
     recordedChunks = [];
     const format = getVideoFormat();
+    if (format === null) {
+      throw new Error("Este dispositivo iOS no ofrece grabación MP4 compatible. No se generará un WebM que no puedas guardar correctamente.");
+    }
     recordingCanvasStream = recordingCanvas.captureStream(20);
     recorder = new MediaRecorder(recordingCanvasStream, format ? { mimeType: format } : {});
     recorder.ondataavailable = event => {
