@@ -1032,6 +1032,51 @@ test("el detector Canvas real rechaza ruido aislado débil y conserva un punto i
   expect(result.bright).toEqual([238, 34, 174, 255]);
 });
 
+test("los destellos puntuales se acumulan al apagarse y conservan el color de cada muestra", async ({ page }) => {
+  await page.goto("/");
+  await installDetectorFrameHarness(page);
+
+  const result = await page.evaluate(() => {
+    const { fixture, fixtureCtx, width, height } = window.__detectorFixture;
+    const paintBase = () => {
+      fixtureCtx.fillStyle = "rgb(16,20,28)";
+      fixtureCtx.fillRect(0, 0, width, height);
+    };
+    const pixel = (x, y) => Array.from(accumulationCtx.getImageData(x, y, 1, 1).data);
+
+    paintBase();
+    baselineCtx.drawImage(fixture, 0, 0);
+    previousCtx.drawImage(fixture, 0, 0);
+    accumulationCtx.clearRect(0, 0, width, height);
+
+    // Primer destello: un único píxel de color intenso.
+    fixtureCtx.fillStyle = "rgb(238,34,174)";
+    fixtureCtx.fillRect(90, 55, 1, 1);
+    detectAndPaintAllLight(33);
+
+    // Se apaga el primero y aparece otro en una posición distinta.
+    paintBase();
+    fixtureCtx.fillStyle = "rgb(250,210,60)";
+    fixtureCtx.fillRect(310, 95, 1, 1);
+    detectAndPaintAllLight(66);
+
+    // Ambos deben permanecer como muestras puntuales, sin halo añadido.
+    return {
+      firstFlash: pixel(90, 55),
+      secondFlash: pixel(310, 95),
+      nearby: pixel(91, 55),
+      untouched: pixel(500, 120)
+    };
+  });
+
+  expect(result).toEqual({
+    firstFlash: [238, 34, 174, 255],
+    secondFlash: [250, 210, 60, 255],
+    nearby: [0, 0, 0, 0],
+    untouched: [0, 0, 0, 0]
+  });
+});
+
 test("el detector Canvas real conserva posiciones muestreadas en un desplazamiento rápido sin inventar el trayecto intermedio", async ({ page }) => {
   await page.goto("/");
   await installDetectorFrameHarness(page);
