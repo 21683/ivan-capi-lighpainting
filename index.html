@@ -82,10 +82,48 @@
       <button id="closeSettings" type="button">Cerrar</button>
     </section>
 
+    <section id="welcomeScreen" class="welcome-screen hidden" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeMessage">
+      <div class="welcome-card">
+        <div class="welcome-eyebrow">UN REGALO HECHO CON CARIÑO</div>
+        <div class="welcome-light" aria-hidden="true">✦</div>
+        <h1 id="welcomeTitle">IVÁN CAPI</h1>
+        <p class="welcome-subtitle">LIGHTPAINTING</p>
+        <p id="welcomeMessage" class="welcome-message">Iván, esta herramienta es para que sigas haciendo magia con la luz. La hemos preparado con toda la ilusión del mundo, pensando en ti y en todo lo que eres capaz de crear.</p>
+        <p class="welcome-dedication">Del colega y José Ramón,<br>con todo nuestro cariño.</p>
+        <p class="welcome-signoff">¡Disfrútala, artista! ❤️</p>
+        <button id="welcomeStart" class="welcome-start" type="button">COMENZAR</button>
+      </div>
+    </section>
+
     <input id="galleryInput" type="file" accept="image/*,video/*" multiple hidden>
   </main>
 
   <script src="./app.js"></script>
+  <script>
+    (() => {
+      const screen = document.getElementById("welcomeScreen");
+      const start = document.getElementById("welcomeStart");
+      if (!screen || !start) return;
+      let alreadyWelcomed = false;
+      try {
+        alreadyWelcomed = localStorage.getItem("ivanCapiWelcomeSeen") === "yes";
+      } catch (error) {
+        console.warn("No se pudo consultar el primer inicio:", error);
+      }
+      if (!alreadyWelcomed) {
+        screen.classList.remove("hidden");
+        start.focus();
+      }
+      start.addEventListener("click", () => {
+        try {
+          localStorage.setItem("ivanCapiWelcomeSeen", "yes");
+        } catch (error) {
+          console.warn("No se pudo guardar la bienvenida:", error);
+        }
+        screen.classList.add("hidden");
+      });
+    })();
+  </script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
