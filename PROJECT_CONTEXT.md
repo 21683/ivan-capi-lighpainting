@@ -382,3 +382,12 @@ Se añadió una prueba E2E que toma la barra sintética de 120 × 4 píxeles det
 ### Conservación de píxeles al ampliar la capa de luz
 
 La prueba de escalado detectó que el suavizado bilineal de Canvas interpolaba los bordes de la barra y reducía su caja de píxeles de color exacto (aunque el detector conservaba la barra completa en la resolución de análisis). Se desactivó `imageSmoothingEnabled` únicamente al ampliar `accumulationCanvas` hacia `trailCanvas`, para usar muestreo de vecino más cercano y conservar los límites y el RGB observado sin inventar tonos intermedios. La prueba E2E de escalado debe confirmar el efecto en Chromium y WebKit. Esto no sustituye pruebas con relaciones de escala no enteras ni cámaras físicas Android/iOS.
+
+## Bienvenida personalizada y empaquetado instalable
+
+- Se incorporó una pantalla de bienvenida de primer inicio para Iván con la dedicatoria: «Iván, esta herramienta es para que sigas haciendo magia con la luz. La hemos preparado con toda la ilusión del mundo, pensando en ti y en todo lo que eres capaz de crear. Del colega y José Ramón, con todo nuestro cariño. ¡Disfrútala, artista!».
+- La pantalla aparece al primer arranque de la PWA y se cierra con «COMENZAR». La preferencia se guarda en `localStorage` para no repetir la bienvenida en cada apertura. No es el diálogo del sistema operativo durante la instalación ni una pantalla nativa de instalación: es una bienvenida dentro de la app después de abrirla por primera vez.
+- Se añadió una prueba E2E que comprueba texto, primer inicio, cierre y persistencia tras recargar. Los demás tests fijan el estado «bienvenida ya vista» para que el modal no interfiera con sus interacciones.
+- El service worker pasa a caché v10 para que las instalaciones existentes reciban los nuevos recursos.
+- La PWA ya cuenta con manifiesto y metadatos iOS. Próxima fase de distribución: evaluar Capacitor como contenedor común para generar proyecto Android (APK/AAB) y proyecto iOS (IPA), manteniendo una sola base de código. La compilación iOS y la distribución firmada requieren macOS/Xcode y credenciales/certificados de Apple; Google Play requiere su proceso de firma y publicación. No se debe prometer una IPA instalable universalmente sin firma ni perfil de distribución.
+- Antes de declarar la versión instalable lista, validar cámara, grabación, reproducción, exportación MP4, permisos y ciclo de vida en dispositivos Android e iPhone físicos. La PWA/WebKit automatizada no sustituye esas pruebas.
