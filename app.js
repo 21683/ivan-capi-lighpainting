@@ -605,10 +605,12 @@ function isAppleMobilePlatform() {
 
 function getVideoFormat() {
   const requiresMp4 = isAppleMobilePlatform();
-  if (!window.MediaRecorder || typeof MediaRecorder.isTypeSupported !== "function") {
-    // En iOS no aceptamos un formato predeterminado desconocido: podría ser WebM.
-    return requiresMp4 ? null : "";
-  }
+  if (!window.MediaRecorder || typeof MediaRecorder.isTypeSupported !== "function") return "";
+  // En iOS solicitamos MP4 cuando el navegador lo anuncia. Si no puede
+  // confirmarlo, dejamos que MediaRecorder use su formato predeterminado:
+  // Safari ya gestionaba así la exportación MP4 en la versión de referencia.
+  // Nunca solicitamos WebM explícitamente en iOS; finishRecording valida
+  // después el MIME real de los fragmentos antes de ofrecer el archivo.
   const formats = requiresMp4
     ? ["video/mp4"]
     : ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"];
@@ -616,11 +618,11 @@ function getVideoFormat() {
     try {
       if (MediaRecorder.isTypeSupported(format)) return format;
     } catch (error) {
-      // Sin una respuesta fiable, iOS falla de forma explícita en lugar
-      // de producir un archivo WebM que no cumpla el requisito de guardado.
+      // La consulta MIME puede no estar disponible en algunos navegadores.
+      return "";
     }
   }
-  return requiresMp4 ? null : "";
+  return "";
 }
 
 /* ---------------- GRABACIÓN ---------------- */
