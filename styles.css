@@ -330,3 +330,95 @@ input[type="range"] {
     font-weight: 600;
     white-space: nowrap;
 }
+
+
+/* BIENVENIDA PERSONALIZADA DE IVÁN */
+.welcome-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: max(22px, env(safe-area-inset-top)) 20px max(22px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background:
+    radial-gradient(ellipse at 50% 24%, rgba(35, 91, 150, .28), transparent 48%),
+    linear-gradient(145deg, #080d18 0%, #111a2b 55%, #080d18 100%);
+}
+.welcome-screen.hidden { display: none; }
+.welcome-card {
+  width: min(100%, 440px);
+  padding: clamp(24px, 6vw, 38px) 25px;
+  text-align: center;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 26px;
+  background: linear-gradient(160deg, rgba(22,32,51,.96), rgba(7,12,22,.98));
+  box-shadow: 0 24px 80px rgba(0,0,0,.48), 0 0 42px rgba(54,145,255,.10);
+}
+.welcome-eyebrow {
+  color: #b7c9e6;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2.4px;
+}
+.welcome-light {
+  margin: 18px 0 8px;
+  color: #ffe28a;
+  font-size: 42px;
+  text-shadow: 0 0 10px #ffb52e, 0 0 28px rgba(255,80,40,.8), 0 0 55px rgba(80,160,255,.6);
+}
+.welcome-card h1 {
+  color: #fff;
+  font-size: clamp(30px, 8vw, 42px);
+  letter-spacing: 3px;
+  line-height: 1.1;
+}
+.welcome-subtitle {
+  margin-top: 8px;
+  color: #f7c96a;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 4px;
+}
+.welcome-message {
+  margin: 28px 0 20px;
+  color: #eef3fb;
+  font-size: 15px;
+  line-height: 1.7;
+}
+.welcome-dedication {
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.welcome-signoff {
+  margin-top: 12px;
+  color: #f7c96a;
+  font-size: 15px;
+  font-weight: 700;
+}
+.welcome-start {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 30px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(100deg, #e1a83f, #f5d98c);
+  color: #151a24;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  box-shadow: 0 8px 26px rgba(225,168,63,.22);
+}
+.welcome-start:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-card { animation: welcome-arrive .7s ease-out both; }
+  @keyframes welcome-arrive {
+    from { opacity: 0; transform: translateY(14px) scale(.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+}
