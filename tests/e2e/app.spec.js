@@ -1163,6 +1163,16 @@ test("la barra larga conserva sus proporciones al escalarse al vídeo de salida"
     fixtureCtx.fillRect(220, 76, 120, 4);
     detectAndPaintAllLight(33);
 
+    const countExact = (ctx, w, h) => {
+      const data = ctx.getImageData(0, 0, w, h).data;
+      let count = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] === 240 && data[i + 1] === 210 && data[i + 2] === 80 && data[i + 3] === 255) count++;
+      }
+      return count;
+    };
+    const accumulationCount = countExact(accumulationCtx, width, height);
+
     firstFrame = document.createElement("canvas");
     firstFrame.width = outputWidth;
     firstFrame.height = outputHeight;
@@ -1171,6 +1181,7 @@ test("la barra larga conserva sus proporciones al escalarse al vídeo de salida"
     firstCtx.fillRect(0, 0, outputWidth, outputHeight);
     drawRecordingFrame();
 
+    const trailCount = countExact(trailCtx, outputWidth, outputHeight);
     const image = recordingCtx.getImageData(0, 0, outputWidth, outputHeight);
     let minX = outputWidth, minY = outputHeight, maxX = -1, maxY = -1, count = 0;
     for (let y = 0; y < outputHeight; y++) {
@@ -1189,7 +1200,12 @@ test("la barra larga conserva sus proporciones al escalarse al vídeo de salida"
     return { minX, minY, maxX, maxY, count, background };
   });
 
-  expect(result).toEqual({
+  expect(result.accumulationCount).toBe(120 * 4);
+  expect(result.trailCount).toBe(120 * 4 * 4);
+  expect({
+    minX: result.minX, minY: result.minY, maxX: result.maxX, maxY: result.maxY,
+    count: result.count, background: result.background
+  }).toEqual({
     minX: 440, minY: 152, maxX: 679, maxY: 159,
     count: 120 * 4 * 4, background: [12, 24, 36, 255]
   });
