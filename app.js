@@ -533,9 +533,16 @@ function waitForTimer(seconds) {
 }
 
 function getVideoFormat() {
-  if (!window.MediaRecorder) return "";
+  if (!window.MediaRecorder || typeof MediaRecorder.isTypeSupported !== "function") return "";
   const formats = ["video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
-  for (const format of formats) if (MediaRecorder.isTypeSupported(format)) return format;
+  for (const format of formats) {
+    try {
+      if (MediaRecorder.isTypeSupported(format)) return format;
+    } catch (error) {
+      // Si el navegador no puede consultar formatos, se deja que
+      // MediaRecorder elija su formato predeterminado.
+    }
+  }
   return "";
 }
 
@@ -622,7 +629,10 @@ function stopRecording() {
 }
 
 async function finishRecording() {
-  const mimeType = recorder?.mimeType || "video/webm";
+  // Algunos navegadores informan el MIME en cada fragmento aunque
+  // recorder.mimeType venga vacío. Preferimos el dato real del fragmento.
+  const chunkMimeType = recordedChunks.find(chunk => chunk?.type)?.type;
+  const mimeType = recorder?.mimeType || chunkMimeType || "video/webm";
   pendingVideoBlob = new Blob(recordedChunks, { type: mimeType });
   pendingPhotoBlob = await createFinalPhoto();
   recordingStatus.textContent = "TOMA FINALIZADA";
