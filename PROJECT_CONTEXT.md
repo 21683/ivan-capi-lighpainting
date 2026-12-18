@@ -178,3 +178,12 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - Se añadió una prueba E2E que sustituye la adquisición de cámara por un MediaStream simulado, fuerza el rechazo de `video.play()` y comprueba que la función devuelve fallo, detiene las pistas obtenidas, limpia `video.srcObject` y muestra el estado `SIN CAMARA`.
 - Commit de la prueba: `56250ce50a5d7164fd6bd18bdbc554dfd3dbc323`. Está pendiente de ejecución CI.
 - La ejecución anterior `50395760978` corresponde al cambio de ciclo de parada y a la limpieza de streams de cámara, pero todavía no se había consultado su resultado final al añadir esta prueba. No declarar superada esa batería hasta revisar sus logs.
+
+
+## Ajustes de pruebas tras fallos de CI (18-12-2026)
+- Las ejecuciones `50395760978`, `50395837301` y `50395785372` detectaron dos fallos en los escenarios E2E añadidos: el test de parada no activaba el estado `isRecording` antes de llamar a `stopRecording()` (por lo que la función retornaba sin actuar), y la comprobación JPEG leía un píxel de esquina demasiado sensible a la compresión con un lienzo diminuto.
+- Se amplió el lienzo sintético de composición de 4×4 a 32×32 y la muestra roja a una región 8×8; la comprobación del fondo JPEG se desplaza a un píxel interior. Esto mejora la validez de la prueba sin cambiar la composición de la aplicación.
+- Se corrigió el escenario de parada para activar `isRecording` y se añadió una marca explícita que confirma que el evento simulado `stop` llegó. Commits de ajustes: `528d076f4a931e015a90246ad3289065d528df21` y `97005bedeffe7713ebf11cb7be7fd148eb676f52`.
+- En esas ejecuciones, los smoke checks Ubuntu Node 20/22 pasaron, pero el job Chromium + WebKit falló por las dos pruebas descritas. Los jobs macOS seguían en cola al consultar. La nueva versión de las pruebas está pendiente de una ejecución CI posterior; no se declara resuelta hasta ver los resultados.
+- La prueba de fallo de `video.play()` también forma parte de la nueva batería, pero aún no se ha confirmado su resultado en una ejecución completa.
+- No se ha modificado la lógica de detección/acumulación ni la exclusión de personas, manos o herramientas. La rama de trabajo sigue separada de `main`; no integrar hasta validar.
