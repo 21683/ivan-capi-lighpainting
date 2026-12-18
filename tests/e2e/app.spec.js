@@ -142,7 +142,7 @@ test("en iOS no cae a WebM si MP4 no está disponible", async ({ page }) => {
       else delete navigator.platform;
     }
   });
-  expect(selected).toBeNull();
+  expect(selected).toBe("");
 });
 
 test("en Android prioriza WebM y conserva MP4 como alternativa", async ({ page }) => {
