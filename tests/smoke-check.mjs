@@ -57,3 +57,4 @@ assert.ok(e2e.includes("el detector Canvas real rechaza ruido aislado débil y c
 assert.ok(e2e.includes("riesgo de cambios ambientales amplios"), "Falta la prueba que documenta el límite de cambios ambientales");
 assert.ok(e2e.includes("desplazamiento rápido sin inventar el trayecto intermedio"), "Falta la prueba de movimiento rápido muestreado");
 assert.ok(e2e.includes("iluminación ambiental gradual"), "Falta la prueba de deriva ambiental gradual");
+assert.ok(e2e.includes("conserva el gradiente RGB y el grosor"), "Falta la prueba de conservación del gradiente RGB y el grosor de traza");
