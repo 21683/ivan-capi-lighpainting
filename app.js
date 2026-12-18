@@ -283,6 +283,7 @@ async function tryLockCameraExposure() {
 
 async function startCamera() {
   if (cameraStream) return true;
+  const startupLifecycleVersion = lifecycleVersion;
   if (!navigator.mediaDevices?.getUserMedia) {
     showMessage("La cámara necesita HTTPS y un navegador compatible.");
     return false;
@@ -293,11 +294,29 @@ async function startCamera() {
       audio: false,
       video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }
     });
+    // Si la página se suspendió mientras el permiso/cámara estaba pendiente,
+    // no debemos conservar un stream que llega tarde desde getUserMedia.
+    if (startupLifecycleVersion !== lifecycleVersion) {
+      requestedStream.getTracks().forEach(track => track.stop());
+      return false;
+    }
     cameraStream = requestedStream;
     video.srcObject = cameraStream;
     await video.play();
+    if (startupLifecycleVersion !== lifecycleVersion) {
+      requestedStream.getTracks().forEach(track => track.stop());
+      if (cameraStream === requestedStream) cameraStream = null;
+      if (video.srcObject === requestedStream) video.srcObject = null;
+      return false;
+    }
     if (!video.videoWidth) {
       await new Promise(resolve => video.addEventListener("loadedmetadata", resolve, { once: true }));
+    }
+    if (startupLifecycleVersion !== lifecycleVersion) {
+      requestedStream.getTracks().forEach(track => track.stop());
+      if (cameraStream === requestedStream) cameraStream = null;
+      if (video.srcObject === requestedStream) video.srcObject = null;
+      return false;
     }
     updateAnalysisSize();
     resizeCanvases();
