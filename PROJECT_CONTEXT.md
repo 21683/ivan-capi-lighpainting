@@ -274,3 +274,11 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - La extracción conserva los mismos umbrales de brillo, saturación, diferencia temporal y diferencia frente a la primera fotografía; no cambia el filtro espacial 3×3 ni la acumulación RGB.
 - Las pruebas E2E llaman ahora al clasificador que usa el detector con valores RGB controlados: luz de color estacionaria, píxel idéntico al fondo, píxel oscuro, cambio neutro débil y luz neutra intensa.
 - Esto prueba la clasificación real por píxel, pero no sustituye una prueba completa de secuencias de imagen con Canvas ni la validación artística con cámara física. Tampoco demuestra por sí solo la exclusión perfecta de manos, herramientas o reflejos.
+
+
+## Regla de acumulación RGB aislada y secuencia de luz
+- Se extrajo `shouldReplaceAccumulatedPixel()` para probar la misma regla que usa el búfer persistente: una muestra solo sustituye a la guardada si el píxel estaba vacío o su luminancia perceptual es mayor.
+- Los canales R, G y B se mantienen unidos; no se maximizan por separado. La regla de sustitución no cambia el criterio artístico ya existente.
+- Se añadió una prueba determinista de secuencia: aparición de luz, luz quieta, apagado y persistencia de la muestra acumulada; también se comprueba la selección de una muestra más luminosa sin mezclar canales.
+- El smoke check verifica que el detector y el búfer real usan las funciones puras cubiertas por las pruebas.
+- La extracción y las pruebas siguen siendo pruebas de lógica, no validación con frames de cámara físicos. Los reflejos y cambios ambientales persistentes siguen siendo un riesgo conocido; no se ha afirmado que la exclusión de personas/herramientas sea perfecta.
