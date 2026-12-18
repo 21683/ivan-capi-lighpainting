@@ -39,3 +39,7 @@ assert.ok(drawFrame.includes("trailCanvas"), "El vídeo del proceso debe incluir
 assert.ok(/const CACHE_NAME\s*=/.test(sw), "No se encuentra la versión de caché del service worker");
 
 console.log("Smoke checks completados: estructura PWA, manifiesto, referencias, cámara/grabación y composición del vídeo.");
+
+assert.ok(app.includes("async function finishRecording() {"), "Falta el cierre asíncrono de la grabación");
+assert.ok(app.includes("} finally {\n    isFinalizing = false;"), "El estado FINALIZANDO debe liberarse incluso si falla la exportación de la foto");
+assert.ok(app.includes("No se pudo detener MediaRecorder:"), "Falta la recuperación si MediaRecorder falla al detenerse");
