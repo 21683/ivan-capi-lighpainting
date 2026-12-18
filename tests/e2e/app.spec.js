@@ -283,3 +283,79 @@ test("libera la cámara al ocultar la página y limpia el estado del stream", as
   expect(result.videoSourceCleared).toBe(true);
   expect(result.animationReset).toBe(true);
 });
+
+
+test("cancela el arranque de cámara si getUserMedia termina después de pagehide", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async () => {
+    let resolveCamera;
+    const pendingCamera = new Promise(resolve => { resolveCamera = resolve; });
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: () => pendingCamera }
+    });
+
+    const startup = startCamera();
+    window.dispatchEvent(new Event("pagehide"));
+
+    const stream = new MediaStream();
+    let stoppedTracks = 0;
+    const fakeTrack = { stop: () => { stoppedTracks++; } };
+    Object.defineProperty(stream, "getTracks", { configurable: true, value: () => [fakeTrack] });
+    resolveCamera(stream);
+    const started = await startup;
+
+    return {
+      started,
+      stoppedTracks,
+      cameraCleared: cameraStream === null,
+      videoSourceCleared: video.srcObject === null
+    };
+  });
+
+  expect(result.started).toBe(false);
+  expect(result.stoppedTracks).toBe(1);
+  expect(result.cameraCleared).toBe(true);
+  expect(result.videoSourceCleared).toBe(true);
+});
+
+test("solicita finalizar la grabación antes de liberar la cámara en pagehide", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(() => {
+    const stream = new MediaStream();
+    let cameraTracksStopped = 0;
+    const cameraTrack = { stop: () => { cameraTracksStopped++; } };
+    Object.defineProperty(stream, "getTracks", { configurable: true, value: () => [cameraTrack] });
+    Object.defineProperty(stream, "getVideoTracks", { configurable: true, value: () => [{ }] });
+    cameraStream = stream;
+    video.srcObject = stream;
+
+    let recorderStopCalls = 0;
+    recorder = {
+      state: "recording",
+      stop() {
+        recorderStopCalls++;
+        this.state = "inactive";
+      }
+    };
+    isRecording = true;
+    recordingCanvasStream = { getTracks: () => [{ stop() {} }] };
+
+    window.dispatchEvent(new Event("pagehide"));
+    return {
+      recorderStopCalls,
+      recordingFlagCleared: isRecording === false,
+      cameraTracksStopped,
+      cameraStreamCleared: cameraStream === null,
+      videoSourceCleared: video.srcObject === null,
+      canvasStreamKeptUntilRecorderStopEvent: recordingCanvasStream !== null
+    };
+  });
+
+  expect(result.recorderStopCalls).toBe(1);
+  expect(result.recordingFlagCleared).toBe(true);
+  expect(result.cameraTracksStopped).toBe(1);
+  expect(result.cameraStreamCleared).toBe(true);
+  expect(result.videoSourceCleared).toBe(true);
+  expect(result.canvasStreamKeptUntilRecorderStopEvent).toBe(true);
+});
