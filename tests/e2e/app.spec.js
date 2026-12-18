@@ -73,3 +73,40 @@ test("la interfaz se adapta al pasar de vertical a horizontal", async ({ page })
   }));
   expect(landscape.width).toBeLessThanOrEqual(landscape.viewport + 1);
 });
+
+
+test("selecciona el primer formato de vídeo que el navegador declara compatible", async ({ page }) => {
+  await page.goto("/");
+  const selected = await page.evaluate(() => {
+    const original = Object.getOwnPropertyDescriptor(window, "MediaRecorder");
+    try {
+      Object.defineProperty(window, "MediaRecorder", {
+        configurable: true,
+        value: { isTypeSupported: type => type === "video/webm;codecs=vp8" }
+      });
+      return window.getVideoFormat();
+    } finally {
+      if (original) Object.defineProperty(window, "MediaRecorder", original);
+      else delete window.MediaRecorder;
+    }
+  });
+  expect(selected).toBe("video/webm;codecs=vp8");
+});
+
+test("deja el formato predeterminado al navegador si la consulta MIME falla", async ({ page }) => {
+  await page.goto("/");
+  const selected = await page.evaluate(() => {
+    const original = Object.getOwnPropertyDescriptor(window, "MediaRecorder");
+    try {
+      Object.defineProperty(window, "MediaRecorder", {
+        configurable: true,
+        value: { isTypeSupported: () => { throw new Error("MIME query unavailable"); } }
+      });
+      return window.getVideoFormat();
+    } finally {
+      if (original) Object.defineProperty(window, "MediaRecorder", original);
+      else delete window.MediaRecorder;
+    }
+  });
+  expect(selected).toBe("");
+});
