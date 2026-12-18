@@ -730,6 +730,71 @@ test("el detector Canvas real rechaza ruido aislado débil y conserva un punto i
   expect(result.bright).toEqual([238, 34, 174, 255]);
 });
 
+test("el detector Canvas real conserva posiciones muestreadas en un desplazamiento rápido sin inventar el trayecto intermedio", async ({ page }) => {
+  await page.goto("/");
+  await installDetectorFrameHarness(page);
+
+  const result = await page.evaluate(() => {
+    const { fixture, fixtureCtx, width, height } = window.__detectorFixture;
+    const paintBase = () => {
+      fixtureCtx.fillStyle = "rgb(16,20,28)";
+      fixtureCtx.fillRect(0, 0, width, height);
+    };
+    const pixel = (x, y) => Array.from(accumulationCtx.getImageData(x, y, 1, 1).data);
+
+    paintBase();
+    baselineCtx.drawImage(fixture, 0, 0);
+    previousCtx.drawImage(fixture, 0, 0);
+    accumulationCtx.clearRect(0, 0, width, height);
+
+    fixtureCtx.fillStyle = "rgb(238,34,174)";
+    fixtureCtx.fillRect(20, 70, 3, 3);
+    detectAndPaintAllLight(33);
+
+    paintBase();
+    fixtureCtx.fillStyle = "rgb(238,34,174)";
+    fixtureCtx.fillRect(180, 70, 3, 3);
+    detectAndPaintAllLight(66);
+
+    return {
+      start: pixel(21, 71),
+      end: pixel(181, 71),
+      unsampledMiddle: pixel(100, 71)
+    };
+  });
+
+  expect(result.start).toEqual([238, 34, 174, 255]);
+  expect(result.end).toEqual([238, 34, 174, 255]);
+  expect(result.unsampledMiddle).toEqual([0, 0, 0, 0]);
+});
+
+test("el detector Canvas real documenta el riesgo de iluminación ambiental gradual", async ({ page }) => {
+  await page.goto("/");
+  await installDetectorFrameHarness(page);
+
+  const result = await page.evaluate(() => {
+    const { fixture, fixtureCtx, width, height } = window.__detectorFixture;
+    fixtureCtx.fillStyle = "rgb(16,20,28)";
+    fixtureCtx.fillRect(0, 0, width, height);
+    baselineCtx.drawImage(fixture, 0, 0);
+    previousCtx.drawImage(fixture, 0, 0);
+    accumulationCtx.clearRect(0, 0, width, height);
+
+    // Simula un cambio ambiental uniforme que aumenta poco a poco.
+    for (let value = 40; value <= 220; value += 20) {
+      fixtureCtx.fillStyle = `rgb(${value},${value},${value})`;
+      fixtureCtx.fillRect(0, 0, width, height);
+      detectAndPaintAllLight(value);
+    }
+
+    return Array.from(accumulationCtx.getImageData(320, 80, 1, 1).data);
+  });
+
+  // El detector basado en cámara RGB no puede distinguir este cambio global
+  // de una nueva fuente de luz: se conserva como limitación visible, no como éxito.
+  expect(result).toEqual([220, 220, 220, 255]);
+});
+
 test("el detector Canvas real deja visible el riesgo de cambios ambientales amplios", async ({ page }) => {
   await page.goto("/");
   await installDetectorFrameHarness(page);
