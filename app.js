@@ -547,7 +547,9 @@ function detectAndPaintAllLight(timestamp) {
   trailCtx.clearRect(0, 0, trailCanvas.width, trailCanvas.height);
   trailCtx.globalCompositeOperation = "source-over";
   trailCtx.globalAlpha = natural ? 0.88 : 1;
-  trailCtx.imageSmoothingEnabled = true;
+  // La ampliación de la máscara de luz debe conservar los límites y el RGB de cada muestra.
+  // El suavizado interpolaba los bordes y reducía el grosor/longitud de barras finas.
+  trailCtx.imageSmoothingEnabled = false;
   trailCtx.drawImage(accumulationCanvas, 0, 0, ANALYSIS_WIDTH, ANALYSIS_HEIGHT,
     0, 0, trailCanvas.width, trailCanvas.height);
   trailCtx.restore();
