@@ -319,3 +319,9 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - Esta prueba hace explícito un límite: el muestreo temporal no reconstruye por sí solo todos los puntos recorridos entre fotogramas. No se interpolan trazos artificiales para ocultarlo.
 - Se añadió una secuencia de iluminación ambiental uniforme que aumenta gradualmente. El detector termina acumulando el cambio global; se registra como limitación conocida de la comparación RGB frente al baseline, no como comportamiento aceptable ni como separación resuelta.
 - Ambas pruebas usan fotogramas sintéticos inyectados en el detector Canvas real. No miden el muestreo efectivo de una cámara móvil ni sustituyen pruebas físicas Android/iOS.
+
+
+## Recuperación ante errores de MediaRecorder
+- El manejador de error ahora solicita un cierre ordenado cuando la grabación sigue activa, para intentar recoger los fragmentos ya emitidos y liberar el stream del canvas.
+- Se añadió una prueba E2E con MediaRecorder simulado en estado inactivo y un fragmento disponible; verifica liberación de estados, cierre del stream y disponibilidad de los archivos.
+- La prueba no garantiza que todos los navegadores entreguen fragmentos recuperables después de un error real de hardware o codificación. Esa recuperación requiere validación física en Android e iOS.
