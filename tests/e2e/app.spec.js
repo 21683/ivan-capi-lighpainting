@@ -178,3 +178,43 @@ test("compone el vídeo y la foto con fondo fijo y luz, sin usar cámara en dire
   expect(result.packagedVideoSize).toBeGreaterThan(0);
   expect(result.packagedPhotoType).toBe("image/jpeg");
 });
+
+test("espera al evento stop de MediaRecorder antes de cerrar el stream del canvas", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async () => {
+    firstFrame = document.createElement("canvas");
+    firstFrame.width = 2;
+    firstFrame.height = 2;
+    firstFrame.getContext("2d").fillRect(0, 0, 2, 2);
+
+    let stoppedTracks = 0;
+    recordingCanvasStream = {
+      getTracks: () => [{ stop: () => { stoppedTracks++; } }]
+    };
+    recordedChunks = [new Blob(["final-chunk"], { type: "video/webm" })];
+    recorder = {
+      state: "recording",
+      mimeType: "video/webm",
+      stop() {
+        this.state = "inactive";
+        setTimeout(() => this.onstop(), 25);
+      }
+    };
+    recorder.onstop = finishRecording;
+
+    stopRecording();
+    const immediatelyAfterStopCall = stoppedTracks;
+    await new Promise(resolve => setTimeout(resolve, 60));
+    return {
+      immediatelyAfterStopCall,
+      afterStopEvent: stoppedTracks,
+      streamReleased: recordingCanvasStream === null,
+      videoBlobSize: pendingVideoBlob?.size || 0
+    };
+  });
+
+  expect(result.immediatelyAfterStopCall).toBe(0);
+  expect(result.afterStopEvent).toBe(1);
+  expect(result.streamReleased).toBe(true);
+  expect(result.videoBlobSize).toBeGreaterThan(0);
+});
