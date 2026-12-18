@@ -338,3 +338,7 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 ### Prueba adicional de composición progresiva del vídeo
 - Se añadió una prueba E2E que compone dos instantes sucesivos: verifica que el fondo de la primera captura permanece idéntico, la primera traza no desaparece y una traza nueva aparece en el siguiente fotograma.
 - La prueba usa píxeles sintéticos y `drawRecordingFrame()` real; no sustituye una grabación con cámara física ni valida la calidad de MediaRecorder en móviles.
+
+### Corrección de prioridad MIME en la exportación
+- `finishRecording()` ahora prioriza el MIME efectivo declarado por los fragmentos `dataavailable` frente al MIME genérico del objeto `MediaRecorder`, y usa el MIME del recorder como fallback.
+- Añadida prueba E2E con MIME del recorder `video/webm` y fragmento `video/mp4`; comprueba que el Blob final conserva `video/mp4` y que la finalización libera su estado.
