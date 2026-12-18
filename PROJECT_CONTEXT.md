@@ -325,3 +325,11 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - El manejador de error ahora solicita un cierre ordenado cuando la grabación sigue activa, para intentar recoger los fragmentos ya emitidos y liberar el stream del canvas.
 - Se añadió una prueba E2E con MediaRecorder simulado en estado inactivo y un fragmento disponible; verifica liberación de estados, cierre del stream y disponibilidad de los archivos.
 - La prueba no garantiza que todos los navegadores entreguen fragmentos recuperables después de un error real de hardware o codificación. Esa recuperación requiere validación física en Android e iOS.
+
+
+## Validación CI y conservación de gradientes (18-12-2026)
+- La ejecución GitHub Actions #159 (commit `60d6eb282da154352a47c570da10ca4cd8b1b3ef`) completó correctamente los 50 tests de navegador: Chromium y WebKit, 50/50 aprobados. Los smoke checks estáticos de Ubuntu Node 20 y Node 22 también terminaron correctamente.
+- En el momento de esta actualización, los dos trabajos estáticos de macOS (Node 20 y 22) seguían en cola; no se consideran aprobados.
+- Después de esa ejecución se añadió una prueba adicional con una banda de luz sintética de 6x4 píxeles. Comprueba que se conservan muestras RGB exactas a lo largo de un gradiente de color y que el grosor de cuatro píxeles no se altera en la acumulación.
+- Esta nueva prueba aún necesita su propia ejecución CI; no debe contarse entre los 50 tests ya aprobados.
+- Sigue siendo una prueba de fotogramas sintéticos en Chromium/WebKit. No demuestra reproducción exacta de gradientes de cámara en dispositivos físicos, exclusión perfecta de reflejos ni rendimiento móvil.
