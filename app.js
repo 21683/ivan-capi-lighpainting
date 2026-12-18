@@ -701,6 +701,7 @@ function stopRecording() {
   // finishRecording(), cuando ya se ha recibido onstop.
   try {
     if (recorder.state !== "inactive") recorder.stop();
+    else finishRecording();
     setCameraExposureMode("continuous");
     showMessage("Preparando la toma...");
   } catch (error) {
