@@ -1218,6 +1218,68 @@ test("la barra larga conserva sus proporciones al escalarse al vídeo de salida"
   });
 });
 
+test("la fotografía final conserva la barra larga al componer las trazas sobre el fondo", async ({ page }) => {
+  await page.goto("/");
+  await installDetectorFrameHarness(page);
+
+  const result = await page.evaluate(async () => {
+    const { fixture, fixtureCtx, width, height } = window.__detectorFixture;
+    trailCanvas.width = width * 2;
+    trailCanvas.height = height * 2;
+
+    fixtureCtx.fillStyle = "rgb(16,20,28)";
+    fixtureCtx.fillRect(0, 0, width, height);
+    baselineCtx.drawImage(fixture, 0, 0);
+    previousCtx.drawImage(fixture, 0, 0);
+    accumulationCtx.clearRect(0, 0, width, height);
+
+    fixtureCtx.fillStyle = "rgb(240,210,80)";
+    fixtureCtx.fillRect(220, 76, 120, 4);
+    detectAndPaintAllLight(33);
+
+    firstFrame = document.createElement("canvas");
+    firstFrame.width = width;
+    firstFrame.height = height;
+    const baseCtx = firstFrame.getContext("2d");
+    baseCtx.fillStyle = "rgb(12,24,36)";
+    baseCtx.fillRect(0, 0, width, height);
+
+    let captured = null;
+    const originalToBlob = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function(callback) {
+      captured = this;
+      callback(new Blob(["foto de prueba"], { type: "image/jpeg" }));
+    };
+    try {
+      await createFinalPhoto();
+    } finally {
+      HTMLCanvasElement.prototype.toBlob = originalToBlob;
+    }
+
+    const image = captured.getContext("2d").getImageData(0, 0, width, height);
+    let minX = width, minY = height, maxX = -1, maxY = -1, count = 0;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const offset = (y * width + x) * 4;
+        if (image.data[offset] !== 240 || image.data[offset + 1] !== 210 ||
+            image.data[offset + 2] !== 80 || image.data[offset + 3] !== 255) continue;
+        minX = Math.min(minX, x);
+        minY = Math.min(minY, y);
+        maxX = Math.max(maxX, x);
+        maxY = Math.max(maxY, y);
+        count++;
+      }
+    }
+    const background = Array.from(captured.getContext("2d").getImageData(10, 10, 1, 1).data);
+    return { minX, minY, maxX, maxY, count, background };
+  });
+
+  expect(result).toEqual({
+    minX: 220, minY: 76, maxX: 339, maxY: 79,
+    count: 120 * 4, background: [12, 24, 36, 255]
+  });
+});
+
 test("el detector Canvas real documenta el riesgo de iluminación ambiental gradual", async ({ page }) => {
   await page.goto("/");
   await installDetectorFrameHarness(page);
