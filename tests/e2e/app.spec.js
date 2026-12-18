@@ -259,3 +259,27 @@ test("libera las pistas si la cámara se obtiene pero falla video.play()", async
   expect(result.sourceCleared).toBe(true);
   expect(result.status).toBe("SIN CAMARA");
 });
+
+test("libera la cámara al ocultar la página y limpia el estado del stream", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(() => {
+    const stream = new MediaStream();
+    let stoppedTracks = 0;
+    const fakeTrack = { stop: () => { stoppedTracks++; } };
+    Object.defineProperty(stream, "getTracks", { configurable: true, value: () => [fakeTrack] });
+    cameraStream = stream;
+    video.srcObject = stream;
+    animationId = 12345;
+    window.dispatchEvent(new Event("pagehide"));
+    return {
+      stoppedTracks,
+      streamCleared: cameraStream === null,
+      videoSourceCleared: video.srcObject === null,
+      animationReset: animationId === 0
+    };
+  });
+  expect(result.stoppedTracks).toBe(1);
+  expect(result.streamCleared).toBe(true);
+  expect(result.videoSourceCleared).toBe(true);
+  expect(result.animationReset).toBe(true);
+});
