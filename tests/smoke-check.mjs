@@ -54,6 +54,9 @@ assert.ok(e2e.includes("un error de MediaRecorder solicita cierre ordenado"), "F
 
 assert.ok(app.includes('else finishRecording();'), "MediaRecorder inactivo debe finalizar sin esperar otro evento stop");
 
+assert.ok(app.includes("function getAnalysisInterval()"), "Falta el muestreo adaptativo de las trazas");
+assert.ok(app.includes("timestamp - lastAnalysisTime >= getAnalysisInterval()"), "El detector no usa el intervalo adaptativo");
+assert.ok(e2e.includes("la velocidad de traza ajusta el muestreo"), "Falta la prueba de frecuencia adaptativa");
 assert.ok(app.includes("function detectAndPaintAllLight(timestamp)"), "Falta el detector Canvas");
 assert.ok(app.includes("isEligibleLightPixel(r, g, b, pr, pg, pb, br, bg, bb, brightnessThreshold, deltaThreshold)"), "El detector debe usar el clasificador probado");
 assert.ok(app.includes("if (neighbours >= 1 || brightness >= 238)"), "La regla espacial de exclusión de píxeles aislados ha cambiado inesperadamente");
