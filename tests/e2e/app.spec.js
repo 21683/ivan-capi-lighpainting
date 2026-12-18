@@ -716,12 +716,18 @@ test("el detector Canvas real no acumula un píxel aislado débil", async ({ pag
 
     fixtureCtx.fillStyle = "rgb(180,34,130)";
     fixtureCtx.fillRect(120, 80, 1, 1);
+    fixtureCtx.fillStyle = "rgb(238,34,174)";
+    fixtureCtx.fillRect(200, 80, 1, 1);
     detectAndPaintAllLight(33);
 
-    return Array.from(accumulationCtx.getImageData(120, 80, 1, 1).data);
+    return {
+      weak: Array.from(accumulationCtx.getImageData(120, 80, 1, 1).data),
+      bright: Array.from(accumulationCtx.getImageData(200, 80, 1, 1).data)
+    };
   });
 
-  expect(result).toEqual([0, 0, 0, 0]);
+  expect(result.weak).toEqual([0, 0, 0, 0]);
+  expect(result.bright).toEqual([238, 34, 174, 255]);
 });
 
 test("el detector Canvas real deja visible el riesgo de cambios ambientales amplios", async ({ page }) => {
