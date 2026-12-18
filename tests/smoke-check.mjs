@@ -19,6 +19,9 @@ assert.ok(manifest.name && manifest.start_url && manifest.display, "El manifiest
 assert.ok(Array.isArray(manifest.icons) && manifest.icons.length > 0, "El manifiesto no declara iconos");
 assert.ok(app.includes("navigator.mediaDevices?.getUserMedia"), "No se detecta la disponibilidad de cámara");
 assert.ok(app.includes('typeof MediaRecorder.isTypeSupported !== "function"'), "Falta la protección de compatibilidad MIME");
+assert.ok(app.includes("function isAppleMobilePlatform()"), "Falta la detección de iOS/iPadOS");
+assert.ok(app.includes('return requiresMp4 ? null : "";'), "iOS debe fallar de forma explícita si no puede confirmar MP4");
+assert.ok(app.includes('const formats = requiresMp4\n    ? ["video/mp4"]'), "iOS debe seleccionar MP4 sin fallback a WebM");
 assert.ok(app.includes("const chunkMimeType = recordedChunks.find(chunk => chunk?.type)?.type;"), "Falta el fallback MIME de fragmentos");
 assert.ok(app.includes("const baselineCanvas = document.createElement(\"canvas\");"), "Falta la referencia inmutable de la primera escena");
 assert.ok(app.includes("baselineCtx.drawImage(firstFrame, 0, 0, ANALYSIS_WIDTH, ANALYSIS_HEIGHT);"), "La referencia de análisis debe derivarse de la primera fotografía");
