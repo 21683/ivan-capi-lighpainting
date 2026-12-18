@@ -60,7 +60,16 @@ const baselineCtx = baselineCanvas.getContext("2d", { willReadFrequently: true }
 
 const ANALYSIS_WIDTH = 640;
 let ANALYSIS_HEIGHT = 360;
-const ANALYSIS_INTERVAL = 33;
+const ANALYSIS_INTERVAL_MIN = 24;
+const ANALYSIS_INTERVAL_MAX = 33;
+
+// A mayor velocidad solicitada, muestreamos más a menudo, sin forzar
+// más frecuencia que la que permitan la cámara y el navegador.
+function getAnalysisInterval() {
+  const speed = Math.max(0, Math.min(100, Number(traceSpeed) || 0));
+  return Math.round(ANALYSIS_INTERVAL_MAX -
+    (ANALYSIS_INTERVAL_MAX - ANALYSIS_INTERVAL_MIN) * speed / 100);
+}
 
 /* ---------------- GUARDADO ---------------- */
 
@@ -569,7 +578,7 @@ function processFrames(timestamp) {
   if (!cameraStream) return;
   if (video.readyState >= 2) {
     resizeCanvases();
-    if (isRecording && timestamp - lastAnalysisTime >= ANALYSIS_INTERVAL) {
+    if (isRecording && timestamp - lastAnalysisTime >= getAnalysisInterval()) {
       detectAndPaintAllLight(timestamp);
       lastAnalysisTime = timestamp;
     }
