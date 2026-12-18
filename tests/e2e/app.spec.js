@@ -110,3 +110,45 @@ test("deja el formato predeterminado al navegador si la consulta MIME falla", as
   });
   expect(selected).toBe("");
 });
+
+test("compone el vídeo y la foto con fondo fijo y luz, sin usar cámara en directo", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async () => {
+    // Preparamos píxeles sintéticos controlados: azul como fondo fijo y
+    // rojo como muestra de luz acumulada. No se usa ni se simula cámara real.
+    firstFrame = document.createElement("canvas");
+    firstFrame.width = 4;
+    firstFrame.height = 4;
+    const background = firstFrame.getContext("2d");
+    background.fillStyle = "rgb(0, 0, 200)";
+    background.fillRect(0, 0, 4, 4);
+
+    trailCanvas.width = 4;
+    trailCanvas.height = 4;
+    trailCtx.clearRect(0, 0, 4, 4);
+    trailCtx.fillStyle = "rgb(220, 0, 0)";
+    trailCtx.fillRect(1, 1, 1, 1);
+
+    recordingCanvas.width = 4;
+    recordingCanvas.height = 4;
+    drawRecordingFrame();
+
+    const videoPixels = recordingCtx.getImageData(0, 0, 4, 4).data;
+    const videoBackground = Array.from(videoPixels.slice(0, 4));
+    const videoLight = Array.from(videoPixels.slice((1 * 4 + 1) * 4, (1 * 4 + 1) * 4 + 4));
+
+    const photoBlob = await createFinalPhoto();
+    return {
+      videoBackground,
+      videoLight,
+      photoType: photoBlob?.type || "",
+      photoSize: photoBlob?.size || 0
+    };
+  });
+
+  expect(result.videoBackground[2]).toBe(200);
+  expect(result.videoLight[0]).toBe(220);
+  expect(result.videoLight[2]).toBe(0);
+  expect(result.photoType).toBe("image/jpeg");
+  expect(result.photoSize).toBeGreaterThan(0);
+});
