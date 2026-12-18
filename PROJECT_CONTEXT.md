@@ -29,13 +29,14 @@ Construir una PWA de lightpainting que permita a Iván enseñar y demostrar la t
 - Rama principal `main`: no modificada por este trabajo.
 - PR en borrador: https://github.com/21683/ivan-capi-lighpainting/pull/1
 - Rama: https://github.com/21683/ivan-capi-lighpainting/tree/lightpainting/fondo-fijo-video
-- No se ha realizado prueba real con cámara ni se ha integrado el PR.
+- Última actualización de `app.js`: commit `5758f9576d0e19d6bfa2ea51f3d7dec1f331b76d` (acumulación RGB por muestra completa y composición source-over).
+- Se verificó por lectura del archivo en GitHub que el buffer de acumulación y su borrado están presentes; no se ha ejecutado prueba real con cámara ni se ha integrado el PR.
 
 ### Cambios presentes en la rama
 - El vídeo del proceso compone el fotograma inicial fijo con la capa de trazas, en lugar de dibujar el vídeo en directo.
 - Caché del service worker incrementada de v8 a v9.
 - Anchura de análisis cambiada de 480 a 640 píxeles.
-- Se cambió la composición de acumulación de `lighter` a `lighten` en la capa de trazas, vídeo y foto. Este cambio es experimental y NO está aprobado como solución final: puede combinar máximos de canales RGB procedentes de instantes distintos y crear colores que nunca emitió la fuente.
+- Se probó `lighten`, pero se sustituyó en la última actualización por acumulación explícita de muestras RGB completas. Se añadió `accumulationCanvas`: por cada píxel se conserva la muestra detectada con mayor valor de canal (R, G o B), copiando juntos sus tres canales y alfa. La capa de trazas se reconstruye desde ese buffer; vídeo y foto la componen con `source-over` para no recombinar canales. El criterio de selección y la conservación de gradaciones aún requieren validación visual y pueden mejorarse.
 - El selector `captureMode` existe en HTML, pero no se conecta ni se utiliza desde JavaScript.
 - El detector fuerza actualmente alfa a 255 en los píxeles aceptados, por lo que pierde parte de la gradación de intensidad.
 - La detección depende en parte del cambio respecto al fotograma anterior; puede perder una luz detenida o muy rápida.
@@ -43,14 +44,13 @@ Construir una PWA de lightpainting que permita a Iván enseñar y demostrar la t
 - La captura del fondo usa las dimensiones del canvas, que pueden ser inferiores a la resolución nativa del vídeo.
 
 ## Próximos pasos técnicos — orden conservador
-1. Revisar la rama y el detector actual antes de modificar filtros de exclusión.
-2. Sustituir la mezcla experimental por una acumulación que conserve una muestra RGB indivisible por píxel (los tres canales de la misma muestra, nunca máximos independientes por canal). Evaluar un criterio de selección de muestra que conserve intensidad y gradaciones sin sumar ni inventar color.
-3. Resolver la persistencia temporal: no depender únicamente del cambio entre fotogramas consecutivos; estudiar la comparación con el fondo inicial y cómo evitar incorporar iluminación ambiental o reflejos no deseados.
-4. Investigar resolución de captura y análisis, manteniendo las mismas dimensiones y coordenadas para fondo, máscaras y acumulación, y midiendo el coste de rendimiento.
-5. Inspeccionar cuidadosamente la lógica existente de exclusión. No degradarla ni sustituirla sin pruebas comparativas.
-6. Revisar exposición, captura inicial, redimensionado, exportación JPEG y sincronía del vídeo progresivo.
-7. Probar primero en la rama de trabajo con cámara real y escenas controladas; documentar qué funciona, qué falla y en qué dispositivos.
-8. Solo después de validar, actualizar el PR y considerar integrar en `main`.
+1. Revisar la acumulación RGB recién añadida y ajustar el criterio de selección: ahora compara el máximo canal, que es una aproximación de brillo, y debe evaluarse frente a luminancia/intensidad y gradaciones reales.
+2. Resolver la persistencia temporal: no depender únicamente del cambio entre fotogramas consecutivos; estudiar la comparación con el fondo inicial y cómo evitar incorporar iluminación ambiental o reflejos no deseados. Preservar el filtro existente mientras se estudia.
+3. Investigar resolución de captura y análisis, manteniendo las mismas dimensiones y coordenadas para fondo, máscaras y acumulación, y midiendo el coste de rendimiento.
+4. Inspeccionar cuidadosamente la lógica existente de exclusión. No degradarla ni sustituirla sin pruebas comparativas.
+5. Revisar exposición, captura inicial, redimensionado, exportación JPEG y sincronía del vídeo progresivo.
+6. Probar primero en la rama de trabajo con cámara real y escenas controladas; documentar qué funciona, qué falla y en qué dispositivos.
+7. Solo después de validar, actualizar el PR y considerar integrar en `main`.
 
 ## Regla de continuidad
 Este documento es la referencia del proyecto entre conversaciones. Antes de continuar, leer este archivo y revisar el estado real de la rama/PR. Actualizar este documento después de cada cambio significativo, indicando archivos, commits, pruebas ejecutadas y resultados. No pedir al usuario que repita requisitos ya documentados.
