@@ -142,3 +142,11 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - GitHub Actions instala ambos motores antes de ejecutar la suite. WebKit aporta cobertura adicional del motor usado por Safari, pero es una ejecución de escritorio en CI: no equivale a Safari real en iPhone/iPad ni prueba permisos/cámara/hardware iOS.
 - Se conserva el simulacro de cámara denegada en ambos motores; los tests verifican la degradación de interfaz, ajustes, recursos PWA y cambios de viewport.
 - Pendiente validar la nueva ejecución CI, especialmente compatibilidad de los mocks de permisos en WebKit. No se toca el detector ni la exclusión.
+
+## Resultado confirmado de la batería Chromium + WebKit (18-12-2026)
+- Ejecución GitHub Actions `50393423728`: el trabajo de navegador terminó correctamente. Su registro confirma **8 de 8 pruebas pasadas**: 4 en Chromium y las mismas 4 en WebKit (Playwright Desktop Safari).
+- En ambos motores pasaron carga/degradación con permiso de cámara denegado de forma simulada, apertura/cierre de ajustes, disponibilidad del manifiesto y recursos PWA, y adaptación de viewport vertical/horizontal.
+- Los smoke checks Ubuntu con Node 20 y Node 22 también terminaron correctamente en esa ejecución.
+- Los dos smoke checks macOS (Node 20 y Node 22) permanecían en cola al consultar; no se anotan como superados.
+- Esta cobertura confirma compatibilidad básica de interfaz en Chromium y WebKit de escritorio. No prueba cámara física, MediaRecorder real, grabación/exportación real, calidad del detector/exclusión, Safari en iPhone/iPad ni Android/iOS físicos. Esas validaciones siguen pendientes y obligatorias.
+- Se actualizó el nombre del job a `Browser tests (Chromium + WebKit)` y el paso de instalación a `Install Chromium and WebKit` para reflejar exactamente la cobertura. La suite no modifica el detector ni la exclusión.
