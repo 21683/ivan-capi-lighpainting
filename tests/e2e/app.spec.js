@@ -260,6 +260,37 @@ test("libera las pistas si la cámara se obtiene pero falla video.play()", async
   expect(result.status).toBe("SIN CAMARA");
 });
 
+test("detiene la toma si cambia la orientación para proteger el encuadre fijo", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/");
+  await page.evaluate(() => {
+    let stopCalls = 0;
+    recorder = {
+      state: "recording",
+      stop() { stopCalls++; this.state = "inactive"; }
+    };
+    window.__orientationStopCalls = () => stopCalls;
+    recordingOrientation = "landscape";
+    isRecording = true;
+  });
+
+  // Un cambio de tamaño dentro de la misma orientación no debe interrumpir.
+  await page.setViewportSize({ width: 800, height: 390 });
+  expect(await page.evaluate(() => isRecording)).toBe(true);
+
+  // El paso real a vertical sí debe cerrar la toma antes de mezclar encuadres.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.evaluate(() => isRecording)).toBe(false);
+  const result = await page.evaluate(() => ({
+    stopCalls: window.__orientationStopCalls(),
+    orientationCleared: recordingOrientation === null,
+    status: recordingStatus.textContent
+  }));
+  expect(result.stopCalls).toBe(1);
+  expect(result.orientationCleared).toBe(true);
+  expect(result.status).toBe("FINALIZANDO");
+});
+
 test("libera la cámara al ocultar la página y limpia el estado del stream", async ({ page }) => {
   await page.goto("/");
   const result = await page.evaluate(() => {
