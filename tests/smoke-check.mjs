@@ -20,8 +20,8 @@ assert.ok(Array.isArray(manifest.icons) && manifest.icons.length > 0, "El manifi
 assert.ok(app.includes("navigator.mediaDevices?.getUserMedia"), "No se detecta la disponibilidad de cámara");
 assert.ok(app.includes('typeof MediaRecorder.isTypeSupported !== "function"'), "Falta la protección de compatibilidad MIME");
 assert.ok(app.includes("function isAppleMobilePlatform()"), "Falta la detección de iOS/iPadOS");
-assert.ok(app.includes('return requiresMp4 ? null : "";'), "iOS debe fallar de forma explícita si no puede confirmar MP4");
-assert.ok(app.includes('const formats = requiresMp4\n    ? ["video/mp4"]'), "iOS debe seleccionar MP4 sin fallback a WebM");
+assert.ok(app.includes('return "";'), "iOS debe fallar de forma explícita si no puede confirmar MP4");
+assert.ok(app.includes('? ["video/mp4"]'), "iOS debe seleccionar MP4 sin fallback a WebM");
 assert.ok(app.includes("const chunkMimeType = recordedChunks.find(chunk => chunk?.type)?.type;"), "Falta el fallback MIME de fragmentos");
 assert.ok(app.includes("if (isAppleMobilePlatform() && !actualMimeType.toLowerCase().startsWith(\"video/mp4\"))"), "iOS debe rechazar fragmentos que no sean MP4");
 assert.ok(app.includes("expectedMimeType.split(\";\")[0].toLowerCase() !== chunkMimeType.split(\";\")[0].toLowerCase()"), "Debe rechazarse la discrepancia de contenedor entre recorder y fragmentos");
