@@ -816,7 +816,8 @@ function createFinalPhoto() {
     finalCtx.globalCompositeOperation = "source-over";
     // La capa de trazas se escala al tamaño nativo del fondo fijo.
     finalCtx.drawImage(trailCanvas, 0, 0, finalCanvas.width, finalCanvas.height);
-    // PNG evita la compresión con pérdida de JPEG, especialmente dañina en puntos y líneas finas.\n    finalCanvas.toBlob(blob => resolve(blob), "image/png");
+    // PNG evita la compresión con pérdida de JPEG, especialmente dañina en puntos y líneas finas.
+    finalCanvas.toBlob(blob => resolve(blob), "image/png");
   });
 }
 
