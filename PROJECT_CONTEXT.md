@@ -295,3 +295,12 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - Si stopRecording() encuentra MediaRecorder en estado inactive, llama directamente al cierre común en lugar de esperar un evento stop adicional que no se producirá.
 - Se añade una prueba E2E que simula ese estado y comprueba que la finalización termina y presenta los archivos.
 - Es una prueba de control de flujo simulado; la secuencia exacta de eventos debe verificarse también en Safari/iOS y Android físicos.
+
+
+## Pruebas del detector con secuencias completas en Canvas
+- Se añadió un harness E2E que inyecta fotogramas sintéticos en el camino real de detectAndPaintAllLight() y usa los lienzos reales de análisis, referencia previa, baseline, máscara y acumulación.
+- Secuencia cubierta: escena base, aparición de luz rosa, desplazamiento, permanencia quieta y apagado. Se comprueba que las posiciones anteriores y nuevas permanecen acumuladas y que el fondo no las borra.
+- Se añade un caso de píxel aislado débil para proteger el filtro espacial existente.
+- Se añade deliberadamente un caso de cambio ambiental global brillante. El detector actual lo acumula: esto documenta que la diferencia frente al baseline no distingue por sí sola la luz del artista de cambios ambientales o reflejos. No se presenta como resuelto.
+- El smoke check verifica que el detector sigue usando el clasificador y que la regla de vecindad de píxeles aislados no ha cambiado accidentalmente.
+- Estas pruebas usan Canvas y fotogramas sintéticos en navegador; no prueban sensores reales, exclusión física de manos/herramientas, rendimiento sostenido en móvil ni cámaras Android/iOS.
