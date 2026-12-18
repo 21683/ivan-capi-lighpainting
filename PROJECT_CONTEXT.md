@@ -94,3 +94,11 @@ La aplicación completa debe diseñarse, implementarse y validarse para funciona
 - Antes de declarar una función validada, probarla en dispositivos físicos Android e iOS y registrar modelo/dispositivo, versión del sistema, navegador/PWA, pasos y resultado. Si solo se ha revisado el código o probado en una plataforma, indicarlo expresamente como pendiente de validación multiplataforma.
 
 Este requisito se aplica a todos los cambios presentes y futuros. No integrar en `main` ni marcar el proyecto como terminado mientras falte la validación real en cualquiera de las dos plataformas.
+
+
+## Ajuste de compatibilidad de grabación entre navegadores (18-12-2026)
+- En `app.js`, `getVideoFormat()` ahora comprueba que `MediaRecorder.isTypeSupported` exista antes de invocarlo y captura errores al consultar cada MIME. Si el navegador no ofrece esa consulta, deja que `MediaRecorder` elija su formato predeterminado en lugar de fallar antes de iniciar la grabación.
+- En `finishRecording()`, el tipo MIME del vídeo ahora se obtiene primero de `recorder.mimeType` y, si está vacío, del primer fragmento grabado que informe `chunk.type`. Se mantiene el fallback anterior como último recurso.
+- Este ajuste es una defensa de compatibilidad basada en APIs; no acredita funcionamiento en dispositivos físicos Android o iOS. Hay que probar la creación, reproducción y extensión del archivo exportado en ambos sistemas.
+- No se modificaron el detector, sus umbrales, la acumulación RGB ni las reglas de exclusión de personas/manos/herramientas.
+- Revisión de orientación sigue pendiente: durante una grabación los lienzos mantienen el tamaño inicial mientras el CSS de la vista previa responde a cambios de viewport. Debe resolverse sin alterar las coordenadas del fondo y de la luz ni depender de una API de bloqueo de orientación que no está disponible de forma uniforme en iOS.
