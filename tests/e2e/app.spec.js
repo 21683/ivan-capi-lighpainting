@@ -1363,7 +1363,7 @@ test("la fotografía final conserva la barra larga al componer las trazas sobre 
   });
 });
 
-test("el detector Canvas real documenta el riesgo de iluminación ambiental gradual", async ({ page }) => {
+) => {
   await page.goto("/");
   await installDetectorFrameHarness(page);
 
@@ -1390,7 +1390,7 @@ test("el detector Canvas real documenta el riesgo de iluminación ambiental grad
   expect(result).toEqual([220, 220, 220, 255]);
 });
 
-test("el detector Canvas real deja visible el riesgo de cambios ambientales amplios", async ({ page }) => {
+) => {
   await page.goto("/");
   await installDetectorFrameHarness(page);
 
