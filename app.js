@@ -33,6 +33,7 @@ let isStarting = false;
 let animationId = null;
 let firstFrame = null;
 let zoomCapability = null;
+let digitalZoomFactor = 1;
 let lastAnalysisTime = 0;
 let pendingVideoBlob = null;
 let pendingPhotoBlob = null;
@@ -204,8 +205,11 @@ function updateAnalysisSize() {
 function drawVideoCover(targetCtx, targetWidth, targetHeight) {
   if (!video.videoWidth || !video.videoHeight || !targetWidth || !targetHeight) return;
   const scale = Math.max(targetWidth / video.videoWidth, targetHeight / video.videoHeight);
-  const sourceWidth = targetWidth / scale;
-  const sourceHeight = targetHeight / scale;
+  // El zoom digital se aplica como recorte de fuente, no como una segunda
+  // transformación del lienzo. Así análisis, fondo y salida comparten encuadre.
+  const zoom = Math.max(1, digitalZoomFactor || 1);
+  const sourceWidth = video.videoWidth / scale / zoom;
+  const sourceHeight = video.videoHeight / scale / zoom;
   const sourceX = (video.videoWidth - sourceWidth) / 2;
   const sourceY = (video.videoHeight - sourceHeight) / 2;
   targetCtx.drawImage(
@@ -314,6 +318,9 @@ async function startCamera() {
 
 async function setupZoom() {
   const track = cameraStream?.getVideoTracks()[0];
+  digitalZoomFactor = 1;
+  video.style.transform = "";
+  canvas.style.transform = "";
   if (!track || !zoomControl) return;
   try {
     const capabilities = track.getCapabilities();
@@ -338,10 +345,12 @@ zoomControl?.addEventListener("input", async () => {
       await track.applyConstraints({ advanced: [{ zoom: Number(zoomControl.value) }] });
     } else {
       const value = Number(zoomControl.value);
-      video.style.transform = `scale(${value})`;
+      digitalZoomFactor = Math.max(1, value);
+      video.style.transform = `scale(${digitalZoomFactor})`;
       video.style.transformOrigin = "center center";
-      canvas.style.transform = `scale(${value})`;
-      canvas.style.transformOrigin = "center center";
+      // El lienzo no se transforma: sus píxeles ya se calculan con el
+      // mismo recorte digital que la imagen de cámara.
+      canvas.style.transform = "";
       showMessage("Zoom digital");
     }
   } catch (error) { console.log("No se pudo aplicar el zoom:", error); }
