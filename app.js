@@ -187,12 +187,32 @@ function addSliderReadout(sliderId, suffix = "") {
 /* ---------------- LIENZOS ---------------- */
 
 function updateAnalysisSize() {
-  const ratio = video.videoWidth && video.videoHeight ? video.videoHeight / video.videoWidth : 0.75;
+  // El análisis debe tener la misma proporción que el área visible del vídeo
+  // (object-fit: cover), no la proporción completa del sensor.
+  const displayWidth = video.clientWidth || window.innerWidth || ANALYSIS_WIDTH;
+  const displayHeight = video.clientHeight || window.innerHeight || 0.75 * ANALYSIS_WIDTH;
+  const ratio = displayHeight / displayWidth;
   ANALYSIS_HEIGHT = Math.max(160, Math.round(ANALYSIS_WIDTH * ratio));
   for (const c of [workCanvas, previousCanvas, lightMaskCanvas, accumulationCanvas]) {
     c.width = ANALYSIS_WIDTH;
     c.height = ANALYSIS_HEIGHT;
   }
+}
+
+// Reproduce el recorte centrado de CSS object-fit: cover.
+// Se usa en análisis, referencia y fondo para mantener coordenadas coincidentes.
+function drawVideoCover(targetCtx, targetWidth, targetHeight) {
+  if (!video.videoWidth || !video.videoHeight || !targetWidth || !targetHeight) return;
+  const scale = Math.max(targetWidth / video.videoWidth, targetHeight / video.videoHeight);
+  const sourceWidth = targetWidth / scale;
+  const sourceHeight = targetHeight / scale;
+  const sourceX = (video.videoWidth - sourceWidth) / 2;
+  const sourceY = (video.videoHeight - sourceHeight) / 2;
+  targetCtx.drawImage(
+    video,
+    sourceX, sourceY, sourceWidth, sourceHeight,
+    0, 0, targetWidth, targetHeight
+  );
 }
 
 function resizeCanvases() {
@@ -216,7 +236,7 @@ function captureFirstFrame() {
   if (!video.videoWidth || !video.videoHeight || !canvas.width || !canvas.height) return;
   const base = document.createElement("canvas");
   base.width = canvas.width; base.height = canvas.height;
-  base.getContext("2d").drawImage(video, 0, 0, base.width, base.height);
+  drawVideoCover(base.getContext("2d"), base.width, base.height);
   firstFrame = base;
 }
 
@@ -319,7 +339,7 @@ zoomControl?.addEventListener("input", async () => {
 
 function resetPreviousFrame() {
   if (!video.videoWidth) return;
-  workCtx.drawImage(video, 0, 0, ANALYSIS_WIDTH, ANALYSIS_HEIGHT);
+  drawVideoCover(workCtx, ANALYSIS_WIDTH, ANALYSIS_HEIGHT);
   previousCtx.clearRect(0, 0, ANALYSIS_WIDTH, ANALYSIS_HEIGHT);
   previousCtx.drawImage(workCanvas, 0, 0);
 }
@@ -343,7 +363,7 @@ function getPixelLuminance(r, g, b) {
 function detectAndPaintAllLight(timestamp) {
   if (!isRecording || video.readyState < 2) return;
 
-  workCtx.drawImage(video, 0, 0, ANALYSIS_WIDTH, ANALYSIS_HEIGHT);
+  drawVideoCover(workCtx, ANALYSIS_WIDTH, ANALYSIS_HEIGHT);
   const current = workCtx.getImageData(0, 0, ANALYSIS_WIDTH, ANALYSIS_HEIGHT);
   const previous = previousCtx.getImageData(0, 0, ANALYSIS_WIDTH, ANALYSIS_HEIGHT);
   const src = current.data;
