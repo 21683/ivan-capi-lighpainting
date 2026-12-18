@@ -201,3 +201,13 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - Los smoke checks Ubuntu Node 20 y Node 22 también terminaron correctamente. Los jobs macOS Node 20/22 seguían en cola al consultar; no se consideran aprobados.
 - Esa ejecución corresponde al commit `97005bedeffe7713ebf11cb7be7fd148eb676f52`, anterior a la corrección bfcache. La nueva prueba `pagehide`/limpieza se incorporó después y está en la ejecución `50396320408`, todavía en cola/en curso al documentar este resultado.
 - La batería de Chromium/WebKit es de navegador de escritorio y utiliza cámara denegada o APIs simuladas en los tests pertinentes; no sustituye pruebas de cámara real, iPhone/iPad ni Android físicos.
+
+
+## Resultado CI — recuperación de cámara y ciclo de vida (18-12-2026, actualización)
+- Ejecución GitHub Actions: https://github.com/21683/ivan-capi-lighpainting/actions/runs/50396320408
+- El trabajo `Browser tests (Chromium + WebKit)` terminó correctamente: **20/20 pruebas E2E**, 10 en Chromium y 10 en WebKit.
+- Incluye los escenarios de negociación MIME, composición sintética de fondo fijo + luz, cierre asíncrono de MediaRecorder, liberación de pistas cuando falla `video.play()` y limpieza del stream al dispararse `pagehide`.
+- Los chequeos estáticos `node --check app.js` y `tests/smoke-check.mjs` pasaron en Ubuntu con Node 20 y Node 22.
+- En la última consulta, los dos trabajos estáticos de macOS (Node 20 y Node 22) seguían en cola; no se registran como superados.
+- Alcance: las pruebas de navegador usan mocks y píxeles sintéticos. No validan cámara física, grabación MediaRecorder real, Safari en iPhone/iPad ni dispositivos Android reales. La validación multiplataforma física sigue pendiente.
+- Comparación confirmada de rama: 57 commits por delante de `main`, 0 por detrás. `main` permanece intacta.
