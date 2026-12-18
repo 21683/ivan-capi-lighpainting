@@ -119,7 +119,7 @@ test("en iOS prioriza MP4 y nunca selecciona WebM", async ({ page }) => {
   expect(selected).toBe("video/mp4");
 });
 
-test("en iOS no cae a WebM si MP4 no está disponible", async ({ page }) => {
+test("en iOS no solicita WebM si MP4 no está disponible y deja el formato predeterminado", async ({ page }) => {
   await page.goto("/");
   const selected = await page.evaluate(() => {
     const originalRecorder = Object.getOwnPropertyDescriptor(window, "MediaRecorder");
@@ -169,6 +169,32 @@ test("en Android prioriza WebM y conserva MP4 como alternativa", async ({ page }
     }
   });
   expect(selected).toBe("video/webm;codecs=vp8");
+});
+
+test("al guardar un vídeo MP4 conserva la extensión .mp4", async ({ page }) => {
+  await page.goto("/");
+  const filename = await page.evaluate(() => {
+    const originalCreateObjectURL = URL.createObjectURL;
+    const originalClick = HTMLAnchorElement.prototype.click;
+    let savedName = "";
+    URL.createObjectURL = () => "blob:test-mp4";
+    HTMLAnchorElement.prototype.click = function () {
+      savedName = this.download;
+    };
+    try {
+      pendingVideoBlob = new Blob(["synthetic-mp4"], { type: "video/mp4" });
+      pendingPhotoBlob = null;
+      createSaveDialog();
+      document.querySelector('#saveDialog [data-save="video"]').click();
+      return savedName;
+    } finally {
+      URL.createObjectURL = originalCreateObjectURL;
+      HTMLAnchorElement.prototype.click = originalClick;
+      pendingVideoBlob = null;
+      pendingPhotoBlob = null;
+    }
+  });
+  expect(filename).toMatch(/^Ivan-Capi-\\d{3}\\.mp4$/);
 });
 
 test("deja el formato predeterminado al navegador si la consulta MIME falla", async ({ page }) => {
