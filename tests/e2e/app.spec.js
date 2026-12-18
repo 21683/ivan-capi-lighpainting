@@ -26,7 +26,7 @@ test("carga la interfaz y degrada correctamente si se deniega la cámara", async
   await expect(page.locator("#cameraButton")).toBeVisible();
   await expect(page.locator("#galleryButton")).toBeVisible();
   await expect(page.locator("#settingsButton")).toBeVisible();
-  await expect(page.locator("#recordingStatus")).toHaveText("SIN CAMARA");
+  await expect(page.locator("#recordingStatus")).toHaveText("SIN CAMARA", { timeout: 5000 });
   await expect(page.locator("#message")).toContainText("permisos");
   expect(pageErrors).toEqual([]);
 });
