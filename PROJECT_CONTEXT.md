@@ -249,3 +249,13 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - Una vez recibido `onstop`, cerradas las pistas del canvas y creada la foto final, se libera el estado de finalización y se actualizan las dimensiones para la siguiente toma.
 - La prueba de orientación comprueba que las dimensiones de los lienzos no cambian durante el cierre.
 - Pendiente CI. Este control no sustituye pruebas físicas de rotación y grabación en Android/iOS.
+
+
+## Referencia inmutable de la escena inicial para detectar luz nueva (18-12-2026)
+- Se añadió `baselineCanvas` como copia de análisis de la primera fotografía, creada inmediatamente después de `captureFirstFrame()`. Esta referencia no se actualiza con los fotogramas posteriores.
+- El detector conserva su filtro temporal existente y añade una condición adicional: cada píxel candidato debe diferir de la referencia inicial por encima del umbral RGB. Así, una zona brillante que ya estaba presente en la primera captura no se incorpora como traza por el mero hecho de seguir siendo brillante.
+- La comparación se realiza por píxel y por máxima diferencia entre canales, sin combinar RGB por separado. La acumulación y la composición final siguen utilizando muestras RGB completas.
+- Se añadieron pruebas E2E para la comparación contra la referencia, la permanencia inmutable de sus píxeles y el rechazo de un píxel idéntico a la escena inicial; también se añadieron guardas estáticas en `tests/smoke-check.mjs`.
+- Commits: app `8d585fc1da5f88f1939881881d8d4a06247237a2`; E2E `62a6eb05dbed56b9b66c5dc487718b801c7bcd99`; smoke `b714c0f6ddce0b7723207ea4bb412a9eac832db6`.
+- Alcance y límites: esta condición reduce la aceptación de iluminación preexistente, pero no identifica por sí sola al artista ni distingue de forma universal una fuente emisora de un reflejo, un cambio ambiental o un objeto brillante que entra en escena. Se conserva el filtro temporal existente y no se declara resuelta la exclusión artística. Las pruebas nuevas requieren ejecución CI; no son pruebas con cámara física ni acreditan fidelidad artística.
+- Pendiente prioritario: ejecutar CI, revisar el comportamiento del detector con secuencias temporales controladas (escena estática, luz nueva, luz quieta, luz rápida, luz que se apaga, movimiento del artista y reflejos), y validar en dispositivos físicos Android e iOS. `main` permanece intacta y no se debe integrar hasta completar la validación.
