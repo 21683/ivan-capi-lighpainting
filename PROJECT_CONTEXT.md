@@ -211,3 +211,11 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - En la última consulta, los dos trabajos estáticos de macOS (Node 20 y Node 22) seguían en cola; no se registran como superados.
 - Alcance: las pruebas de navegador usan mocks y píxeles sintéticos. No validan cámara física, grabación MediaRecorder real, Safari en iPhone/iPad ni dispositivos Android reales. La validación multiplataforma física sigue pendiente.
 - Comparación confirmada de rama: 57 commits por delante de `main`, 0 por detrás. `main` permanece intacta.
+
+
+## Protección del ciclo de vida durante suspensión de página (18-12-2026)
+- Se reforzó `pagehide`: invalida operaciones de arranque asíncronas, solicita detener una grabación activa mediante `stopRecording()` antes de liberar la cámara, cancela el estado de arranque y después libera las pistas de cámara. El stream del canvas sigue liberándose en `finishRecording()`, tras el evento `stop`, para no truncar el último fragmento.
+- `startRecording()` comprueba una versión de ciclo de vida después de las esperas y operaciones asíncronas; si la página se ha suspendido, no continúa capturando.
+- `startCamera()` comprueba también la versión después de `getUserMedia()`, `video.play()` y la espera de metadatos. Un stream que llega después de `pagehide` se detiene y no se vuelve a asociar al vídeo.
+- Se añadieron dos pruebas E2E: cancelación de un `getUserMedia()` tardío y solicitud de parada de MediaRecorder antes de liberar la cámara. Estas pruebas están pendientes de ejecución CI en Chromium y WebKit.
+- Límite: el navegador/sistema operativo puede suspender o terminar el proceso antes de entregar todos los eventos de MediaRecorder; no se puede garantizar que una grabación interrumpida por el sistema sea recuperable. La validación en Safari/iPhone y Android físicos sigue pendiente.
