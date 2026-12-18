@@ -219,3 +219,6 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - `startCamera()` comprueba también la versión después de `getUserMedia()`, `video.play()` y la espera de metadatos. Un stream que llega después de `pagehide` se detiene y no se vuelve a asociar al vídeo.
 - Se añadieron dos pruebas E2E: cancelación de un `getUserMedia()` tardío y solicitud de parada de MediaRecorder antes de liberar la cámara. Estas pruebas están pendientes de ejecución CI en Chromium y WebKit.
 - Límite: el navegador/sistema operativo puede suspender o terminar el proceso antes de entregar todos los eventos de MediaRecorder; no se puede garantizar que una grabación interrumpida por el sistema sea recuperable. La validación en Safari/iPhone y Android físicos sigue pendiente.
+
+- Revisión adicional de arranques asíncronos: también se comprueba la versión de ciclo de vida tras la preparación del zoom y tras la espera breve previa a crear el grabador. Esto evita que un flujo que estaba en pausa de preparación arranque la grabación después de `pagehide`.
+- Último cambio de código de esta revisión: `93a8b71c71da75be08d9fba992b0d0510d04a7ba`. La ejecución CI disparada por la prueba anterior no debe considerarse validación de este último commit; se espera una ejecución nueva.
