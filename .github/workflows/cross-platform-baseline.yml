@@ -30,7 +30,7 @@ jobs:
         run: node tests/smoke-check.mjs
 
   browser-e2e:
-    name: Chromium browser tests
+    name: Browser tests (Chromium + WebKit)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -41,7 +41,7 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
-      - name: Install Chromium
+      - name: Install Chromium and WebKit
         run: npx playwright install --with-deps chromium webkit
       - name: Run browser tests
         run: npm run test:e2e
