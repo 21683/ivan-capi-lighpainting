@@ -157,3 +157,10 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - Las pruebas simulan la API MediaRecorder.isTypeSupported; no realizan una grabación ni validan códecs, reproducción, tamaño o descarga de un archivo real.
 - Se ejecutan en los proyectos Chromium y WebKit configurados. Pendiente comprobar el resultado CI de este nuevo commit.
 - No se modificó app.js, el detector de luz, la acumulación RGB ni la exclusión de personas/manos/herramientas.
+
+## Resultado de MIME y prueba de composición añadida (18-12-2026)
+- Ejecución GitHub Actions `50394012768`: el trabajo `Browser tests (Chromium + WebKit)` terminó con éxito. El log confirma **12/12 pruebas E2E pasadas**: 6 en Chromium y 6 en WebKit. Incluye las cuatro comprobaciones de interfaz/PWA/viewport y las dos pruebas de negociación MIME en cada motor.
+- En esa misma ejecución, los smoke checks Ubuntu Node 20 y Node 22 terminaron correctamente. Los dos jobs macOS seguían en cola al consultar; no se anotan como superados.
+- Se añadió después una prueba E2E adicional en `tests/e2e/app.spec.js` (commit `bab68d7b99655a0929fc3d4cfad5d66165c6cab0`). Usa lienzos sintéticos con fondo azul y muestra de luz roja para verificar que `drawRecordingFrame()` compone el fondo fijo con la capa de luz y que `createFinalPhoto()` genera un Blob JPEG no vacío.
+- Esta nueva prueba aún debe ejecutarse en CI. Es una prueba de composición de píxeles sintéticos; no simula ni acredita cámara real, grabación MediaRecorder, reproducción del vídeo, descarga, calidad artística ni exclusión de personas/manos/herramientas.
+- No se ha modificado `app.js`, el detector, la acumulación RGB ni las reglas de exclusión. Android/iOS físicos siguen pendientes de validación.
