@@ -459,7 +459,10 @@ function isEligibleLightPixel(r, g, b, pr, pg, pb, br, bg, bb, brightnessThresho
 // La acumulación sustituye una muestra solo por otra de mayor luminancia;
 // los tres canales RGB viajan juntos y un píxel nuevo ocupa una posición vacía.
 function shouldReplaceAccumulatedPixel(r, g, b, oldR, oldG, oldB, oldAlpha) {
-  return oldAlpha === 0 || getPixelLuminance(r, g, b) > getPixelLuminance(oldR, oldG, oldB);
+  // Cada muestra detectada es una observación real de la luz en ese instante.
+  // La última muestra válida sustituye a la anterior para conservar cambios
+  // reales de color e intensidad, sin mezclar canales ni sintetizar valores.
+  return Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b);
 }
 
 function detectAndPaintAllLight(timestamp) {
@@ -524,8 +527,10 @@ function detectAndPaintAllLight(timestamp) {
   lightMaskCtx.putImageData(out, 0, 0);
 
   // Acumulación RGB por muestra completa: nunca se maximizan los canales
-  // por separado. Para cada posición se conserva el píxel capturado con
-  // mayor luminosidad, manteniendo juntos sus valores R, G y B.
+  // por separado ni se elige un color artificial. En cada posición, la
+  // última muestra válida detectada sustituye a la anterior y conserva
+  // el color e intensidad observados en ese instante. Al apagarse la luz,
+  // el detector deja de emitir muestras y el último valor permanece.
   const accumulated = accumulationCtx.getImageData(0, 0, ANALYSIS_WIDTH, ANALYSIS_HEIGHT);
   const acc = accumulated.data;
   for (let i = 0; i < dst.length; i += 4) {
