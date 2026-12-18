@@ -231,3 +231,12 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - También pasaron los chequeos estáticos de Ubuntu con Node 20 y Node 22.
 - En la última consulta, los dos trabajos de macOS (Node 20 y 22) seguían en cola; no se consideran validados.
 - Las pruebas E2E son automatizadas con cámara/streams simulados. No prueban suspensión real del sistema operativo ni garantizan que el navegador entregue el último fragmento de una grabación si el proceso es terminado abruptamente. Se requiere validación física en iPhone/iPad y Android.
+
+
+## Protección del encuadre ante cambio de orientación durante una toma (18-12-2026)
+- Se registra la orientación (vertical/horizontal) al iniciar la grabación.
+- Si el viewport cambia de tamaño dentro de la misma orientación, la toma continúa.
+- Si cambia de vertical a horizontal o viceversa durante la grabación, se solicita la parada de MediaRecorder y se informa al usuario. Esto evita combinar en una misma toma un fondo y una geometría de análisis fijados con recortes incompatibles.
+- Prueba E2E añadida: confirma que un cambio de tamaño sin cambio de orientación no detiene la toma y que un cambio real de orientación sí solicita una única parada.
+- Esta es una protección conservadora, no una adaptación continua del encuadre durante la toma. El usuario debe iniciar una nueva toma tras girar el dispositivo.
+- Pendiente validar en dispositivos físicos Android e iOS, incluyendo comportamiento real de resize/orientationchange, eventos de ciclo de vida y finalización de MediaRecorder.
