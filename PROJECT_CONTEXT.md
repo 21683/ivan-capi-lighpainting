@@ -78,3 +78,19 @@ Este documento es la referencia del proyecto entre conversaciones. Antes de cont
 - No se modificó `app.js` en esta revisión; tampoco se tocaron los umbrales, máscaras ni reglas de exclusión de personas/manos/herramientas.
 - Se consultó el estado de CI para el commit `8a7218f07b84ddfd156477b13dcafbaecff02c39`: GitHub no devuelve estados ni ejecuciones de Actions para ese commit. Esto no equivale a una prueba superada.
 - Comparación confirmada: rama `lightpainting/fondo-fijo-video` está 18 commits por delante y 0 por detrás de `main`. `main` permanece intacta. No se ha probado en cámara física.
+
+
+## Requisito multiplataforma obligatorio: Android + iOS
+La aplicación completa debe diseñarse, implementarse y validarse para funcionar tanto en Android como en iOS. Ninguna función se considerará terminada por funcionar únicamente en Android, ni se aceptarán soluciones que dependan de capacidades exclusivas de un solo sistema.
+
+- Tratar ambos sistemas como plataformas de primera clase desde el diseño, incluyendo navegador y PWA instalada cuando corresponda. Comprobar las diferencias reales entre Chrome/otros navegadores compatibles en Android y Safari/PWA en iOS.
+- Usar detección de capacidades (*feature detection*) para cámara, resolución, zoom, exposición, captura de vídeo, orientación, almacenamiento y exportación. No asumir que una API o constraint está disponible porque exista en otro navegador.
+- Cuando una capacidad no esté disponible, ofrecer una degradación controlada y explicar qué función no se pudo aplicar; nunca simular que se ha aplicado (en particular, el bloqueo de exposición).
+- Verificar permisos y ciclo de vida de cámara, reproducción de vídeo, grabación, pausa/reanudación, cambios de pestaña, bloqueo de pantalla y recuperación tras interrupciones en ambos sistemas.
+- Mantener coherentes el encuadre, el recorte, el zoom, la orientación vertical/horizontal y las coordenadas de análisis/acumulación/exportación. Un cambio de orientación durante una toma no debe desalinear el fondo, la luz acumulada, el vídeo y la fotografía.
+- Comprobar rendimiento, memoria y estabilidad con resoluciones y duraciones realistas en dispositivos de ambas plataformas.
+- Verificar que la fotografía y el vídeo exportados se generan correctamente, conservan color/calidad y se pueden abrir/compartir en Android e iOS.
+- La detección y acumulación de luz, así como la exclusión protegida de manos, personas y herramientas, deben mantener un comportamiento coherente en ambos sistemas. No modificar esa exclusión como atajo para resolver diferencias entre plataformas.
+- Antes de declarar una función validada, probarla en dispositivos físicos Android e iOS y registrar modelo/dispositivo, versión del sistema, navegador/PWA, pasos y resultado. Si solo se ha revisado el código o probado en una plataforma, indicarlo expresamente como pendiente de validación multiplataforma.
+
+Este requisito se aplica a todos los cambios presentes y futuros. No integrar en `main` ni marcar el proyecto como terminado mientras falte la validación real en cualquiera de las dos plataformas.
