@@ -714,7 +714,7 @@ test("el detector Canvas real no acumula un píxel aislado débil", async ({ pag
     previousCtx.drawImage(fixture, 0, 0);
     accumulationCtx.clearRect(0, 0, width, height);
 
-    fixtureCtx.fillStyle = "rgb(238,34,174)";
+    fixtureCtx.fillStyle = "rgb(180,34,130)";
     fixtureCtx.fillRect(120, 80, 1, 1);
     detectAndPaintAllLight(33);
 
