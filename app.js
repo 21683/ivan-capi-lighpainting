@@ -464,8 +464,13 @@ function detectAndPaintAllLight(timestamp) {
     const saturation = maxChannel === 0 ? 0 : (maxChannel - minChannel) / maxChannel;
 
     const brightEnough = brightness >= brightnessThreshold;
-    const changedEnough = maxDelta >= deltaThreshold || brightnessDelta >= deltaThreshold;
     const changedFromInitial = isNewLightComparedWithBase(r, g, b, br, bg, bb, deltaThreshold);
+    // Una luz que permanece quieta deja de cambiar respecto al fotograma
+    // anterior, pero sigue siendo nueva respecto a la escena inicial.
+    // Mantenerla activa evita que solo se capture el primer instante.
+    const changedEnough = maxDelta >= deltaThreshold
+      || brightnessDelta >= deltaThreshold
+      || changedFromInitial;
     const colored = saturation >= 0.16;
     const whiteOrNeutral = brightness >= Math.max(205, brightnessThreshold + 18);
 
