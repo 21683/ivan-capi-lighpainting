@@ -25,7 +25,7 @@ test("muestra la dedicatoria en el primer inicio y la recuerda al continuar", as
   const welcome = page.locator("#welcomeScreen");
   await expect(welcome).toBeVisible();
   await expect(page.locator("#welcomeTitle")).toHaveText("IVÁN CAPI");
-  await expect(page.locator("#welcomeMessage")).toContainText("hacer magia con la luz");
+  await expect(page.locator("#welcomeMessage")).toContainText("haciendo magia con la luz");
   await expect(welcome).toContainText("Del colega y José Ramón");
   await expect(welcome).toContainText("con todo nuestro cariño");
   await page.locator("#welcomeStart").click();
