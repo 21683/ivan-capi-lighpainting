@@ -194,3 +194,10 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - Se ajustó `pagehide` para guardar el stream localmente, limpiar `cameraStream` y `video.srcObject`, detener las pistas y cancelar/poner a cero el identificador de animación. Se añadió `pageshow` condicionado a `event.persisted` para reabrir la cámara al restaurar una página suspendida, respetando el flujo normal de permisos en la carga inicial.
 - Commits: app `a7376fdaac3fb68d41e820287f0d1c3cefbe7281`; prueba E2E `0df810c860d08887aea27fc52224ec6ee15f7816`. La prueba simula el evento `pagehide` y verifica liberación de pista, limpieza de referencias y reinicio del estado de animación.
 - Pendiente de CI. Esta simulación no demuestra el comportamiento de bfcache real de Safari en iOS ni la recuperación de cámara en dispositivos físicos. No se ha tocado el detector ni la exclusión de personas/manos/herramientas.
+
+
+## Resultado de la batería E2E previa a la recuperación bfcache (18-12-2026)
+- En la ejecución `50396168062`, el job `Browser tests (Chromium + WebKit)` terminó correctamente. El log registra **18/18 pruebas pasadas**: 9 Chromium y 9 WebKit. Incluye la composición sintética de fondo/luz, cierre asíncrono de MediaRecorder y limpieza de cámara si falla `video.play()`.
+- Los smoke checks Ubuntu Node 20 y Node 22 también terminaron correctamente. Los jobs macOS Node 20/22 seguían en cola al consultar; no se consideran aprobados.
+- Esa ejecución corresponde al commit `97005bedeffe7713ebf11cb7be7fd148eb676f52`, anterior a la corrección bfcache. La nueva prueba `pagehide`/limpieza se incorporó después y está en la ejecución `50396320408`, todavía en cola/en curso al documentar este resultado.
+- La batería de Chromium/WebKit es de navegador de escritorio y utiliza cámara denegada o APIs simuladas en los tests pertinentes; no sustituye pruebas de cámara real, iPhone/iPad ni Android físicos.
