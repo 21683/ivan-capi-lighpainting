@@ -194,7 +194,7 @@ test("al guardar un vídeo MP4 conserva la extensión .mp4", async ({ page }) =>
       pendingPhotoBlob = null;
     }
   });
-  expect(filename).toMatch(/^Ivan-Capi-\\d{3}\\.mp4$/);
+  expect(filename).toMatch(/^Ivan-Capi-\d{3}\.mp4$/);
 });
 
 test("deja el formato predeterminado al navegador si la consulta MIME falla", async ({ page }) => {
