@@ -29,7 +29,7 @@ Construir una PWA de lightpainting que permita a Iván enseñar y demostrar la t
 - Rama principal `main`: no modificada por este trabajo.
 - PR en borrador: https://github.com/21683/ivan-capi-lighpainting/pull/1
 - Rama: https://github.com/21683/ivan-capi-lighpainting/tree/lightpainting/fondo-fijo-video
-- Última actualización de `app.js`: commit `5758f9576d0e19d6bfa2ea51f3d7dec1f331b76d` (acumulación RGB por muestra completa y composición source-over).
+- Última actualización de `app.js`: commit `349ad587ac70d47b11144747ba824b9b7c341017` (selección de muestras RGB completas mediante luminancia perceptual).
 - Se verificó por lectura del archivo en GitHub que el buffer de acumulación y su borrado están presentes; no se ha ejecutado prueba real con cámara ni se ha integrado el PR.
 
 ### Cambios presentes en la rama
@@ -42,6 +42,9 @@ Construir una PWA de lightpainting que permita a Iván enseñar y demostrar la t
 - La detección depende en parte del cambio respecto al fotograma anterior; puede perder una luz detenida o muy rápida.
 - El análisis se ejecuta aproximadamente cada 33 ms y el vídeo de proceso se captura a 20 fps.
 - La captura del fondo usa las dimensiones del canvas, que pueden ser inferiores a la resolución nativa del vídeo.
+
+
+- Ajuste posterior: la comparación entre muestra nueva y muestra acumulada usa luminancia sRGB aproximada (0.2126 R + 0.7152 G + 0.0722 B), en lugar del máximo de canal. Se copian juntos R, G y B de la muestra ganadora. Este ajuste no cambia el detector ni sus umbrales; necesita validación con luces de colores e intensidades distintas.
 
 ## Próximos pasos técnicos — orden conservador
 1. Revisar la acumulación RGB recién añadida y ajustar el criterio de selección: ahora compara el máximo canal, que es una aproximación de brillo, y debe evaluarse frente a luminancia/intensidad y gradaciones reales.
