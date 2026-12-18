@@ -120,3 +120,10 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - Se ajustó la aserción del estado de cámara denegada para esperar el cambio asíncrono de la interfaz.
 - Los E2E cubren carga de interfaz, denegación simulada de permiso, panel de ajustes, recursos PWA y adaptación de viewport. No validan hardware ni el detector artístico.
 - Pendiente: verificar resultado real del nuevo workflow y corregir fallos que reporte. Las pruebas físicas en Android e iOS siguen siendo obligatorias. No se ha tocado el detector ni la exclusión.
+
+
+## Primer resultado CI de la suite E2E y corrección (18-12-2026)
+- La ejecución GitHub Actions `50392861470` confirmó que los dos smoke checks Ubuntu (Node 20 y Node 22) finalizaron correctamente.
+- El trabajo Chromium falló antes de instalar dependencias: `actions/setup-node` con `cache: npm` exige un archivo lock npm que el repositorio todavía no tiene. Los tests E2E no llegaron a ejecutarse.
+- Se corrigió el workflow retirando la caché npm, manteniendo `npm install` y la instalación explícita de Chromium. Esta corrección elimina la dependencia de un lockfile inexistente; no equivale a una suite E2E superada.
+- Dos trabajos macOS de esa ejecución seguían en cola al revisar el estado. Hay que volver a consultar la ejecución posterior a esta corrección.
