@@ -230,7 +230,10 @@ async function setCameraExposureMode(mode) {
     const modes = capabilities.exposureMode || [];
     if (!modes.includes(mode)) return false;
     await track.applyConstraints({ advanced: [{ exposureMode: mode }] });
-    return true;
+    // Que applyConstraints se resuelva no garantiza que el dispositivo
+    // haya aplicado el modo solicitado: comprobamos la configuración efectiva.
+    const settings = track.getSettings ? track.getSettings() : {};
+    return settings.exposureMode === mode;
   } catch (error) {
     console.info("Modo de exposición no disponible:", error);
     return false;
@@ -518,8 +521,9 @@ async function startRecording() {
       setTimeout(resolve, 2500);
     });
 
-    // El bloqueo se intenta solo al iniciar la toma.
-    await tryLockCameraExposure();
+    // El bloqueo se intenta solo al iniciar la toma y se comprueba
+    // leyendo los ajustes efectivos que expone el navegador.
+    const exposureLocked = await tryLockCameraExposure();
 
     captureFirstFrame();
     if (!firstFrame) throw new Error("No se pudo capturar el fondo inicial.");
@@ -548,7 +552,9 @@ async function startRecording() {
     cameraButton.disabled = false;
     setMainButton(true);
     recordingStatus.textContent = "GRABANDO";
-    showMessage("Grabando. Mueve cualquier fuente luminosa.");
+    showMessage(exposureLocked
+      ? "Grabando. Exposición bloqueada."
+      : "Grabando. No se pudo confirmar el bloqueo de exposición en este dispositivo.");
   } catch (error) {
     console.error(error);
     isRecording = false;
