@@ -535,3 +535,54 @@ test("una secuencia controlada conserva la luz tras apagarse y no mezcla canales
   expect(result.shouldKeepDarkerRGB).toBe(false);
   expect(result.shouldReplaceWithBrighterRGB).toBe(true);
 });
+
+
+test("un fallo al crear la foto libera FINALIZANDO y conserva el vídeo", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async () => {
+    isFinalizing = true;
+    isRecording = false;
+    recorder = { mimeType: "video/webm" };
+    recordedChunks = [];
+    recordingCanvasStream = { getTracks: () => [{ stop() {} }] };
+    createFinalPhoto = async () => { throw new Error("fallo simulado de exportación"); };
+
+    await finishRecording();
+    return {
+      finalizingReleased: isFinalizing === false,
+      videoAvailable: pendingVideoBlob instanceof Blob,
+      photoUnavailable: pendingPhotoBlob === null,
+      saveDialogVisible: document.getElementById("saveDialog").classList.contains("visible"),
+      status: recordingStatus.textContent
+    };
+  });
+
+  expect(result.finalizingReleased).toBe(true);
+  expect(result.videoAvailable).toBe(true);
+  expect(result.photoUnavailable).toBe(true);
+  expect(result.saveDialogVisible).toBe(true);
+  expect(result.status).toContain("VÍDEO LISTO");
+});
+
+test("si MediaRecorder lanza al detenerse, se libera el estado de finalización", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(() => {
+    isRecording = true;
+    isFinalizing = false;
+    recordingCanvasStream = { getTracks: () => [{ stop() {} }] };
+    recorder = { state: "recording", stop() { throw new Error("fallo simulado de stop"); } };
+
+    stopRecording();
+    return {
+      recordingReleased: isRecording === false,
+      finalizingReleased: isFinalizing === false,
+      canvasStreamReleased: recordingCanvasStream === null,
+      status: recordingStatus.textContent
+    };
+  });
+
+  expect(result.recordingReleased).toBe(true);
+  expect(result.finalizingReleased).toBe(true);
+  expect(result.canvasStreamReleased).toBe(true);
+  expect(result.status).toBe("ERROR AL FINALIZAR");
+});
