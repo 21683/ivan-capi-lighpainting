@@ -761,7 +761,20 @@ window.addEventListener("resize", () => {
   }
 });
 window.addEventListener("pagehide", () => {
-  if (cameraStream) cameraStream.getTracks().forEach(track => track.stop());
+  // Safari/iOS puede restaurar esta página desde bfcache: liberar la cámara
+  // y limpiar la referencia evita reutilizar un stream ya detenido.
+  const streamToRelease = cameraStream;
+  cameraStream = null;
+  if (video.srcObject === streamToRelease) video.srcObject = null;
+  if (streamToRelease) streamToRelease.getTracks().forEach(track => track.stop());
+  if (animationId) cancelAnimationFrame(animationId);
+  animationId = 0;
+});
+
+window.addEventListener("pageshow", event => {
+  // Solo reabrimos automáticamente al restaurar una página suspendida.
+  // La carga inicial sigue respetando el flujo normal de permisos.
+  if (event.persisted && !cameraStream) startCamera();
 });
 
 /* ---------------- ARRANQUE ---------------- */
