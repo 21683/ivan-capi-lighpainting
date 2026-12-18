@@ -1,6 +1,8 @@
 import { test, expect } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
+  // El resto de pruebas omite la bienvenida; su comportamiento tiene un test dedicado.
+  await page.addInitScript(() => localStorage.setItem("ivanCapiWelcomeSeen", "yes"));
   // Cámara simulada como denegada: los tests verifican la degradación
   // sin depender de hardware ni dejar prompts de permisos bloqueados.
   await page.addInitScript(() => {
@@ -15,6 +17,22 @@ test.beforeEach(async ({ page }) => {
       });
     } catch {}
   });
+});
+
+test("muestra la dedicatoria en el primer inicio y la recuerda al continuar", async ({ page }) => {
+  await page.addInitScript(() => localStorage.removeItem("ivanCapiWelcomeSeen"));
+  await page.goto("/");
+  const welcome = page.locator("#welcomeScreen");
+  await expect(welcome).toBeVisible();
+  await expect(page.locator("#welcomeTitle")).toHaveText("IVÁN CAPI");
+  await expect(page.locator("#welcomeMessage")).toContainText("hacer magia con la luz");
+  await expect(welcome).toContainText("Del colega y José Ramón");
+  await expect(welcome).toContainText("con todo nuestro cariño");
+  await page.locator("#welcomeStart").click();
+  await expect(welcome).toBeHidden();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("ivanCapiWelcomeSeen"))).toBe("yes");
+  await page.reload();
+  await expect(welcome).toBeHidden();
 });
 
 test("carga la interfaz y degrada correctamente si se deniega la cámara", async ({ page }) => {
