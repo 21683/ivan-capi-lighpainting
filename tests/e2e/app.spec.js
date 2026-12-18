@@ -1389,28 +1389,3 @@ test("la fotografía final conserva la barra larga al componer las trazas sobre 
   // de una nueva fuente de luz: se conserva como limitación visible, no como éxito.
   expect(result).toEqual([220, 220, 220, 255]);
 });
-
-) => {
-  await page.goto("/");
-  await installDetectorFrameHarness(page);
-
-  const result = await page.evaluate(() => {
-    const { fixture, fixtureCtx, width, height } = window.__detectorFixture;
-    fixtureCtx.fillStyle = "rgb(16,20,28)";
-    fixtureCtx.fillRect(0, 0, width, height);
-    baselineCtx.drawImage(fixture, 0, 0);
-    previousCtx.drawImage(fixture, 0, 0);
-    accumulationCtx.clearRect(0, 0, width, height);
-
-    // Simula un cambio global brillante respecto al fondo inicial.
-    fixtureCtx.fillStyle = "rgb(230,230,230)";
-    fixtureCtx.fillRect(0, 0, width, height);
-    detectAndPaintAllLight(33);
-
-    return Array.from(accumulationCtx.getImageData(320, 80, 1, 1).data);
-  });
-
-  // Este resultado documenta el límite actual: RGB no identifica por sí solo
-  // si el cambio proviene de la herramienta, un reflejo o la iluminación ambiental.
-  expect(result).toEqual([230, 230, 230, 255]);
-});
