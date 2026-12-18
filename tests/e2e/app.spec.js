@@ -796,6 +796,41 @@ test("el detector Canvas real conserva posiciones muestreadas en un desplazamien
   expect(result.unsampledMiddle).toEqual([0, 0, 0, 0]);
 });
 
+test("el detector Canvas real conserva el gradiente RGB y el grosor de una traza muestreada", async ({ page }) => {
+  await page.goto("/");
+  await installDetectorFrameHarness(page);
+
+  const result = await page.evaluate(() => {
+    const { fixture, fixtureCtx, width, height } = window.__detectorFixture;
+    fixtureCtx.fillStyle = "rgb(16,20,28)";
+    fixtureCtx.fillRect(0, 0, width, height);
+    baselineCtx.drawImage(fixture, 0, 0);
+    previousCtx.drawImage(fixture, 0, 0);
+    accumulationCtx.clearRect(0, 0, width, height);
+
+    // Banda de 6x4 píxeles: cada columna contiene un RGB distinto.
+    const expected = [];
+    for (let x = 0; x < 6; x++) {
+      const color = [180 + x * 10, 30 + x * 3, 100 + x * 8];
+      expected.push(color);
+      fixtureCtx.fillStyle = `rgb(${color.join(",")})`;
+      fixtureCtx.fillRect(300 + x, 90, 1, 4);
+    }
+    detectAndPaintAllLight(33);
+
+    const samples = [0, 2, 5].map(offset =>
+      Array.from(accumulationCtx.getImageData(300 + offset, 91, 1, 1).data)
+    );
+    const thickness = [90, 91, 92, 93].map(y =>
+      Array.from(accumulationCtx.getImageData(302, y, 1, 1).data)
+    );
+    return { expected: [expected[0], expected[2], expected[5]], samples, thickness };
+  });
+
+  expect(result.samples).toEqual(result.expected.map(rgb => [...rgb, 255]));
+  expect(result.thickness).toEqual(Array.from({ length: 4 }, () => [...result.expected[1], 255]));
+});
+
 test("el detector Canvas real documenta el riesgo de iluminación ambiental gradual", async ({ page }) => {
   await page.goto("/");
   await installDetectorFrameHarness(page);
