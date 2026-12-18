@@ -446,9 +446,10 @@ function drawRecordingFrame() {
   recordingCtx.drawImage(firstFrame, 0, 0, recordingCanvas.width, recordingCanvas.height);
 
   // La capa de luz se conserva como una composición independiente.
-  recordingCtx.globalCompositeOperation = "lighten";
-  recordingCtx.drawImage(trailCanvas, 0, 0);
+  // source-over respeta el RGB íntegro de cada píxel con alfa;
+  // lighten volvería a mezclar canales con el fondo fijo.
   recordingCtx.globalCompositeOperation = "source-over";
+  recordingCtx.drawImage(trailCanvas, 0, 0);
 }
 
 function processFrames(timestamp) {
@@ -586,9 +587,10 @@ function createFinalPhoto() {
     finalCanvas.height = firstFrame.height;
     const finalCtx = finalCanvas.getContext("2d");
     finalCtx.drawImage(firstFrame, 0, 0);
-    finalCtx.globalCompositeOperation = "lighten";
-    finalCtx.drawImage(trailCanvas, 0, 0);
+    // La capa de trazas ya contiene muestras RGB completas y transparentes.
+    // source-over evita recombinar sus canales con los del fondo.
     finalCtx.globalCompositeOperation = "source-over";
+    finalCtx.drawImage(trailCanvas, 0, 0);
     finalCanvas.toBlob(blob => resolve(blob), "image/jpeg", 0.95);
   });
 }
