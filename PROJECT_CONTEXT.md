@@ -29,7 +29,7 @@ Construir una PWA de lightpainting que permita a Iván enseñar y demostrar la t
 - Rama principal `main`: no modificada por este trabajo.
 - PR en borrador: https://github.com/21683/ivan-capi-lighpainting/pull/1
 - Rama: https://github.com/21683/ivan-capi-lighpainting/tree/lightpainting/fondo-fijo-video
-- Última actualización de `app.js`: commit `349ad587ac70d47b11144747ba824b9b7c341017` (selección de muestras RGB completas mediante luminancia perceptual).
+- Última actualización de `app.js`: commit `703655ebbbb465fdfcca3711ae327d23db437d75` (selección RGB por luminancia perceptual y comprobación de exposición efectiva).
 - Se verificó por lectura del archivo en GitHub que el buffer de acumulación y su borrado están presentes; no se ha ejecutado prueba real con cámara ni se ha integrado el PR.
 
 ### Cambios presentes en la rama
@@ -45,6 +45,10 @@ Construir una PWA de lightpainting que permita a Iván enseñar y demostrar la t
 
 
 - Ajuste posterior: la comparación entre muestra nueva y muestra acumulada usa luminancia sRGB aproximada (0.2126 R + 0.7152 G + 0.0722 B), en lugar del máximo de canal. Se copian juntos R, G y B de la muestra ganadora. Este ajuste no cambia el detector ni sus umbrales; necesita validación con luces de colores e intensidades distintas.
+
+
+- Comprobación de exposición: después de solicitar `exposureMode: locked`, el código consulta `track.getSettings().exposureMode` y solo considera confirmado el bloqueo si el valor efectivo coincide. Al iniciar la grabación informa si se pudo confirmar. Si el navegador no expone ese ajuste, el mensaje indica que no se pudo confirmar; no afirma que la cámara necesariamente haya fallado.
+- Revisión de controles: `captureMode` está en `index.html` con las opciones `source` y `environment`, pero no se lee ni se usa en `app.js`. No conectarlo hasta definir y probar exactamente qué significa cada modo para la separación de luz directa y luz proyectada.
 
 ## Próximos pasos técnicos — orden conservador
 1. Revisar la acumulación RGB recién añadida y ajustar el criterio de selección: ahora compara el máximo canal, que es una aproximación de brillo, y debe evaluarse frente a luminancia/intensidad y gradaciones reales.
