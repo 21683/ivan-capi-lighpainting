@@ -54,6 +54,9 @@ const lightMaskCanvas = document.createElement("canvas");
 const lightMaskCtx = lightMaskCanvas.getContext("2d", { willReadFrequently: true });
 const accumulationCanvas = document.createElement("canvas");
 const accumulationCtx = accumulationCanvas.getContext("2d", { willReadFrequently: true });
+// Referencia inmutable de la escena capturada al iniciar la toma.
+const baselineCanvas = document.createElement("canvas");
+const baselineCtx = baselineCanvas.getContext("2d", { willReadFrequently: true });
 
 const ANALYSIS_WIDTH = 640;
 let ANALYSIS_HEIGHT = 360;
@@ -197,7 +200,7 @@ function updateAnalysisSize() {
   const displayHeight = video.clientHeight || window.innerHeight || 0.75 * ANALYSIS_WIDTH;
   const ratio = displayHeight / displayWidth;
   ANALYSIS_HEIGHT = Math.max(160, Math.round(ANALYSIS_WIDTH * ratio));
-  for (const c of [workCanvas, previousCanvas, lightMaskCanvas, accumulationCanvas]) {
+  for (const c of [workCanvas, previousCanvas, lightMaskCanvas, accumulationCanvas, baselineCanvas]) {
     c.width = ANALYSIS_WIDTH;
     c.height = ANALYSIS_HEIGHT;
   }
@@ -257,6 +260,10 @@ function captureFirstFrame() {
   base.height = outputHeight;
   drawVideoCover(base.getContext("2d"), base.width, base.height);
   firstFrame = base;
+  // La referencia de detección se deriva de la misma primera fotografía.
+  // No se actualiza con fotogramas posteriores durante la toma.
+  baselineCtx.clearRect(0, 0, ANALYSIS_WIDTH, ANALYSIS_HEIGHT);
+  baselineCtx.drawImage(firstFrame, 0, 0, ANALYSIS_WIDTH, ANALYSIS_HEIGHT);
 }
 
 /* ---------------- CÁMARA Y EXPOSICIÓN ---------------- */
@@ -413,14 +420,23 @@ function getPixelLuminance(r, g, b) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+// Solo considera nueva una muestra que difiere de la fotografía inicial.
+// La referencia es inmutable; la comparación RGB se hace por píxel y no
+// combina canales ni convierte cambios de iluminación base en trazas.
+function isNewLightComparedWithBase(r, g, b, baseR, baseG, baseB, threshold) {
+  return Math.max(Math.abs(r - baseR), Math.abs(g - baseG), Math.abs(b - baseB)) >= threshold;
+}
+
 function detectAndPaintAllLight(timestamp) {
   if (!isRecording || video.readyState < 2) return;
 
   drawVideoCover(workCtx, ANALYSIS_WIDTH, ANALYSIS_HEIGHT);
   const current = workCtx.getImageData(0, 0, ANALYSIS_WIDTH, ANALYSIS_HEIGHT);
   const previous = previousCtx.getImageData(0, 0, ANALYSIS_WIDTH, ANALYSIS_HEIGHT);
+  const baseline = baselineCtx.getImageData(0, 0, ANALYSIS_WIDTH, ANALYSIS_HEIGHT);
   const src = current.data;
   const old = previous.data;
+  const base = baseline.data;
   const out = lightMaskCtx.createImageData(ANALYSIS_WIDTH, ANALYSIS_HEIGHT);
   const dst = out.data;
 
@@ -438,6 +454,7 @@ function detectAndPaintAllLight(timestamp) {
   for (let p = 0, i = 0; p < total; p++, i += 4) {
     const r = src[i], g = src[i + 1], b = src[i + 2];
     const pr = old[i], pg = old[i + 1], pb = old[i + 2];
+    const br = base[i], bg = base[i + 1], bb = base[i + 2];
     const brightness = getPixelBrightness(r, g, b);
     const oldBrightness = getPixelBrightness(pr, pg, pb);
     const maxDelta = Math.max(Math.abs(r - pr), Math.abs(g - pg), Math.abs(b - pb));
@@ -448,10 +465,11 @@ function detectAndPaintAllLight(timestamp) {
 
     const brightEnough = brightness >= brightnessThreshold;
     const changedEnough = maxDelta >= deltaThreshold || brightnessDelta >= deltaThreshold;
+    const changedFromInitial = isNewLightComparedWithBase(r, g, b, br, bg, bb, deltaThreshold);
     const colored = saturation >= 0.16;
     const whiteOrNeutral = brightness >= Math.max(205, brightnessThreshold + 18);
 
-    if (brightEnough && changedEnough && (colored || whiteOrNeutral)) active[p] = 1;
+    if (brightEnough && changedEnough && changedFromInitial && (colored || whiteOrNeutral)) active[p] = 1;
   }
 
   // Segunda pasada: elimina píxeles aislados de ruido, pero conserva
