@@ -816,7 +816,7 @@ function createFinalPhoto() {
     finalCtx.globalCompositeOperation = "source-over";
     // La capa de trazas se escala al tamaño nativo del fondo fijo.
     finalCtx.drawImage(trailCanvas, 0, 0, finalCanvas.width, finalCanvas.height);
-    finalCanvas.toBlob(blob => resolve(blob), "image/jpeg", 0.95);
+    // PNG evita la compresión con pérdida de JPEG, especialmente dañina en puntos y líneas finas.\n    finalCanvas.toBlob(blob => resolve(blob), "image/png");
   });
 }
 
@@ -859,7 +859,7 @@ function handleSaveChoice(choice) {
   const mimeType = pendingVideoBlob?.type || "video/webm";
   const extension = mimeType.includes("mp4") ? "mp4" : "webm";
   if ((choice === "video" || choice === "both") && pendingVideoBlob) downloadFile(pendingVideoBlob, baseName + "." + extension);
-  if ((choice === "photo" || choice === "both") && pendingPhotoBlob) downloadFile(pendingPhotoBlob, baseName + ".jpg");
+  if ((choice === "photo" || choice === "both") && pendingPhotoBlob) downloadFile(pendingPhotoBlob, baseName + ".png");
   pendingVideoBlob = null; pendingPhotoBlob = null;
   recordingStatus.textContent = "CAMARA ACTIVA";
   showMessage("Archivos preparados: " + baseName);
