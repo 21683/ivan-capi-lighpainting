@@ -312,3 +312,10 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - La primera ejecución real de Chromium y WebKit detectó que el fixture etiquetado como débil usaba RGB(238,34,174), cuyo canal máximo activa correctamente la excepción existente para puntos de brillo >= 238.
 - Se corrigió el fixture débil a RGB(180,34,130), manteniendo el detector intacto, y se añadió una comprobación complementaria: el punto aislado intenso RGB(238,34,174) sí debe conservarse.
 - La prueba diferencia ahora explícitamente el rechazo de ruido débil y la conservación de puntos luminosos finos. La ejecución CI posterior debe confirmar el arreglo.
+
+
+## Cobertura adicional de movimiento rápido y luz ambiental gradual
+- Se añadió una secuencia sintética en Canvas con dos posiciones de una luz separadas por un desplazamiento rápido. La prueba exige conservar las dos posiciones muestreadas y no inventar píxeles en el trayecto intermedio.
+- Esta prueba hace explícito un límite: el muestreo temporal no reconstruye por sí solo todos los puntos recorridos entre fotogramas. No se interpolan trazos artificiales para ocultarlo.
+- Se añadió una secuencia de iluminación ambiental uniforme que aumenta gradualmente. El detector termina acumulando el cambio global; se registra como limitación conocida de la comparación RGB frente al baseline, no como comportamiento aceptable ni como separación resuelta.
+- Ambas pruebas usan fotogramas sintéticos inyectados en el detector Canvas real. No miden el muestreo efectivo de una cámara móvil ni sustituyen pruebas físicas Android/iOS.
