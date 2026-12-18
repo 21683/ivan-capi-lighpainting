@@ -359,3 +359,12 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - La frecuencia efectiva sigue limitada por los fotogramas que entregue la cámara, la frecuencia de refresco y la carga del dispositivo. No se interpola el recorrido entre muestras ni se inventan píxeles.
 - Se conserva el mismo detector, umbrales, filtro espacial y regla de acumulación RGB; este cambio solo modifica cuándo se ejecuta el análisis.
 - Se añade una prueba E2E para los tres valores del control y una comprobación estática. Son pruebas de lógica de navegador, no mediciones de rendimiento en móviles físicos.
+
+
+## Actualización RGB por muestra temporal
+- Se ha sustituido el criterio anterior de «guardar solo la muestra de mayor luminancia» por «guardar la última muestra RGB válida detectada en cada píxel».
+- Motivo: si la herramienta cambia de color o intensidad mientras permanece en una posición, el criterio anterior podía conservar indefinidamente el color más brillante y descartar cambios reales posteriores. La nueva regla conserva el RGB completo de la observación más reciente; no mezcla canales ni calcula colores intermedios.
+- Cuando la luz deja de detectarse al apagarse, no se escribe el fondo sobre la traza: permanece la última muestra real observada.
+- La regla de detección, umbrales, comparación con la primera escena y filtro espacial de exclusión no se han modificado.
+- Se amplió la prueba E2E del detector Canvas para verificar un cambio de rosa a verde menos luminoso en la misma posición y que ese último color persiste después de apagar la fuente. También se actualizaron las pruebas unitarias de la regla RGB.
+- Esta mejora aún necesita revisión visual con herramientas reales y luces de distintos colores/intensidades. Las pruebas sintéticas no certifican la fidelidad artística ni la exclusión universal de reflejos.
