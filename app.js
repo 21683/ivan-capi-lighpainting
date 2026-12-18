@@ -415,10 +415,16 @@ function detectAndPaintAllLight(timestamp) {
 }
 
 function drawRecordingFrame() {
-  if (!recordingCanvas.width) return;
+  if (!recordingCanvas.width || !firstFrame) return;
+
+  // El vídeo del proceso utiliza el mismo fondo fijo que la fotografía final.
+  // La cámara en directo NO se dibuja aquí: así no aparecen los operadores
+  // ni los objetos que se mueven delante del objetivo.
   recordingCtx.clearRect(0, 0, recordingCanvas.width, recordingCanvas.height);
   recordingCtx.globalCompositeOperation = "source-over";
-  recordingCtx.drawImage(video, 0, 0, recordingCanvas.width, recordingCanvas.height);
+  recordingCtx.drawImage(firstFrame, 0, 0, recordingCanvas.width, recordingCanvas.height);
+
+  // La capa de luz se conserva como una composición independiente.
   recordingCtx.globalCompositeOperation = "lighter";
   recordingCtx.drawImage(trailCanvas, 0, 0);
   recordingCtx.globalCompositeOperation = "source-over";
