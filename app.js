@@ -427,6 +427,26 @@ function isNewLightComparedWithBase(r, g, b, baseR, baseG, baseB, threshold) {
   return Math.max(Math.abs(r - baseR), Math.abs(g - baseG), Math.abs(b - baseB)) >= threshold;
 }
 
+// Clasificación pura compartida por el detector y las pruebas de secuencia.
+// Mantiene intactos los umbrales: solo separa la decisión por píxel del Canvas.
+function isEligibleLightPixel(r, g, b, pr, pg, pb, br, bg, bb, brightnessThreshold, deltaThreshold) {
+  const brightness = getPixelBrightness(r, g, b);
+  const oldBrightness = getPixelBrightness(pr, pg, pb);
+  const maxDelta = Math.max(Math.abs(r - pr), Math.abs(g - pg), Math.abs(b - pb));
+  const brightnessDelta = brightness - oldBrightness;
+  const maxChannel = Math.max(r, g, b);
+  const minChannel = Math.min(r, g, b);
+  const saturation = maxChannel === 0 ? 0 : (maxChannel - minChannel) / maxChannel;
+  const brightEnough = brightness >= brightnessThreshold;
+  const changedFromInitial = isNewLightComparedWithBase(r, g, b, br, bg, bb, deltaThreshold);
+  const changedEnough = maxDelta >= deltaThreshold
+    || brightnessDelta >= deltaThreshold
+    || changedFromInitial;
+  const colored = saturation >= 0.16;
+  const whiteOrNeutral = brightness >= Math.max(205, brightnessThreshold + 18);
+  return brightEnough && changedEnough && changedFromInitial && (colored || whiteOrNeutral);
+}
+
 function detectAndPaintAllLight(timestamp) {
   if (!isRecording || video.readyState < 2) return;
 
@@ -455,26 +475,9 @@ function detectAndPaintAllLight(timestamp) {
     const r = src[i], g = src[i + 1], b = src[i + 2];
     const pr = old[i], pg = old[i + 1], pb = old[i + 2];
     const br = base[i], bg = base[i + 1], bb = base[i + 2];
-    const brightness = getPixelBrightness(r, g, b);
-    const oldBrightness = getPixelBrightness(pr, pg, pb);
-    const maxDelta = Math.max(Math.abs(r - pr), Math.abs(g - pg), Math.abs(b - pb));
-    const brightnessDelta = brightness - oldBrightness;
-    const maxChannel = Math.max(r, g, b);
-    const minChannel = Math.min(r, g, b);
-    const saturation = maxChannel === 0 ? 0 : (maxChannel - minChannel) / maxChannel;
-
-    const brightEnough = brightness >= brightnessThreshold;
-    const changedFromInitial = isNewLightComparedWithBase(r, g, b, br, bg, bb, deltaThreshold);
-    // Una luz que permanece quieta deja de cambiar respecto al fotograma
-    // anterior, pero sigue siendo nueva respecto a la escena inicial.
-    // Mantenerla activa evita que solo se capture el primer instante.
-    const changedEnough = maxDelta >= deltaThreshold
-      || brightnessDelta >= deltaThreshold
-      || changedFromInitial;
-    const colored = saturation >= 0.16;
-    const whiteOrNeutral = brightness >= Math.max(205, brightnessThreshold + 18);
-
-    if (brightEnough && changedEnough && changedFromInitial && (colored || whiteOrNeutral)) active[p] = 1;
+    // La clasificación real por píxel se prueba directamente sin cámara física.
+    // La máscara espacial posterior permanece intacta.
+    if (isEligibleLightPixel(r, g, b, pr, pg, pb, br, bg, bb, brightnessThreshold, deltaThreshold)) active[p] = 1;
   }
 
   // Segunda pasada: elimina píxeles aislados de ruido, pero conserva
