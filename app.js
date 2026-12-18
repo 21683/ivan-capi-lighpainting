@@ -48,6 +48,8 @@ const previousCanvas = document.createElement("canvas");
 const previousCtx = previousCanvas.getContext("2d", { willReadFrequently: true });
 const lightMaskCanvas = document.createElement("canvas");
 const lightMaskCtx = lightMaskCanvas.getContext("2d", { willReadFrequently: true });
+const accumulationCanvas = document.createElement("canvas");
+const accumulationCtx = accumulationCanvas.getContext("2d", { willReadFrequently: true });
 
 const ANALYSIS_WIDTH = 640;
 let ANALYSIS_HEIGHT = 360;
@@ -187,7 +189,7 @@ function addSliderReadout(sliderId, suffix = "") {
 function updateAnalysisSize() {
   const ratio = video.videoWidth && video.videoHeight ? video.videoHeight / video.videoWidth : 0.75;
   ANALYSIS_HEIGHT = Math.max(160, Math.round(ANALYSIS_WIDTH * ratio));
-  for (const c of [workCanvas, previousCanvas, lightMaskCanvas]) {
+  for (const c of [workCanvas, previousCanvas, lightMaskCanvas, accumulationCanvas]) {
     c.width = ANALYSIS_WIDTH;
     c.height = ANALYSIS_HEIGHT;
   }
@@ -206,6 +208,7 @@ function resizeCanvases() {
 
 function clearTrails() {
   trailCtx.clearRect(0, 0, trailCanvas.width, trailCanvas.height);
+  accumulationCtx.clearRect(0, 0, accumulationCanvas.width, accumulationCanvas.height);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 
@@ -397,15 +400,33 @@ function detectAndPaintAllLight(timestamp) {
 
   lightMaskCtx.putImageData(out, 0, 0);
 
-  const scaleX = trailCanvas.width / ANALYSIS_WIDTH;
-  const scaleY = trailCanvas.height / ANALYSIS_HEIGHT;
-  const natural = trailMode?.value === "natural";
+  // Acumulación RGB por muestra completa: nunca se maximizan los canales
+  // por separado. Para cada posición se conserva el píxel capturado con
+  // mayor luminosidad, manteniendo juntos sus valores R, G y B.
+  const accumulated = accumulationCtx.getImageData(0, 0, ANALYSIS_WIDTH, ANALYSIS_HEIGHT);
+  const acc = accumulated.data;
+  for (let i = 0; i < dst.length; i += 4) {
+    if (dst[i + 3] === 0) continue;
+    const sampleBrightness = getPixelBrightness(dst[i], dst[i + 1], dst[i + 2]);
+    const storedBrightness = getPixelBrightness(acc[i], acc[i + 1], acc[i + 2]);
+    if (sampleBrightness > storedBrightness || acc[i + 3] === 0) {
+      acc[i] = dst[i];
+      acc[i + 1] = dst[i + 1];
+      acc[i + 2] = dst[i + 2];
+      acc[i + 3] = 255;
+    }
+  }
+  accumulationCtx.putImageData(accumulated, 0, 0);
 
+  // La vista de trazas se reconstruye desde la acumulación persistente.
+  // El modo natural modifica solo la presentación, no los datos guardados.
+  const natural = trailMode?.value === "natural";
   trailCtx.save();
-  trailCtx.globalCompositeOperation = "lighten";
+  trailCtx.clearRect(0, 0, trailCanvas.width, trailCanvas.height);
+  trailCtx.globalCompositeOperation = "source-over";
   trailCtx.globalAlpha = natural ? 0.88 : 1;
   trailCtx.imageSmoothingEnabled = true;
-  trailCtx.drawImage(lightMaskCanvas, 0, 0, ANALYSIS_WIDTH, ANALYSIS_HEIGHT,
+  trailCtx.drawImage(accumulationCanvas, 0, 0, ANALYSIS_WIDTH, ANALYSIS_HEIGHT,
     0, 0, trailCanvas.width, trailCanvas.height);
   trailCtx.restore();
 
