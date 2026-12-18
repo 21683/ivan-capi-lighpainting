@@ -588,6 +588,34 @@ test("si MediaRecorder lanza al detenerse, se libera el estado de finalización"
 });
 
 
+test("un error de MediaRecorder solicita cierre ordenado y conserva los fragmentos disponibles", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async () => {
+    isRecording = true;
+    isFinalizing = false;
+    recordedChunks = [new Blob(["fragmento recuperable"], { type: "video/webm" })];
+    recordingCanvasStream = { getTracks: () => [{ stop() {} }] };
+    recorder = { state: "inactive", mimeType: "video/webm" };
+    createFinalPhoto = async () => new Blob(["foto"], { type: "image/jpeg" });
+
+    handleRecorderError(new Event("error"));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    return {
+      recordingReleased: isRecording === false,
+      finalizingReleased: isFinalizing === false,
+      videoAvailable: pendingVideoBlob instanceof Blob && pendingVideoBlob.size > 0,
+      streamReleased: recordingCanvasStream === null,
+      saveDialogVisible: document.getElementById("saveDialog").classList.contains("visible")
+    };
+  });
+
+  expect(result.recordingReleased).toBe(true);
+  expect(result.finalizingReleased).toBe(true);
+  expect(result.videoAvailable).toBe(true);
+  expect(result.streamReleased).toBe(true);
+  expect(result.saveDialogVisible).toBe(true);
+});
+
 test("finaliza sin esperar un evento stop si MediaRecorder ya está inactivo", async ({ page }) => {
   await page.goto("/");
   const result = await page.evaluate(async () => {
