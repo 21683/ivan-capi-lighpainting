@@ -1301,6 +1301,72 @@ test("la barra larga conserva sus proporciones al escalarse al vídeo de salida"
   });
 });
 
+test("la fotografía final conserva destellos puntuales separados sin añadir halos", async ({ page }) => {
+  await page.goto("/");
+  await installDetectorFrameHarness(page);
+
+  const result = await page.evaluate(async () => {
+    const { fixture, fixtureCtx, width, height } = window.__detectorFixture;
+    trailCanvas.width = width * 2;
+    trailCanvas.height = height * 2;
+
+    const paintBase = () => {
+      fixtureCtx.fillStyle = "rgb(16,20,28)";
+      fixtureCtx.fillRect(0, 0, width, height);
+    };
+    paintBase();
+    baselineCtx.drawImage(fixture, 0, 0);
+    previousCtx.drawImage(fixture, 0, 0);
+    accumulationCtx.clearRect(0, 0, width, height);
+
+    fixtureCtx.fillStyle = "rgb(238,34,174)";
+    fixtureCtx.fillRect(90, 55, 1, 1);
+    detectAndPaintAllLight(33);
+
+    paintBase();
+    fixtureCtx.fillStyle = "rgb(250,210,60)";
+    fixtureCtx.fillRect(310, 95, 1, 1);
+    detectAndPaintAllLight(66);
+
+    firstFrame = document.createElement("canvas");
+    firstFrame.width = width * 2;
+    firstFrame.height = height * 2;
+    const baseCtx = firstFrame.getContext("2d");
+    baseCtx.fillStyle = "rgb(12,24,36)";
+    baseCtx.fillRect(0, 0, firstFrame.width, firstFrame.height);
+
+    let captured = null;
+    const originalToBlob = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function(callback) {
+      captured = this;
+      callback(new Blob(["foto de prueba"], { type: "image/jpeg" }));
+    };
+    try {
+      await createFinalPhoto();
+    } finally {
+      HTMLCanvasElement.prototype.toBlob = originalToBlob;
+    }
+
+    const ctx = captured.getContext("2d");
+    const pixel = (x, y) => Array.from(ctx.getImageData(x, y, 1, 1).data);
+    return {
+      firstFlash: pixel(180, 110),
+      secondFlash: pixel(620, 190),
+      firstFlashNeighbour: pixel(183, 110),
+      untouched: pixel(1000, 240),
+      fixedBackground: pixel(20, 20)
+    };
+  });
+
+  expect(result).toEqual({
+    firstFlash: [238, 34, 174, 255],
+    secondFlash: [250, 210, 60, 255],
+    firstFlashNeighbour: [12, 24, 36, 255],
+    untouched: [12, 24, 36, 255],
+    fixedBackground: [12, 24, 36, 255]
+  });
+});
+
 test("la fotografía final conserva la barra larga al componer las trazas sobre el fondo", async ({ page }) => {
   await page.goto("/");
   await installDetectorFrameHarness(page);
