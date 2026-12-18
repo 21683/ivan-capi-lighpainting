@@ -734,7 +734,7 @@ test("una secuencia controlada conserva la luz tras apagarse y no mezcla canales
 
     // Reproduce la regla usada en el buffer persistente, sin Canvas ni cámara.
     let stored = [0, 0, 0, 0];
-    if (acceptedOnset && shouldReplaceAccumulatedPixel(...light, ...stored.slice(0, 3), stored[3])) {
+    if (acceptedOnset && shouldReplaceAccumulatedPixel(...light)) {
       stored = [...light, 255];
     }
     if (acceptedWhileSteady && shouldReplaceAccumulatedPixel(...light, ...stored.slice(0, 3), stored[3])) {
@@ -746,8 +746,8 @@ test("una secuencia controlada conserva la luz tras apagarse y no mezcla canales
 
     const dimmer = [90, 12, 65];
     const brighter = [245, 42, 190];
-    const shouldUpdateToDarkerRGB = shouldReplaceAccumulatedPixel(...dimmer, ...brighter, 255);
-    const shouldUpdateToNewHue = shouldReplaceAccumulatedPixel(30, 210, 95, ...light, 255);
+    const shouldUpdateToDarkerRGB = shouldReplaceAccumulatedPixel(...dimmer);
+    const shouldUpdateToNewHue = shouldReplaceAccumulatedPixel(30, 210, 95);
     return {
       acceptedOnset, acceptedWhileSteady, acceptedAfterSwitchOff,
       stored, shouldUpdateToDarkerRGB, shouldUpdateToNewHue
