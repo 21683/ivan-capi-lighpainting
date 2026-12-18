@@ -867,6 +867,21 @@ test("finaliza sin esperar un evento stop si MediaRecorder ya está inactivo", a
 });
 
 
+test("la velocidad de traza ajusta el muestreo sin superar el límite de análisis", async ({ page }) => {
+  await page.goto("/");
+  const intervals = await page.evaluate(() => {
+    traceSpeed = 0;
+    const slow = getAnalysisInterval();
+    traceSpeed = 50;
+    const medium = getAnalysisInterval();
+    traceSpeed = 100;
+    const fast = getAnalysisInterval();
+    return { slow, medium, fast };
+  });
+
+  expect(intervals).toEqual({ slow: 33, medium: 29, fast: 24 });
+});
+
 async function installDetectorFrameHarness(page) {
   await page.evaluate(() => {
     const width = 640;
