@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import { readFileSync, existsSync } from "node:fs";
+
+const app = readFileSync("app.js", "utf8");
+const html = readFileSync("index.html", "utf8");
+const manifest = JSON.parse(readFileSync("manifest.json", "utf8"));
+const sw = readFileSync("service-worker.js", "utf8");
+
+const requiredIds = ["camera", "lightCanvas", "cameraButton", "settingsPanel", "galleryInput"];
+for (const id of requiredIds) {
+  assert.ok(html.includes('id="' + id + '"'), "Falta el elemento #" + id + " en index.html");
+}
+assert.ok(html.includes('rel="manifest"'), "La página no enlaza el manifiesto PWA");
+assert.ok(html.includes("apple-touch-icon"), "Falta la referencia al icono de iOS");
+assert.ok(existsSync("styles.css"), "Falta styles.css");
+assert.ok(existsSync("service-worker.js"), "Falta service-worker.js");
+assert.ok(manifest.name && manifest.start_url && manifest.display, "El manifiesto PWA carece de campos esenciales");
+assert.ok(Array.isArray(manifest.icons) && manifest.icons.length > 0, "El manifiesto no declara iconos");
+assert.ok(app.includes("navigator.mediaDevices?.getUserMedia"), "No se detecta la disponibilidad de cámara");
+assert.ok(app.includes('typeof MediaRecorder.isTypeSupported !== "function"'), "Falta la protección de compatibilidad MIME");
+assert.ok(app.includes("const chunkMimeType = recordedChunks.find(chunk => chunk?.type)?.type;"), "Falta el fallback MIME de fragmentos");
+
+const drawFrame = app.match(/function drawRecordingFrame\(\) \{[\s\S]*?\n\}/)?.[0];
+assert.ok(drawFrame, "No se encuentra drawRecordingFrame()");
+assert.ok(!/drawImage\(video\b/.test(drawFrame), "El vídeo del proceso no debe dibujar la cámara en directo");
+assert.ok(drawFrame.includes("firstFrame"), "El vídeo del proceso debe utilizar el fondo fijo");
+assert.ok(drawFrame.includes("trailCanvas"), "El vídeo del proceso debe incluir la capa de luz");
+assert.ok(/const CACHE_NAME\s*=/.test(sw), "No se encuentra la versión de caché del service worker");
+
+console.log("Smoke checks completados: estructura PWA, manifiesto, referencias, cámara/grabación y composición del vídeo.");
