@@ -333,3 +333,8 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - Después de esa ejecución se añadió una prueba adicional con una banda de luz sintética de 6x4 píxeles. Comprueba que se conservan muestras RGB exactas a lo largo de un gradiente de color y que el grosor de cuatro píxeles no se altera en la acumulación.
 - Esta nueva prueba aún necesita su propia ejecución CI; no debe contarse entre los 50 tests ya aprobados.
 - Sigue siendo una prueba de fotogramas sintéticos en Chromium/WebKit. No demuestra reproducción exacta de gradientes de cámara en dispositivos físicos, exclusión perfecta de reflejos ni rendimiento móvil.
+
+
+### Prueba adicional de composición progresiva del vídeo
+- Se añadió una prueba E2E que compone dos instantes sucesivos: verifica que el fondo de la primera captura permanece idéntico, la primera traza no desaparece y una traza nueva aparece en el siguiente fotograma.
+- La prueba usa píxeles sintéticos y `drawRecordingFrame()` real; no sustituye una grabación con cámara física ni valida la calidad de MediaRecorder en móviles.
