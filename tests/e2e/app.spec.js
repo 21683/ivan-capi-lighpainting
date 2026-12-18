@@ -702,7 +702,7 @@ test("el detector Canvas real acumula una luz que aparece, se mueve, se detiene 
   expect(result.afterOff).toEqual([238, 34, 174, 255]);
 });
 
-test("el detector Canvas real no acumula un píxel aislado débil", async ({ page }) => {
+test("el detector Canvas real rechaza ruido aislado débil y conserva un punto intenso", async ({ page }) => {
   await page.goto("/");
   await installDetectorFrameHarness(page);
 
