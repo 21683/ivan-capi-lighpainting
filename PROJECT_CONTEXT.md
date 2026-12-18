@@ -282,3 +282,10 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - Se añadió una prueba determinista de secuencia: aparición de luz, luz quieta, apagado y persistencia de la muestra acumulada; también se comprueba la selección de una muestra más luminosa sin mezclar canales.
 - El smoke check verifica que el detector y el búfer real usan las funciones puras cubiertas por las pruebas.
 - La extracción y las pruebas siguen siendo pruebas de lógica, no validación con frames de cámara físicos. Los reflejos y cambios ambientales persistentes siguen siendo un riesgo conocido; no se ha afirmado que la exclusión de personas/herramientas sea perfecta.
+
+
+## Recuperación ante fallos al finalizar una toma
+- Se reforzó stopRecording() para capturar excepciones síncronas de MediaRecorder.stop(), liberar las pistas del canvas y devolver la aplicación a un estado en el que pueda intentarse otra toma.
+- finishRecording() ahora usa try/catch/finally: el estado isFinalizing se libera siempre, incluso si falla la generación de la fotografía. Si el vídeo ya está disponible, se conserva y se permite guardarlo aunque la foto haya fallado.
+- Se añadieron pruebas E2E para simular un fallo de exportación de foto y una excepción al detener MediaRecorder; el smoke check verifica las guardas de recuperación.
+- Estos tests simulan fallos de software en navegador; no prueban errores reales de hardware, Safari/iOS físico ni la exportación en todos los dispositivos.
