@@ -304,3 +304,5 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - Se añade deliberadamente un caso de cambio ambiental global brillante. El detector actual lo acumula: esto documenta que la diferencia frente al baseline no distingue por sí sola la luz del artista de cambios ambientales o reflejos. No se presenta como resuelto.
 - El smoke check verifica que el detector sigue usando el clasificador y que la regla de vecindad de píxeles aislados no ha cambiado accidentalmente.
 - Estas pruebas usan Canvas y fotogramas sintéticos en navegador; no prueban sensores reales, exclusión física de manos/herramientas, rendimiento sostenido en móvil ni cámaras Android/iOS.
+
+- Ajuste del harness: la altura de análisis se fija también a 160 px durante la prueba, de modo que el tamaño de los lienzos coincide con la dimensión que usa el detector al leer y escribir ImageData.
