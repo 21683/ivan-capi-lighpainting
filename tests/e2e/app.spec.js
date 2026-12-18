@@ -117,25 +117,25 @@ test("compone el vídeo y la foto con fondo fijo y luz, sin usar cámara en dire
     // Preparamos píxeles sintéticos controlados: azul como fondo fijo y
     // rojo como muestra de luz acumulada. No se usa ni se simula cámara real.
     firstFrame = document.createElement("canvas");
-    firstFrame.width = 4;
-    firstFrame.height = 4;
+    firstFrame.width = 32;
+    firstFrame.height = 32;
     const background = firstFrame.getContext("2d");
     background.fillStyle = "rgb(0, 0, 200)";
-    background.fillRect(0, 0, 4, 4);
+    background.fillRect(0, 0, 32, 32);
 
-    trailCanvas.width = 4;
-    trailCanvas.height = 4;
-    trailCtx.clearRect(0, 0, 4, 4);
+    trailCanvas.width = 32;
+    trailCanvas.height = 32;
+    trailCtx.clearRect(0, 0, 32, 32);
     trailCtx.fillStyle = "rgb(220, 0, 0)";
-    trailCtx.fillRect(1, 1, 1, 1);
+    trailCtx.fillRect(12, 12, 8, 8);
 
-    recordingCanvas.width = 4;
-    recordingCanvas.height = 4;
+    recordingCanvas.width = 32;
+    recordingCanvas.height = 32;
     drawRecordingFrame();
 
-    const videoPixels = recordingCtx.getImageData(0, 0, 4, 4).data;
+    const videoPixels = recordingCtx.getImageData(0, 0, 32, 32).data;
     const videoBackground = Array.from(videoPixels.slice(0, 4));
-    const videoLight = Array.from(videoPixels.slice((1 * 4 + 1) * 4, (1 * 4 + 1) * 4 + 4));
+    const videoLight = Array.from(videoPixels.slice((16 * 32 + 16) * 4, (16 * 32 + 16) * 4 + 4));
 
     const photoBlob = await createFinalPhoto();
     const photoBitmap = await createImageBitmap(photoBlob);
@@ -144,9 +144,9 @@ test("compone el vídeo y la foto con fondo fijo y luz, sin usar cámara en dire
     photoCanvas.height = photoBitmap.height;
     const photoContext = photoCanvas.getContext("2d");
     photoContext.drawImage(photoBitmap, 0, 0);
-    const photoPixels = photoContext.getImageData(0, 0, 4, 4).data;
+    const photoPixels = photoContext.getImageData(0, 0, 32, 32).data;
     const photoBackground = Array.from(photoPixels.slice(0, 4));
-    const photoLight = Array.from(photoPixels.slice((1 * 4 + 1) * 4, (1 * 4 + 1) * 4 + 4));
+    const photoLight = Array.from(photoPixels.slice((16 * 32 + 16) * 4, (16 * 32 + 16) * 4 + 4));
 
     // Verifica también el empaquetado del vídeo a partir de fragmentos
     // simulados, sin afirmar que se haya ejecutado MediaRecorder real.
@@ -202,6 +202,7 @@ test("espera al evento stop de MediaRecorder antes de cerrar el stream del canva
     };
     recorder.onstop = finishRecording;
 
+    isRecording = true;
     stopRecording();
     const immediatelyAfterStopCall = stoppedTracks;
     await new Promise(resolve => setTimeout(resolve, 60));
