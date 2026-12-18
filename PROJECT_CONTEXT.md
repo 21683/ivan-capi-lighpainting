@@ -267,3 +267,10 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - Pruebas añadidas: caso E2E para una luz constante distinta del baseline y guarda estática que exige mantener activa esa diferencia. No es una prueba de calidad visual ni de exclusión del artista.
 - Commits: app `d68749afa9844059d17b0723f34104acabc9fc96`; E2E `d13348a45d16f661ee9e1072dd14b7d79e042040`; smoke corregido `40fe5ff3fb108a8539d1190a58f45aa607ab3e5a`.
 - Riesgo pendiente: una diferencia persistente respecto al baseline también puede deberse a cambios de iluminación ambiental, reflejos o elementos brillantes que entran en escena. La cámara RGB no permite separar universalmente esas causas. Hay que medir falsos positivos antes de considerar resuelto el detector.
+
+
+## Clasificador de píxel aislado para pruebas deterministas
+- Se extrajo la decisión de elegibilidad de un píxel a `isEligibleLightPixel()`, una función pura usada por el detector real.
+- La extracción conserva los mismos umbrales de brillo, saturación, diferencia temporal y diferencia frente a la primera fotografía; no cambia el filtro espacial 3×3 ni la acumulación RGB.
+- Las pruebas E2E llaman ahora al clasificador que usa el detector con valores RGB controlados: luz de color estacionaria, píxel idéntico al fondo, píxel oscuro, cambio neutro débil y luz neutra intensa.
+- Esto prueba la clasificación real por píxel, pero no sustituye una prueba completa de secuencias de imagen con Canvas ni la validación artística con cámara física. Tampoco demuestra por sí solo la exclusión perfecta de manos, herramientas o reflejos.
