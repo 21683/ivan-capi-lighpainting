@@ -617,6 +617,7 @@ async function installDetectorFrameHarness(page) {
   await page.evaluate(() => {
     const width = 640;
     const height = 160;
+    ANALYSIS_HEIGHT = height;
     const fixture = document.createElement("canvas");
     fixture.width = width;
     fixture.height = height;
