@@ -374,3 +374,8 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 - La prueba comprueba la caja exacta de píxeles detectados, el número total de píxeles (sin huecos ni crecimiento lateral) y el RGB capturado. Así se vigila que el detector no reduzca una barra larga a un punto, no acorte sus extremos ni engorde/afine la forma en la resolución de análisis.
 - Los 120 píxeles son una dimensión de fixture, no una equivalencia universal con un metro físico. La longitud métrica real depende de distancia, perspectiva, focal y calibración; la app debe conservar la proyección capturada por la cámara, no inventar una escala métrica.
 - La prueba sintética no demuestra todavía la conservación de una barra física de un metro en Android/iPhone reales. La resolución de análisis, el reescalado de salida y la óptica pueden afectar al detalle fino; se requiere validación visual y física posterior.
+
+### Verificación geométrica tras el escalado de salida
+
+Se añadió una prueba E2E que toma la barra sintética de 120 × 4 píxeles detectada a 640 × 160 y la escala a una capa de salida de 1280 × 320. Comprueba en el fotograma compuesto del vídeo que la barra ocupa exactamente 240 × 8 píxeles (1.920 píxeles), con límites duplicados proporcionalmente, sin alterar el RGB y conservando intacto el fondo fijo. Esta comprobación cubre el escalado de la capa de trazas y la composición del vídeo; no constituye una calibración física de un metro ni sustituye la validación en cámaras Android/iOS reales.
+
