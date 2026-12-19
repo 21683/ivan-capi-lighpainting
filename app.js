@@ -229,18 +229,20 @@ function updateAnalysisSize() {
 
 // Reproduce el recorte centrado de CSS object-fit: cover.
 // Se usa en análisis, referencia y fondo para mantener coordenadas coincidentes.
-function drawVideoCover(targetCtx, targetWidth, targetHeight) {
-  if (!video.videoWidth || !video.videoHeight || !targetWidth || !targetHeight) return;
-  const scale = Math.max(targetWidth / video.videoWidth, targetHeight / video.videoHeight);
+function drawVideoCover(targetCtx, targetWidth, targetHeight, source = video) {
+  const inputWidth = source?.videoWidth || source?.width || 0;
+  const inputHeight = source?.videoHeight || source?.height || 0;
+  if (!inputWidth || !inputHeight || !targetWidth || !targetHeight) return;
+  const scale = Math.max(targetWidth / inputWidth, targetHeight / inputHeight);
   // El zoom digital se aplica como recorte de fuente, no como una segunda
-  // transformación del lienzo. Así análisis, fondo y salida comparten encuadre.
+  // transformación del lienzo. Análisis, fondo y vídeo usan el mismo encuadre.
   const zoom = Math.max(1, digitalZoomFactor || 1);
-  const sourceWidth = video.videoWidth / scale / zoom;
-  const sourceHeight = video.videoHeight / scale / zoom;
-  const sourceX = (video.videoWidth - sourceWidth) / 2;
-  const sourceY = (video.videoHeight - sourceHeight) / 2;
+  const sourceWidth = inputWidth / scale / zoom;
+  const sourceHeight = inputHeight / scale / zoom;
+  const sourceX = (inputWidth - sourceWidth) / 2;
+  const sourceY = (inputHeight - sourceHeight) / 2;
   targetCtx.drawImage(
-    video,
+    source,
     sourceX, sourceY, sourceWidth, sourceHeight,
     0, 0, targetWidth, targetHeight
   );
@@ -571,19 +573,18 @@ function detectAndPaintAllLight(timestamp) {
   previousCtx.drawImage(workCanvas, 0, 0);
 }
 
-function drawRecordingFrame() {
-  if (!recordingCanvas.width || !firstFrame) return;
+function drawRecordingFrame(currentFrame = video) {
+  if (!recordingCanvas.width || !currentFrame) return;
 
-  // El vídeo del proceso utiliza el mismo fondo fijo que la fotografía final.
-  // La cámara en directo NO se dibuja aquí: así no aparecen los operadores
-  // ni los objetos que se mueven delante del objetivo.
+  // El vídeo final muestra el fotograma actual de cámara una sola vez:
+  // Iván aparece trabajando y moviéndose, pero sus posiciones anteriores
+  // no se acumulan. La fotografía final sigue usando firstFrame fijo.
   recordingCtx.clearRect(0, 0, recordingCanvas.width, recordingCanvas.height);
   recordingCtx.globalCompositeOperation = "source-over";
-  recordingCtx.drawImage(firstFrame, 0, 0, recordingCanvas.width, recordingCanvas.height);
+  drawVideoCover(recordingCtx, recordingCanvas.width, recordingCanvas.height, currentFrame);
 
-  // La capa de luz se conserva como una composición independiente.
-  // source-over respeta el RGB íntegro de cada píxel con alfa;
-  // lighten volvería a mezclar canales con el fondo fijo.
+  // Solo esta capa persiste entre fotogramas: contiene las muestras de luz
+  // detectadas, nunca una copia del cuerpo o del movimiento del artista.
   recordingCtx.globalCompositeOperation = "source-over";
   recordingCtx.drawImage(trailCanvas, 0, 0, recordingCanvas.width, recordingCanvas.height);
 }
