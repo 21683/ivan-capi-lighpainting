@@ -55,7 +55,28 @@ const { chromium, webkit } = require("playwright");
       ], engineName + ": RGB exacto tras Canvas");
       assert.ok(result.crop.sx > 660 && result.crop.sx < 675,
         engineName + ": recorte cover vertical");
-      console.log(engineName + ": captura RGB, acumulación y Canvas OK");
+
+      const appPage = await browser.newPage();
+      const pageErrors = [];
+      appPage.on("pageerror", error => pageErrors.push(error.message));
+      await appPage.goto("file://" + path.resolve(__dirname, "../index.html"));
+      const ui = await appPage.evaluate(() => ({
+        brandIntro: document.querySelectorAll("#brandIntro").length,
+        welcome: document.querySelectorAll("#welcomeScreen").length,
+        camera: document.querySelectorAll("#camera").length,
+        lightCanvas: document.querySelectorAll("#lightCanvas").length,
+        recordButton: document.querySelectorAll("#recordButton").length
+      }));
+      assert.deepEqual(ui, {
+        brandIntro: 1,
+        welcome: 1,
+        camera: 1,
+        lightCanvas: 1,
+        recordButton: 1
+      }, engineName + ": DOM de la aplicación");
+      assert.deepEqual(pageErrors, [], engineName + ": errores JavaScript al cargar la app");
+      await appPage.close();
+      console.log(engineName + ": captura RGB, Canvas e inicio de aplicación OK");
     } finally {
       await browser.close();
     }
