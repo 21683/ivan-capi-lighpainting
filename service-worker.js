@@ -1,11 +1,12 @@
 
-const CACHE_NAME = "ivan-capi-lightpainting-v1";
+const CACHE_NAME = "ivan-capi-lightpainting-v2";
 
 const FILES_TO_CACHE = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./light-capture.js",
   "./manifest.json"
 ];
 
