@@ -236,3 +236,20 @@ Estos cambios aún necesitan CI y pruebas de integración dedicadas. La conserva
 ### Ajuste adicional del temporizador
 
 La cancelación de la cuenta atrás ahora resuelve también la promesa pendiente, además de limpiar el intervalo. Así la preparación asíncrona termina con resultado cancelado y no queda suspendida si se cierra la cámara durante el temporizador. Esta ruta necesita aún prueba automatizada de integración; el CI #63 no incluye estos cambios posteriores.
+
+
+## Recuperación del detector temporal de luz de la app inicial (19-12-2026)
+
+Se revisó únicamente el código de captación de la versión inicial en `main`, sin tocar ni revalidar sus funciones de cámara, grabación o guardado. Esa versión utilizaba una referencia del fotograma inmediatamente anterior, no una resta contra el fondo inicial. El detector pedía simultáneamente brillo alto, cambio RGB entre fotogramas y color suficientemente saturado (o blanco/neutro muy intenso), y rechazaba ruido aislado salvo destellos muy intensos. La resta RGB contra el fondo que se había introducido en la rama recuperada era demasiado permisiva: un cuerpo u objeto que entraba en escena podía diferir del fondo y convertirse en falsa aportación luminosa.
+
+Se traslada ese criterio de captación a `LightCapture.extractNewLightFromPreviousFrame()` y se conecta exclusivamente a `detectLights()`:
+- Referencia temporal del fotograma anterior; el fondo inicial deja de ser la máscara de detección.
+- Umbral de brillo heredado de la app inicial, ajustado por el control de sensibilidad (105–225; valor inicial 90 equivale aproximadamente a 144).
+- Exigencia de cambio RGB temporal y color saturado, o blanco/neutro de intensidad muy alta.
+- Limpieza de ruido aislado, conservando líneas de dos o más píxeles y destellos individuales muy intensos.
+- Se mantiene la resolución completa del lienzo actual, no se recupera el análisis reducido 480×360 de la versión inicial. El RGB aceptado es el del fotograma real, sin interpolación, reconstrucción ni atenuación.
+- La referencia temporal se reinicia al capturar el fondo de una toma y cuando cambia el tamaño del lienzo.
+
+Se añadieron cinco pruebas dirigidas: objeto oscuro que cruza la escena, elemento brillante fijo, traza coloreada fina, destello blanco aislado y cambio de color insuficientemente brillante. Estas pruebas verifican reglas sintéticas, no certifican aún una sesión real. Un objeto no luminoso que sea muy brillante, saturado y cambie entre fotogramas todavía puede parecer una fuente luminosa a un detector RGB de una sola cámara; separar todos esos casos sin descartar reflejos reales requiere evidencia visual real y ajuste, no una promesa absoluta.
+
+Alcance estricto: no se modifican cámara, vídeo, guardado iOS/Android, temporizador, interfaz, intro ni saludo en esta tarea. No se toca `main`; no se empaqueta ni se fusiona.
