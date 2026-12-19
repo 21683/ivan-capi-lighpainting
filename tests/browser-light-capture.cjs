@@ -81,7 +81,7 @@ const { chromium, webkit } = require("playwright");
         sampleCanvas.height = 1;
         const sampleContext = sampleCanvas.getContext("2d");
         sampleContext.putImageData(new ImageData(new Uint8ClampedArray([176, 38, 214, 255]), 1), 0, 0);
-        compositeContext.globalCompositeOperation = "source-over";
+        compositeContext.globalCompositeOperation = "lighter";
         compositeContext.drawImage(sampleCanvas, 0, 0);
         const composedRGB = Array.from(compositeContext.getImageData(0, 0, 1, 1).data);
 
@@ -158,8 +158,8 @@ const { chromium, webkit } = require("playwright");
         engineName + ": conserva una muestra luminosa cromática de un solo píxel");
       assert.deepEqual(result.singlePixel, [176, 38, 214, 255],
         engineName + ": no altera el RGB de la muestra aislada");
-      assert.deepEqual(result.composedRGB, [176, 38, 214, 255],
-        engineName + ": source-over conserva el color de la muestra sin sumarle el fondo");
+      assert.deepEqual(result.composedRGB, [200, 62, 238, 255],
+        engineName + ": la traza se suma a la escena sin sustituir sus píxeles");
       assert.deepEqual(result.overlapRGB, [200, 0, 200, 255],
         engineName + ": suma lineal conserva contribuciones roja y azul coincidentes");
       assert.ok(result.overlapEnergy.every(value => value > 0),
