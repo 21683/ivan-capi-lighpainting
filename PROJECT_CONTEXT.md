@@ -69,3 +69,14 @@ Estado: primer cambio técnico aplicado en la rama de recuperación. Pendiente r
 - La captura sigue trabajando con muestras de fotograma y conserva la composición existente de vídeo y fotografía; no se ha cambiado el flujo de cámara, temporizador, composición ni guardado.
 - Tests añadidos para gradaciones de intensidad, RGB exacto y límites del umbral. CI disparada para el commit de tests: run 50436087130; estaba en cola en la última consulta.
 - Esta mejora es una hipótesis técnica que debe validarse con secuencias reales y comparaciones visuales: no demuestra todavía que se recojan todas las trazas ni certifica Android/iOS. No dar OK de prueba Android ni empaquetar por este cambio.
+
+
+## Referencia artística y fidelidad de trazas (19-12-2026)
+
+El vídeo aportado `snapgram.io_of68gqtygqh5(2).mp4` queda como referencia artística: trazas multicolor, curvas y espirales, variación real de grosor y tamaño, puntos/detalles pequeños, zonas de distinta intensidad y gradaciones. El vídeo de la aplicación inicial sigue siendo la referencia funcional: mantener intactos el comportamiento de cámara, la presencia del artista en el vídeo y la fotografía final.
+
+La etapa `LightCapture.applyThreshold` conserva los valores RGB de cada muestra elegible y asigna alfa proporcional a su brillo por encima del umbral. La máscara de reemplazo marca las posiciones que superan el umbral en el fotograma actual; la composición elimina la muestra persistente anterior solo en esas posiciones y coloca la muestra actual. Esto evita que repetir el mismo píxel luminoso aumente indefinidamente su opacidad, mientras las posiciones anteriores de una traza permanecen acumuladas.
+
+Se añadió una prueba sintética de una traza curva multicolor con intensidades diferentes: comprueba que la etapa de umbral no desplaza ni inventa posiciones, mantiene el RGB de cada muestra y conserva diferencias de alfa. Es una prueba del filtro por píxel, no una prueba visual de la cámara, del compositor Canvas ni del vídeo final.
+
+Limitaciones pendientes: el criterio de elegibilidad sigue siendo un umbral de brillo por píxel, no una comparación temporal/espacial completa que identifique por sí sola toda luz nueva. La resolución de procesado sigue siendo la del lienzo de salida; aún debe medirse si limita trazas muy finas. Hay que validar el compositor final y secuencias reales antes de aceptar fidelidad artística. No dar OK Android, no empaquetar y no fusionar.
