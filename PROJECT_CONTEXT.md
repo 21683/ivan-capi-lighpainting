@@ -150,3 +150,11 @@ Estas pruebas comprueban el motor de píxeles y la ida/vuelta real por Canvas en
 
 
 La primera ejecución de la matriz Playwright falló antes de descargar los navegadores porque `ubuntu-latest` resolvió a Ubuntu 26.04, todavía no soportado por Playwright 1.58. Se fija el runner en Ubuntu 24.04, plataforma soportada, para repetir Chromium y WebKit. No fue un fallo de las pruebas de captura; el paso Node unitario sí terminó correctamente.
+
+## Ajuste de escala de sensibilidad de luz nueva (19-12-2026)
+
+La auditoría encontró un desacople entre la interfaz heredada y el nuevo detector: el control de sensibilidad (10–250, valor inicial 90) se estaba interpretando como una diferencia RGB literal respecto al fondo. Eso exigía una aportación superior a 90 niveles en el canal más alto, descartando gran parte de los bordes suaves y gradaciones de trazas.
+
+Se corrige la interpretación sin alterar las muestras: el control pasa por una escala explícita de umbral de contribución, de 18 niveles en sensibilidad mínima a 2 en máxima; el valor inicial 90 corresponde a 13. El umbral solo decide si se admite la muestra; los canales RGB aceptados siguen siendo la diferencia positiva exacta respecto al fotograma base. No se dibujan ni interpolan píxeles.
+
+Se añaden pruebas de los tres puntos de la escala y de una traza con aportaciones débiles y graduales. Esto reduce un descarte excesivo conocido, pero un umbral más sensible puede admitir ruido de sensor o variaciones automáticas de exposición; esa compensación debe medirse con vídeo real. No se declara fidelidad total ni se autoriza todavía la prueba Android o el empaquetado.
