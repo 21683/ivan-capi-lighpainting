@@ -91,3 +91,14 @@ La ejecución GitHub Actions run 50437045841 (commit `fe3752bae3736a3981338b5b0f
 Esta validación confirma el comportamiento del filtro puro con muestras sintéticas, no el resultado final del compositor Canvas ni la captura de una cámara real. El detector sigue usando umbral de brillo por píxel y la resolución de procesamiento es la del lienzo de salida; ambos límites siguen abiertos para evaluación. La intro y la bienvenida están presentes una sola vez; la intro tiene prioridad visual (z-index 60) sobre la bienvenida (z-index 30), de modo que se reproduce primero la animación y después aparece la bienvenida en el primer inicio.
 
 No se ha hecho prueba física Android/iOS, no se ha empaquetado y no se ha fusionado a `main`.
+
+
+## Alineación geométrica y resolución de captura (19-12-2026)
+
+- Se detectó una diferencia importante: la vista de cámara usa `object-fit: cover`, pero el muestreo del vídeo dibujaba el fotograma completo estirado al lienzo. Eso podía hacer que la traza capturada no coincidiera exactamente con la zona y proporción que el artista veía en pantalla.
+- Se añadió `LightCapture.getCoverCrop()` y ahora la captura de luz, el primer fotograma y el fotograma de cámara del vídeo usan el mismo recorte central equivalente a `object-fit: cover`. Se mantiene el flujo de vídeo/foto, pero se unifica la geometría para que las trazas caigan donde realmente aparece la luz en la vista.
+- Los lienzos internos trabajan hasta 2× la densidad de pantalla, con límite de 1280 píxeles en el lado mayor. El tamaño CSS visible no cambia; se aumenta el muestreo espacial para retener más detalle fino sin procesar sin límite la resolución completa del sensor.
+- Se añadieron pruebas de recorte vertical, horizontal y dimensiones inválidas. Se verificaron en ejecución aislada la sintaxis de `app.js`, la gradación RGB/alfa y ambos recortes geométricos. Esta verificación aislada no sustituye la ejecución completa de `npm test` en GitHub Actions.
+- La elegibilidad sigue dependiendo del umbral de brillo. El recorte alineado y el mayor muestreo mejoran geometría y detalle, pero no prueban todavía que todas las intensidades débiles de cualquier fuente se capturen. Queda pendiente medir el resultado visual con secuencias reales y en dispositivos.
+- Se incrementa la caché PWA a v4 para distribuir los cambios de captura y recorte.
+- No se ha empaquetado, no se ha fusionado a `main` y no se concede aún el OK para la prueba física Android.
