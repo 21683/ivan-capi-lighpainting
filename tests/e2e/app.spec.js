@@ -1301,6 +1301,58 @@ test("la barra larga conserva sus proporciones al escalarse al vídeo de salida"
   });
 });
 
+test("la exportación PNG real conserva los RGB al decodificar el archivo generado", async ({ page }) => {
+  await page.goto("/");
+
+  const result = await page.evaluate(async () => {
+    const size = 64;
+    firstFrame = document.createElement("canvas");
+    firstFrame.width = size;
+    firstFrame.height = size;
+    const baseCtx = firstFrame.getContext("2d");
+    baseCtx.fillStyle = "rgb(12,24,36)";
+    baseCtx.fillRect(0, 0, size, size);
+
+    trailCanvas.width = size;
+    trailCanvas.height = size;
+    const outputTrailCtx = trailCanvas.getContext("2d");
+    outputTrailCtx.clearRect(0, 0, size, size);
+    outputTrailCtx.fillStyle = "rgb(238,34,174)";
+    outputTrailCtx.fillRect(10, 11, 1, 1);
+    outputTrailCtx.fillStyle = "rgb(250,210,60)";
+    outputTrailCtx.fillRect(40, 42, 1, 1);
+
+    const blob = await createFinalPhoto();
+    if (!blob) throw new Error("createFinalPhoto no devolvió un Blob");
+    const bitmap = await createImageBitmap(blob);
+    const decoded = document.createElement("canvas");
+    decoded.width = bitmap.width;
+    decoded.height = bitmap.height;
+    const decodedCtx = decoded.getContext("2d", { willReadFrequently: true });
+    decodedCtx.drawImage(bitmap, 0, 0);
+    const pixel = (x, y) => Array.from(decodedCtx.getImageData(x, y, 1, 1).data);
+    const result = {
+      type: blob.type,
+      size: blob.size,
+      width: bitmap.width,
+      height: bitmap.height,
+      firstFlash: pixel(10, 11),
+      secondFlash: pixel(40, 42),
+      untouched: pixel(20, 20)
+    };
+    bitmap.close();
+    return result;
+  });
+
+  expect(result.type).toBe("image/png");
+  expect(result.size).toBeGreaterThan(0);
+  expect(result.width).toBe(64);
+  expect(result.height).toBe(64);
+  expect(result.firstFlash).toEqual([238, 34, 174, 255]);
+  expect(result.secondFlash).toEqual([250, 210, 60, 255]);
+  expect(result.untouched).toEqual([12, 24, 36, 255]);
+});
+
 test("la fotografía final conserva destellos puntuales separados sin añadir halos", async ({ page }) => {
   await page.goto("/");
   await installDetectorFrameHarness(page);
