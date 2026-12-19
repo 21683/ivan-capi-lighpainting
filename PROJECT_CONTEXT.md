@@ -1,0 +1,39 @@
+# PROJECT CONTEXT — Iván Capi Lightpainting
+
+## Nueva rama de recuperación del código inicial para fidelidad de trazas (19-12-2026)
+
+Rama activa de esta línea de trabajo: `lightpainting/recuperada-inicial-trazas`, creada desde el commit inicial `97e283bba51c0c27a6532a32dd6db653ebb03685`. La rama `lightpainting/initial-baseline-97e283` permanece como referencia limpia e inmutable; `main` y la rama previa `lightpainting/fondo-fijo-video` no se modifican.
+
+En esta rama se recupera el `app.js`, `index.html`, `styles.css` y `service-worker.js` del inicio. Se han reincorporado a `index.html` y `styles.css` la intro animada de marca y la pantalla de bienvenida del trabajo posterior, manteniendo el flujo original de controles de cámara/grabación. Así se conserva la identidad y el primer inicio de la aplicación sin sustituir el motor original por la arquitectura posterior.
+
+El detector inicial (`detectLights`) no se considera aceptable sin cambios: aplica un umbral de brillo, altera alfa según brillo, añade un resplandor desenfocado y acumula con `lighter`. Esos pasos pueden alterar la intensidad, el grosor, los bordes y la mezcla cromática de la traza. La mejora debe partir del código inicial y sustituir únicamente la extracción/acumulación de luz después de diseñar pruebas que demuestren que no se acumula la mano/cuerpo sin luz nueva y que sí se conservan las reflexiones auténticas.
+
+Objetivo técnico de la nueva rama: registrar todas las muestras luminosas reales que pasan por delante de la cámara conservando RGB, intensidad, tamaño, grosor, forma, degradado y continuidad; no fabricar geometría ni interpolar trazas. Mantener el comportamiento de vídeo con artista visible en el fotograma actual y luz persistente; la foto final debe seguir siendo el primer fotograma más la luz acumulada.
+
+Estado: recuperación del código inicial completada; intro y bienvenida reincorporadas. Aún no se ha cambiado el detector ni se ha declarado resuelta la fidelidad de las trazas. No dar OK para prueba física Android, no empaquetar y no fusionar.
+
+## Inicio de la aplicación y de cada toma
+
+- Mantener la intro animada del logotipo original, con opción ENTRAR y respeto a movimiento reducido.
+- Mantener la pantalla de bienvenida del primer inicio, con botón COMENZAR y persistencia de que ya se mostró.
+- Al iniciar una toma, ejecutar el temporizador y capturar el escenario vacío antes de que Iván entre. Ese fotograma es el fondo fijo de la fotografía final.
+- En el vídeo, Iván debe permanecer visible en el fotograma actual; sus posiciones anteriores no se acumulan. Solo las aportaciones reales de luz persisten.
+
+## Criterios de aceptación de las trazas
+
+1. Registrar todas las trazas, no solo una fuente o un punto central.
+2. Conservar color RGB, intensidad y variaciones, grosor, tamaño, forma, gradaciones, textura, recorrido y continuidad.
+3. No crear líneas, puntos, círculos, interpolaciones ni resplandores geométricos que no procedan de muestras reales.
+4. Una mano, cara, cuerpo u objeto que pase sin recibir luz nueva no debe dejar silueta acumulada.
+5. Los reflejos auténticos de luz sobre manos, piel, ropa, herramientas y objetos sí se conservan.
+6. La máscara semántica, si se evalúa, sirve para localizar movimiento/persona; nunca debe borrar sin más los píxeles iluminados.
+7. Validar por separado foto final y vídeo, además de secuencias sintéticas. No afirmar prueba de cámara física por superar pruebas automatizadas.
+
+## Secuencia de validación
+
+- Crear fixtures repetibles de mano sin luz nueva, reflejo auténtico en mano/ropa, varias fuentes, trazas finas y anchas, pausas, movimientos rápidos y retirada de la herramienta.
+- Medir falsos positivos (fantasmas) y falsos negativos (luz real perdida), además de latencia y memoria.
+- Repetir fallos, corregir y volver a ejecutar.
+- Solo tras superar las pruebas automatizadas se dará el OK para prueba real Android.
+- iOS requiere evidencia específica Safari/WebKit y, cuando sea posible, dispositivo real. Android no certifica iOS.
+- No empaquetar APK/IPA hasta tener validación suficiente de Android e iOS y conformidad del usuario. No fusionar a main antes de autorización.
