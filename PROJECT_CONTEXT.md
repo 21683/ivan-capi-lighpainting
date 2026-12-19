@@ -109,7 +109,7 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 
 
 ## Infraestructura inicial de pruebas automatizadas (18-12-2026)
-- Se añadió `tests/smoke-check.mjs`: comprobaciones estáticas de elementos principales de la interfaz, manifiesto PWA e iconos, referencias a recursos, detección de cámara, defensas de selección MIME y composición del vídeo de proceso (fondo fijo + capa de luz, sin dibujar el vídeo en directo).
+- Se añadió `tests/smoke-check.mjs`: comprobaciones estáticas de elementos principales de la interfaz, manifiesto PWA e iconos, referencias a recursos, detección de cámara, defensas de selección MIME y composición del vídeo de proceso (fotograma actual de cámara con Iván visible + capa persistente de luz; la foto final usa el fondo inicial + luz).
 - Se añadió `.github/workflows/cross-platform-baseline.yml`: matriz GitHub Actions prevista para Ubuntu y macOS con Node 20 y 22; ejecuta `node --check app.js` y el smoke check.
 - Los archivos se volvieron a leer desde la rama después de crearlos. La rama está 24 commits por delante de `main` y 0 por detrás.
 - En la consulta posterior a la creación todavía no aparecía ninguna ejecución asociada al commit del workflow. Por tanto, estos tests están añadidos pero NO hay resultado de CI que permita decir que han pasado. El intento de ejecutarlos localmente tampoco pudo descargar los archivos por falta de resolución de red del entorno.
@@ -379,7 +379,7 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 
 ### Verificación geométrica tras el escalado de salida
 
-Se añadió una prueba E2E que toma la barra sintética de 120 × 4 píxeles detectada a 640 × 160 y la escala a una capa de salida de 1280 × 320. Comprueba en el fotograma compuesto del vídeo que la barra ocupa exactamente 240 × 8 píxeles (1.920 píxeles), con límites duplicados proporcionalmente, sin alterar el RGB y conservando intacto el fondo fijo. Esta comprobación cubre el escalado de la capa de trazas y la composición del vídeo; no constituye una calibración física de un metro ni sustituye la validación en cámaras Android/iOS reales.
+Se añadió una prueba E2E que toma la barra sintética de 120 × 4 píxeles detectada a 640 × 160 y la escala a una capa de salida de 1280 × 320. Comprueba en la capa compuesta de luz que la barra ocupa exactamente 240 × 8 píxeles (1.920 píxeles), con límites duplicados proporcionalmente y sin alterar el RGB. Esta comprobación cubre el escalado de la capa de trazas; no constituye una calibración física de un metro ni sustituye la validación en cámaras Android/iOS reales.
 
 ### Conservación de píxeles al ampliar la capa de luz
 
@@ -435,7 +435,7 @@ Esta revisión visual todavía no equivale a aprobación final de diseño: falta
 - **Ajustes:** abre los controles que sí intervienen en el proceso: modo de estela, sensibilidad, frecuencia de análisis y temporizador.
 - **Zoom:** ajusta el encuadre y aplica el mismo recorte al análisis y a la composición final.
 
-No se muestra un botón de galería/importación hasta que exista una función real de selección, carga y tratamiento de archivos. No se conserva un control solo como promesa de una función futura.
+La galería interna ya dispone de acceso directo funcional, vista previa, exportación y borrado de elementos guardados. No equivale a la galería del sistema: conserva archivos en IndexedDB del navegador y permite exportarlos al dispositivo.
 
 
 ## Guardado explícito y galería interna (19-12-2026)
