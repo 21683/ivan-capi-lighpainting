@@ -552,3 +552,34 @@ La primera imagen captura la escena tal como está iluminada antes de que Iván 
   - MediaPipe Image Segmenter: https://developers.google.com/edge/mediapipe/solutions/vision/image_segmenter
   - TensorFlow.js Body Segmentation: https://github.com/tensorflow/tfjs-models/tree/master/body-segmentation
   - W3C MediaStreamTrackProcessor: https://www.w3.org/TR/mediacapture-transform/
+
+
+## Auditoría de fidelidad del flujo de captura y detector (19-12-2026)
+
+Revisión directa de `app.js`, `tests/e2e/app.spec.js` y de la ejecución CI `50430781770`. Esta auditoría no cambia el motor ni altera los resultados de las pruebas.
+
+### Flujo de exposición y primera imagen
+- `startRecording()` vuelve a solicitar exposición continua, espera 2,5 s para medir la escena, solicita `exposureMode: locked`, comprueba `track.getSettings().exposureMode` y después captura `firstFrame`. Por orden de ejecución, el fondo se captura después del intento de bloqueo.
+- La comprobación es realista: solo declara bloqueo confirmado si el ajuste efectivo devuelto por el navegador es `locked`. Sin embargo, si no se confirma, la aplicación continúa y graba con un aviso. Por tanto, en esos dispositivos no se garantiza que la exposición permanezca fija. No debe describirse como una toma con exposición bloqueada.
+- El fondo y la referencia inicial se mantienen fijos durante la toma. La comparación contra esa referencia no se adapta a cambios posteriores.
+- El bloqueo de exposición no convierte por sí solo el detector en un detector de fuentes emisoras: únicamente reduce una causa de variación global de la imagen.
+
+### Qué hace realmente el detector actual
+- No identifica fuentes luminosas ni distingue semánticamente objetos. Evalúa cada píxel por brillo, saturación, diferencia RGB respecto al fotograma anterior y diferencia RGB respecto al fondo inicial.
+- La máscara espacial conserva una muestra si tiene al menos un vecino activo o si alcanza brillo 238. Esto elimina parte del ruido, pero también puede descartar luz tenue o aislada.
+- Los píxeles aceptados se escriben con alfa 255. Se conserva el RGB observado, pero no la transparencia/gradación alfa original del píxel.
+- La acumulación guarda la última muestra RGB aceptada en cada posición. No inventa canales ni interpola trayectorias, pero la selección por umbrales no equivale a conservar toda la luz real: puede perder muestras débiles y aceptar cambios que no son luz nueva.
+- Por tanto, la descripción correcta hoy es «detector de cambios RGB brillantes frente al fondo fijo», no «separador fiable de luz y objetos».
+
+### Pruebas que delimitan el estado real
+- La prueba de silueta gris neutra y reflejo cálido pasa en el fixture sintético: rechaza el gris y conserva el RGB del reflejo cálido.
+- La prueba diagnóstica de mano RGB (198, 145, 112) sobre fondo oscuro confirma el falso positivo: el detector la acumula aun cuando el escenario declara que no recibe luz nueva. La prueba está correctamente marcada como diagnóstico, no como aceptación.
+- Esa limitación bloquea el OK para la prueba física Android. No se debe cambiar la expectativa del test para hacerlo pasar ni añadir una máscara de piel/persona que borre reflejos auténticos.
+- La ambigüedad no se resuelve con una regla de color: una muestra RGB de piel sin iluminación nueva puede coincidir con una muestra RGB de una superficie iluminada. Una máscara de persona tampoco informa de si el cambio dentro de esa región es luz real; usarla como borrador destruiría reflejos que deben conservarse.
+- No se ha demostrado todavía un método que, usando únicamente los fotogramas RGB disponibles, separe de forma fiable todas las superficies en movimiento no iluminadas de los reflejos reales sobre esas mismas superficies. Si la información capturada no basta, se debe declarar el límite, no simular precisión.
+
+### Composición y estado de validación
+- El vídeo de proceso dibuja el fotograma actual de cámara y encima la capa persistente de luz. La fotografía final dibuja el fondo inicial y encima la misma capa. Esta separación de salidas coincide con el flujo artístico especificado.
+- CI del commit `505ce67a6933b46c6bc051e9c255a6c5d18789f1`, run `50430781770`: completado con éxito. Los cinco trabajos terminaron correctamente: navegador Chromium + WebKit; smoke checks Ubuntu Node 20 y 22; smoke checks macOS Node 20 y 22. El log WebKit registra 112 pruebas pasadas. Son pruebas automatizadas de navegador y estáticas, no pruebas con cámara física ni escenas ópticas reales.
+- No se ha probado físicamente Android ni iOS. No se autoriza el OK Android ni el empaquetado.
+- Decisión de esta auditoría: no introducir máscaras, segmentación ni cambios de umbral sin una hipótesis comprobable y pruebas de aceptación que cubran simultáneamente (a) mano/cara/cuerpo/herramienta sin luz nueva: cero acumulación, y (b) reflejo auténtico sobre esas mismas superficies: conservar la muestra real. Si no puede demostrarse sin falsear la escena, se documentará como limitación y se explicará antes de decidir cómo continuar.
