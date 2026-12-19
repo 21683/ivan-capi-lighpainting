@@ -996,6 +996,48 @@ async function installDetectorFrameHarness(page) {
   });
 }
 
+test("el detector conserva un reflejo real pero no acumula una silueta neutra en movimiento", async ({ page }) => {
+  await page.goto("/");
+  await installDetectorFrameHarness(page);
+
+  const result = await page.evaluate(() => {
+    const { fixture, fixtureCtx, width, height } = window.__detectorFixture;
+    const base = [16, 20, 28];
+    const paintBase = () => {
+      fixtureCtx.fillStyle = `rgb(${base.join(",")})`;
+      fixtureCtx.fillRect(0, 0, width, height);
+    };
+    const pixel = (x, y) => Array.from(accumulationCtx.getImageData(x, y, 1, 1).data);
+
+    paintBase();
+    baselineCtx.drawImage(fixture, 0, 0);
+    previousCtx.drawImage(fixture, 0, 0);
+    accumulationCtx.clearRect(0, 0, width, height);
+
+    // Objeto/persona que atraviesa la escena sin recibir luz nueva:
+    // se representa como una silueta neutra, no como una fuente luminosa.
+    fixtureCtx.fillStyle = "rgb(170, 170, 170)";
+    fixtureCtx.fillRect(100, 40, 12, 20);
+    detectAndPaintAllLight(33);
+    const unlitSilhouette = pixel(105, 48);
+
+    // El mismo principio no elimina luz auténtica: un reflejo cálido
+    // que aparece sobre una superficie se conserva con sus RGB reales.
+    paintBase();
+    fixtureCtx.fillStyle = "rgb(235, 160, 80)";
+    fixtureCtx.fillRect(220, 60, 4, 4);
+    detectAndPaintAllLight(66);
+    const reflectedLight = pixel(221, 61);
+    const untouched = pixel(400, 100);
+
+    return { unlitSilhouette, reflectedLight, untouched };
+  });
+
+  expect(result.unlitSilhouette).toEqual([0, 0, 0, 0]);
+  expect(result.reflectedLight).toEqual([235, 160, 80, 255]);
+  expect(result.untouched).toEqual([0, 0, 0, 0]);
+});
+
 test("el detector Canvas real acumula una luz que aparece, se mueve, se detiene y se apaga", async ({ page }) => {
   await page.goto("/");
   await installDetectorFrameHarness(page);
