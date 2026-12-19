@@ -1024,11 +1024,21 @@ async function openGallery() {
         new Date(item.createdAt).toLocaleString();
       const preview = document.createElement("a");
       const url = URL.createObjectURL(item.blob);
+      const thumbnail = document.createElement(item.kind === "photo" ? "img" : "video");
+      thumbnail.className = "gallery-thumbnail";
+      thumbnail.src = url;
+      if (item.kind === "photo") thumbnail.alt = item.name;
+      else {
+        thumbnail.controls = true;
+        thumbnail.preload = "metadata";
+        thumbnail.playsInline = true;
+        thumbnail.setAttribute("aria-label", "Reproducir " + item.name);
+      }
       preview.href = url;
       preview.target = "_blank";
       preview.rel = "noopener";
       preview.dataset.objectUrl = "true";
-      preview.textContent = item.kind === "photo" ? "Ver fotografía" : "Reproducir vídeo";
+      preview.textContent = item.kind === "photo" ? "Abrir fotografía" : "Abrir vídeo";
       const download = document.createElement("a");
       download.href = url;
       download.download = item.name;
@@ -1050,7 +1060,7 @@ async function openGallery() {
           }
         } catch (error) { showMessage("No se pudo borrar ese archivo."); }
       });
-      card.append(title, meta, preview, download, remove);
+      card.append(title, meta, thumbnail, preview, download, remove);
       list.appendChild(card);
     }
   } catch (error) {
