@@ -111,3 +111,12 @@ La revisión de la composición detectó que el alfa proporcional multiplicaba p
 Se corrige el criterio: el umbral decide si una muestra entra; si entra, se conserva su RGB exacto y alfa 255. Las diferencias de intensidad y color permanecen en los valores RGB originales, sin aplicarles una segunda curva de atenuación. La máscara de reemplazo sigue siendo binaria y solo evita que fotogramas repetidos eleven la opacidad. Se actualizan las pruebas para exigir RGB exacto y alfa completo en todas las muestras admitidas, con intensidades RGB diferentes.
 
 Esta corrección es más fiel a los datos del sensor que el alfa proporcional. No demuestra por sí sola el resultado visual final: el compositor de vídeo/foto usa mezcla aditiva sobre la escena y habrá que verificar con capturas reales que las trazas débiles y las intensas se reproduzcan como espera el artista.
+
+
+## Validación de captura RGB y geometría (19-12-2026)
+
+GitHub Actions run 50437496839 (commit `725cd6e8127ea822cb0f3a8301182f6c06f0aaa2`) finalizó en `success`: sintaxis de `app.js` y `light-capture.js` correcta y 11/11 pruebas Node aprobadas. Las pruebas cubren RGB exacto, intensidad mantenida en RGB sin atenuación doble por alfa, umbral, colores, máscara de reemplazo, traza curva sintética y recorte `object-fit: cover` vertical/horizontal.
+
+La ejecución anterior run 50437492038 falló porque el commit del algoritmo llegó antes que el commit que actualizaba las dos aserciones antiguas de alfa proporcional; el commit posterior actualizó las expectativas al criterio correcto y el run 50437496839 pasó completo.
+
+Este CI valida el módulo de píxeles y la geometría del recorte en Node. No ejecuta una cámara física ni demuestra todavía el rendimiento sostenido de lienzos de alta densidad, la fidelidad del compositor final ni el resultado artístico de una sesión real. Android/iOS físico siguen pendientes; no hay OK de prueba Android, empaquetado ni merge.
