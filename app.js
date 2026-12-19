@@ -88,6 +88,19 @@ function installSaveStyles() {
   document.head.appendChild(style);
 }
 
+function updateSaveDialogOptions() {
+  const dialog = document.getElementById("saveDialog");
+  if (!dialog) return;
+  const hasPhoto = Boolean(pendingPhotoBlob);
+  const hasVideo = Boolean(pendingVideoBlob);
+  const photo = dialog.querySelector('[data-save="photo"]');
+  const videoOption = dialog.querySelector('[data-save="video"]');
+  const both = dialog.querySelector('[data-save="both"]');
+  if (photo) photo.hidden = !hasPhoto;
+  if (videoOption) videoOption.hidden = !hasVideo;
+  if (both) both.hidden = !(hasPhoto && hasVideo);
+}
+
 function createSaveDialog() {
   installSaveStyles();
   if (document.getElementById("saveDialog")) return;
@@ -98,9 +111,9 @@ function createSaveDialog() {
       <h2>¿Qué hacemos con esta toma?</h2>
       <p>Elige qué archivos quieres conservar.</p>
       <div class="save-options">
-        <button class="primary" data-save="both">Guardar vídeo y fotografía</button>
-        <button data-save="video">Guardar solo vídeo</button>
         <button data-save="photo">Guardar solo fotografía</button>
+        <button data-save="video">Guardar solo vídeo</button>
+        <button class="primary" data-save="both">Guardar foto y vídeo</button>
         <button class="discard" data-save="discard">Descartar toma</button>
       </div>
     </div>`;
@@ -775,6 +788,7 @@ async function finishRecording() {
     pendingPhotoBlob = await createFinalPhoto();
     recordingStatus.textContent = "TOMA FINALIZADA";
     createSaveDialog();
+    updateSaveDialogOptions();
     document.getElementById("saveDialog").classList.add("visible");
   } catch (error) {
     console.error("Error al preparar los archivos:", error);
@@ -787,6 +801,7 @@ async function finishRecording() {
       : "No se pudieron preparar los archivos. Inténtalo de nuevo.");
     if (pendingVideoBlob) {
       createSaveDialog();
+      updateSaveDialogOptions();
       document.getElementById("saveDialog").classList.add("visible");
     }
   } finally {
