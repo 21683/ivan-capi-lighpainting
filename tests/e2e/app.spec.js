@@ -1552,6 +1552,8 @@ test("la galería interna conserva foto y vídeo y permite volver a abrirlos", a
   await expect(page.locator("#galleryItems")).toContainText("Ivan-Capi-901.png");
   await expect(page.locator("#galleryItems")).toContainText("Ivan-Capi-901.webm");
   await expect(page.locator("#galleryItems a")).toHaveCount(4);
+  await expect(page.locator("#galleryItems img.gallery-thumbnail")).toHaveCount(1);
+  await expect(page.locator("#galleryItems video.gallery-thumbnail")).toHaveCount(1);
   await page.locator("#closeGallery").click();
   await expect(page.locator("#galleryDialog")).toBeHidden();
 });
