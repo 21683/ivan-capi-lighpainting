@@ -277,3 +277,10 @@ input[type="range"] { accent-color: var(--gold); cursor: pointer; }
 }
 
 .gallery-shortcut:disabled { opacity:.38; cursor:not-allowed; filter:saturate(.45); }
+
+.gallery-thumbnail {
+  grid-column:1 / -1; display:block; width:100%; max-height:220px; aspect-ratio:16 / 9;
+  object-fit:contain; border:1px solid rgba(255,255,255,.1); border-radius:10px;
+  background:#050a12;
+}
+.gallery-item video.gallery-thumbnail { height:auto; }
