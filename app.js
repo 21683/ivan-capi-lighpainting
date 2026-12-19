@@ -47,6 +47,7 @@ let recordingCtx = recordingCanvas.getContext("2d");
 
 let firstFrame = null;
 let baselineImageData = null;
+let previousFrameImageData = null;
 let recordingCanvasStream = null;
 let zoomCapability = null;
 
@@ -107,6 +108,7 @@ function resizeCanvases() {
 
   canvas.width = width;
   canvas.height = height;
+  previousFrameImageData = null;
   trailCanvas.width = width;
   trailCanvas.height = height;
   recordingCanvas.width = width;
@@ -290,6 +292,9 @@ function captureFirstFrame() {
 
   firstFrame = baseCanvas;
   baselineImageData = baseCtx.getImageData(0, 0, baseCanvas.width, baseCanvas.height);
+  // El detector temporal toma este fotograma como referencia de movimiento,
+  // no como máscara de fondo: los objetos que pasan sin luz no se acumulan.
+  previousFrameImageData = null;
 }
 
 // =========================================
@@ -458,42 +463,44 @@ zoomControl.addEventListener("input", async () => {
 // =========================================
 
 function detectLights() {
-
   if (!video.videoWidth || !video.videoHeight) return;
 
-  // Muestreamos al tamaño de los lienzos de salida: no reducimos
-  // a 480x270 ni cambiamos la geometría de las trazas.
   if (workCanvas.width !== canvas.width || workCanvas.height !== canvas.height) {
     workCanvas.width = canvas.width;
     workCanvas.height = canvas.height;
   }
 
   drawVideoCover(workCtx, video, workCanvas.width, workCanvas.height);
+  const image = workCtx.getImageData(0, 0, workCanvas.width, workCanvas.height);
 
-  const image = workCtx.getImageData(
-    0, 0,
-    workCanvas.width,
-    workCanvas.height
-  );
-
-  // RGB conserva la muestra real. La máscara binaria solo señala qué
-  // posiciones reciben una muestra luminosa nueva en este fotograma.
-  if (!baselineImageData ||
-      baselineImageData.width !== image.width ||
-      baselineImageData.height !== image.height) {
-    captureFirstFrame();
+  // El primer frame solo establece la referencia temporal. Comparar contra
+  // el fondo inicial confundía cualquier cuerpo/objeto que entrara en escena
+  // con una nueva fuente de luz.
+  if (!previousFrameImageData ||
+      previousFrameImageData.width !== image.width ||
+      previousFrameImageData.height !== image.height) {
+    previousFrameImageData = {
+      width: image.width,
+      height: image.height,
+      data: new Uint8ClampedArray(image.data)
+    };
+    return;
   }
-  if (!baselineImageData) return;
 
-  LightCapture.extractNewLight(
+  const nextPreviousFrame = {
+    width: image.width,
+    height: image.height,
+    data: new Uint8ClampedArray(image.data)
+  };
+
+  LightCapture.extractNewLightFromPreviousFrame(
     image,
-    baselineImageData,
+    previousFrameImageData,
     Number(sensitivityControl.value)
   );
 
-  // Acumulación de muestras exactas: reemplaza el píxel si hay luz nueva;
-  // conserva el anterior si la fuente ya se ha desplazado. No hay mezcla,
-  // interpolación ni reescalado de la capa persistente.
+  previousFrameImageData = nextPreviousFrame;
+
   if (!trailImageData ||
       trailImageData.width !== image.width ||
       trailImageData.height !== image.height) {
