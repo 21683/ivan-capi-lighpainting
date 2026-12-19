@@ -583,3 +583,26 @@ Revisión directa de `app.js`, `tests/e2e/app.spec.js` y de la ejecución CI `50
 - CI del commit `505ce67a6933b46c6bc051e9c255a6c5d18789f1`, run `50430781770`: completado con éxito. Los cinco trabajos terminaron correctamente: navegador Chromium + WebKit; smoke checks Ubuntu Node 20 y 22; smoke checks macOS Node 20 y 22. El log WebKit registra 112 pruebas pasadas. Son pruebas automatizadas de navegador y estáticas, no pruebas con cámara física ni escenas ópticas reales.
 - No se ha probado físicamente Android ni iOS. No se autoriza el OK Android ni el empaquetado.
 - Decisión de esta auditoría: no introducir máscaras, segmentación ni cambios de umbral sin una hipótesis comprobable y pruebas de aceptación que cubran simultáneamente (a) mano/cara/cuerpo/herramienta sin luz nueva: cero acumulación, y (b) reflejo auténtico sobre esas mismas superficies: conservar la muestra real. Si no puede demostrarse sin falsear la escena, se documentará como limitación y se explicará antes de decidir cómo continuar.
+
+
+## Comparación histórica tras la observación del usuario: versión anterior filtraba la mano (19-12-2026)
+
+El usuario recuerda y afirma que una versión inicial de la aplicación detectaba la mano y no la acumulaba. Esta observación debe tratarse como evidencia funcional relevante y obliga a priorizar la recuperación/comparación histórica antes de diseñar un detector nuevo.
+
+Se inspeccionó el historial de app.js:
+- Commit inicial `97e283bba51c0c27a6532a32dd6db653ebb03685`: detector básico por umbral de brillo, sin referencia temporal ni separación explícita de persona.
+- Commits `48f9ee1a37b4703199cabaf1dcd26e95a09933cf`, `1f27e199b26c85a06d8dc42f055deb5a948e135a`, `32fcee6a4568150a986ae70dea307408025f673d` y revisiones relacionadas: se sustituyó el detector por un sistema de candidatos de luz y seguimiento de emisor.
+  - `findLightCandidates(current, previous)` compara brillo/saturación y aumento de brillo entre fotogramas.
+  - Agrupa píxeles conectados en componentes y descarta componentes demasiado grandes (área >700 o caja >65 px), demasiado poco compactos (<0.08), además de exigir coloración/salto de brillo o brillo blanco muy alto.
+  - `chooseTrackedLight` sigue un candidato por proximidad, tamaño y color al emisor anterior.
+  - `detectLightSource` solo dibuja el candidato seleccionado, no todos los píxeles brillantes de la escena.
+- Este algoritmo histórico no contiene una máscara semántica explícita de mano/persona. Sin embargo, sí tiene una selección de fuentes mucho más restrictiva que el detector actual, que puede explicar que una mano no se registrase mientras una fuente compacta de luz sí. No se debe afirmar todavía que el algoritmo histórico distinguía manos de forma fiable ni que conservaba todas las trazas.
+- En `facaa6e7fa4247327fcb1883fa94c4917d1c5347` aparece el detector posterior de región luminosa por píxel que se fue ampliando hasta el detector actual. La regresión potencial a investigar es el cambio de «candidatos/componentes + seguimiento de un emisor» a «acumular todos los píxeles elegibles».
+- La versión de candidatos también tiene riesgos para el objetivo artístico: selecciona un solo emisor, descarta componentes grandes y puede representar la traza mediante centroide/tamaño/seguimiento en vez de conservar cada muestra RGB de toda la región. No debe restaurarse sin pruebas de fidelidad de trazas múltiples, barras largas, puntos, gradientes y movimiento rápido.
+
+### Próxima investigación obligatoria
+1. Reconstruir con fixtures la conducta del detector histórico de candidatos y compararla con el actual usando exactamente las mismas secuencias: mano no iluminada, mano con reflejo auténtico, fuente de luz puntual, herramienta luminosa, barra larga y varias fuentes simultáneas.
+2. Identificar qué regla histórica impedía que la mano entrara como candidato y si la exclusión se debía solo a tamaño/compactness/color/incremento, no a identificación semántica.
+3. Diseñar una evolución que conserve el rechazo demostrado de la mano sin luz, pero no herede la limitación de seguir una sola fuente ni descarte trazas reales grandes/múltiples.
+4. Mantener el criterio de fidelidad: no máscaras que borren reflejos auténticos, no trazas inventadas y no cambiar pruebas para simular éxito.
+5. No dar OK Android ni empaquetar hasta que las pruebas de aceptación nuevas pasen. La `main` permanece intacta.
