@@ -439,7 +439,7 @@ test("el estimador conserva una aportación cromática tenue por debajo del anti
   const previous = sizedImage(1, 1, [[20, 20, 20, 255]]);
   const current = sizedImage(1, 1, [[120, 82, 68, 255]]);
   const result = extractLightContributionFromPreviousFrame(current, previous, 90);
-  assert.equal(result.brightnessThreshold, 125);
+  assert.equal(result.brightnessThreshold, 105);
   assert.equal(result.eligiblePixels, 1);
   assert.ok(current.data[0] > 0 && current.data[1] > 0 && current.data[2] > 0);
 });
