@@ -85,3 +85,7 @@ assert.ok(e2e.includes("si falla IndexedDB, mantiene la descarga"), "Falta la pr
 
 assert.ok(app.includes("if (galleryButton) galleryButton.disabled = recording || isFinalizing;"), "La galería debe quedar desactivada durante la captura y la finalización");
 assert.ok(e2e.includes("la galería no tapa la captura"), "Falta la prueba de que el acceso a galería no interfiere con la captura");
+
+assert.ok(app.includes('document.createElement(item.kind === "photo" ? "img" : "video")'), "La galería debe mostrar vista previa de fotos y vídeos");
+assert.ok(e2e.includes("galleryItems img.gallery-thumbnail"), "Falta la prueba de vista previa de fotografía");
+assert.ok(e2e.includes("galleryItems video.gallery-thumbnail"), "Falta la prueba de vista previa de vídeo");
