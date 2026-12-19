@@ -399,3 +399,8 @@ Se añadió una prueba E2E que recorre el detector Canvas real con dos destellos
 - los píxeles no iluminados y el fondo inicial permanecen intactos.
 
 La prueba usa fotogramas sintéticos y valida la ruta de composición, no sustituye la comprobación con luces, cámara y dispositivos físicos. Tampoco demuestra que cualquier destello de cualquier intensidad vaya a superar el umbral de detección; esa sensibilidad debe evaluarse sin sacrificar el rechazo de ruido.
+
+
+## Verificación del PNG exportado tras decodificarlo
+
+Se añadió una prueba E2E que genera la fotografía mediante `createFinalPhoto()` y usa el Blob PNG real producido por Canvas, sin sustituir ni simular `toBlob()`. La prueba decodifica ese mismo Blob con `createImageBitmap()`, vuelve a leer sus píxeles y comprueba el tipo MIME, dimensiones, dos destellos puntuales RGB y un píxel de fondo intacto. Así se verifica la ruta de codificación y decodificación PNG, no solo el contenido del lienzo antes de exportar. La prueba automatizada debe pasar en Chromium y WebKit; aun así, no sustituye la validación de guardado y apertura en móviles físicos Android/iOS.
