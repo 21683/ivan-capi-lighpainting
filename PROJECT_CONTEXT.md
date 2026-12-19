@@ -170,3 +170,20 @@ GitHub Actions run 50438582181 (#51), commit `c90593651f3365d710e987a684dc56732a
 Se amplió además `tests/browser-light-capture.cjs` para verificar en ambos motores una aportación luminosa débil (RGB diferencial 16, 6, 2) junto a otra por debajo del umbral. Esa ejecución está en GitHub Actions run 50438613573 (#52), aún pendiente en la última consulta.
 
 Estas pruebas siguen siendo sintéticas: no validan la respuesta de una cámara física, exposición automática, ruido real del sensor, continuidad sostenida a 30 fps ni fidelidad artística final. La reducción del umbral puede admitir más ruido y debe calibrarse con muestras reales. No se concede OK Android, no se empaqueta ni se fusiona a `main`.
+
+## Referencia Virtual.ink y estabilización de cámara (19-12-2026)
+
+Se revisó la documentación oficial de Virtual.ink Mobile y su motor Refine. La referencia confirma tres ideas relevantes: el modo Live acumula luz mientras mantiene la imagen de cámara actual; los objetos brillantes estáticos no deberían repintarse continuamente; y la app ofrece control manual de obturación/ISO y balance de blancos solo cuando la cámara y el sistema lo exponen. Su documentación también advierte que los huecos de trazas causados por el rolling shutter/intervalo entre fotogramas son una limitación física de captura, no algo que deba rellenarse inventando píxeles.
+
+Adaptación aplicada a Iván Capi:
+
+- Se añadió `LightCapture.getCameraStabilizationConstraints()`, que construye solicitudes manuales únicamente cuando las capacidades del dispositivo anuncian modo manual y existen valores actuales válidos de exposición/ISO o temperatura de color. No inventa valores ni fuerza controles no soportados.
+- Al iniciar la cámara, se deja estabilizar el autoajuste durante 500 ms; después se intenta fijar exposición y balance de blancos en los valores actuales, se espera 250 ms y solo entonces se captura el fotograma base. Así el fondo inicial se toma después del ajuste, no durante el primer salto de exposición.
+- Si el navegador/dispositivo no ofrece controles manuales o rechaza alguna restricción, la app continúa con el modo automático y registra el ajuste efectivo disponible. No se bloquea el uso de cámara.
+- Se evita que `resizeCanvases()` capture prematuramente el fondo antes de completar la estabilización. Si el lienzo cambia de tamaño, el detector vuelve a capturar la base al necesitarla.
+- Se añadieron tres pruebas unitarias para exposición manual, balance de blancos y fallback sin capacidades.
+- Se incrementó la caché PWA a v5 para que los móviles no sigan sirviendo los scripts anteriores.
+
+No se ha copiado la separación por efectos, las paletas, la simetría ni la generación de trazas de Virtual.ink. Se mantiene la resta RGB positiva contra el fondo inicial y el RGB real de cada muestra: no se mezclan canales de muestras distintas, no se interpolan huecos y no se acumula la silueta de Iván. Tampoco se fuerza una obturación larga: podría emborronar al artista en el vídeo, que debe mostrar cada fotograma actual.
+
+La mejora está implementada en la rama `lightpainting/recuperada-inicial-trazas`. Queda pendiente ejecutar CI sobre estos últimos commits y comprobar qué controles anuncia cada móvil real. Los tests unitarios/sintéticos no demuestran que un dispositivo exponga el modo manual ni que la captura artística ya sea correcta. No hay OK para prueba física Android, no se empaqueta y no se fusiona a `main`.
