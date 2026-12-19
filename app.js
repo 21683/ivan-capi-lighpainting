@@ -544,7 +544,7 @@ function drawRecordingFrame() {
 
   drawVideoCover(recordingCtx, video, recordingCanvas.width, recordingCanvas.height);
 
-  recordingCtx.globalCompositeOperation = "lighter";
+  recordingCtx.globalCompositeOperation = "source-over";
 
   recordingCtx.drawImage(
     trailCanvas,
@@ -833,7 +833,7 @@ function saveFinalPhoto() {
 
   // Encima: todas las estelas acumuladas
 
-  finalCtx.globalCompositeOperation = "lighter";
+  finalCtx.globalCompositeOperation = "source-over";
 
   finalCtx.drawImage(
     trailCanvas,
