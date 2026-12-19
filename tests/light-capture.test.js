@@ -154,21 +154,17 @@ test("rechaza dimensiones inválidas para el recorte de cámara", () => {
 test("no registra como luz nueva los píxeles brillantes que ya estaban en el fondo", () => {
   const baseline = image([[220, 210, 200, 255], [30, 30, 30, 255]]);
   const frame = image([[220, 210, 200, 255], [30, 30, 30, 255]]);
-  const mask = image([[0, 0, 0, 0], [0, 0, 0, 0]]);
-  const result = require("../light-capture.js").extractNewLight(frame, baseline, 10, mask);
+  const result = require("../light-capture.js").extractNewLight(frame, baseline, 10);
   assert.equal(result.eligiblePixels, 0);
   assert.deepEqual(Array.from(frame.data), [0, 0, 0, 0, 0, 0, 0, 0]);
-  assert.deepEqual([mask.data[3], mask.data[7]], [0, 0]);
 });
 
 test("registra únicamente la aportación RGB nueva sobre el fondo", () => {
   const baseline = image([[40, 50, 60, 255], [100, 80, 60, 255]]);
   const frame = image([[180, 90, 70, 255], [90, 170, 80, 255]]);
-  const mask = image([[0, 0, 0, 0], [0, 0, 0, 0]]);
-  const result = require("../light-capture.js").extractNewLight(frame, baseline, 50, mask);
+  const result = require("../light-capture.js").extractNewLight(frame, baseline, 50);
   assert.equal(result.eligiblePixels, 2);
   assert.deepEqual(Array.from(frame.data), [140, 40, 10, 255, 0, 90, 20, 255]);
-  assert.deepEqual([mask.data[3], mask.data[7]], [255, 255]);
 });
 
 test("no convierte una disminución de un canal en luz de color inventada", () => {
@@ -188,4 +184,33 @@ test("ignora cambios por debajo del umbral de contribución y valida dimensiones
     require("../light-capture.js").extractNewLight(frame, image([[0, 0, 0, 255], [0, 0, 0, 255]]), 10),
     TypeError
   );
+});
+
+
+test("acumula la muestra RGB exacta sin mezclarla ni aumentar su intensidad al repetirla", () => {
+  const { accumulateLight } = require("../light-capture.js");
+  const accumulated = image([[0, 0, 0, 0], [0, 0, 0, 0]]);
+  const sample = image([[180, 30, 12, 255], [0, 0, 0, 0]]);
+  accumulateLight(accumulated, sample);
+  const once = Array.from(accumulated.data);
+  accumulateLight(accumulated, sample);
+  assert.deepEqual(Array.from(accumulated.data), once);
+  assert.deepEqual(once, [180, 30, 12, 255, 0, 0, 0, 0]);
+});
+
+test("mantiene la traza anterior cuando la fuente se desplaza y añade la nueva", () => {
+  const { accumulateLight } = require("../light-capture.js");
+  const accumulated = image([[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]);
+  accumulateLight(accumulated, image([[240, 20, 10, 255], [0, 0, 0, 0], [0, 0, 0, 0]]));
+  accumulateLight(accumulated, image([[0, 0, 0, 0], [20, 80, 240, 255], [0, 0, 0, 0]]));
+  assert.deepEqual(Array.from(accumulated.data), [
+    240, 20, 10, 255,
+    20, 80, 240, 255,
+    0, 0, 0, 0
+  ]);
+});
+
+test("rechaza capas de acumulación con dimensiones distintas", () => {
+  const { accumulateLight } = require("../light-capture.js");
+  assert.throws(() => accumulateLight(image([[0, 0, 0, 0]]), image([[0, 0, 0, 0], [0, 0, 0, 0]])), TypeError);
 });
