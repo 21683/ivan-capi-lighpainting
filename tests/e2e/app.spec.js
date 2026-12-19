@@ -1724,3 +1724,13 @@ test("no confirma un guardado si no existe ningún archivo disponible", async ({
   await expect(page.locator("#message")).toContainText("No hay archivos disponibles para guardar");
   await expect(page.locator("#saveDialog")).toBeHidden();
 });
+\ntest("la apertura muestra el logotipo original, el trazo luminoso y permite entrar antes", async ({ page }) => {
+  await page.goto("/");
+  const intro = page.locator("#brandIntro");
+  await expect(intro).toBeVisible();
+  await expect(intro.locator("img.brand-logo")).toHaveAttribute("src", /^data:image\/webp;base64,/);
+  await expect(intro.locator(".brand-caption")).toHaveText("LIGHTPAINTING");
+  await expect(intro.locator(".brand-orbit path")).toHaveCount(2);
+  await intro.locator("#brandIntroSkip").click();
+  await expect(intro).toBeHidden();
+});
