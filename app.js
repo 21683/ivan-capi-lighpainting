@@ -880,14 +880,33 @@ function openGalleryDatabase() {
   });
 }
 
+function blobToArrayBuffer(blob) {
+  if (blob && typeof blob.arrayBuffer === "function") return blob.arrayBuffer();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error || new Error("No se pudo preparar el archivo"));
+    reader.readAsArrayBuffer(blob);
+  });
+}
+
 async function saveGalleryItems(items) {
   if (!items.length) return;
+  // ArrayBuffer es más interoperable que Blob como valor estructurado en
+  // IndexedDB, especialmente en WebKit/Safari. El MIME se conserva aparte.
+  const records = await Promise.all(items.map(async item => ({
+    name: item.name,
+    kind: item.kind,
+    data: await blobToArrayBuffer(item.blob),
+    mimeType: item.blob.type || "application/octet-stream",
+    createdAt: Date.now()
+  })));
   const db = await openGalleryDatabase();
   try {
     await new Promise((resolve, reject) => {
       const transaction = db.transaction(GALLERY_STORE_NAME, "readwrite");
       const store = transaction.objectStore(GALLERY_STORE_NAME);
-      items.forEach(item => store.add({ ...item, createdAt: Date.now() }));
+      records.forEach(record => store.add(record));
       transaction.oncomplete = resolve;
       transaction.onerror = () => reject(transaction.error || new Error("No se pudieron guardar los archivos"));
       transaction.onabort = () => reject(transaction.error || new Error("Se canceló el guardado"));
@@ -900,7 +919,9 @@ async function readGalleryItems() {
   try {
     return await new Promise((resolve, reject) => {
       const request = db.transaction(GALLERY_STORE_NAME, "readonly").objectStore(GALLERY_STORE_NAME).getAll();
-      request.onsuccess = () => resolve(request.result.sort((a, b) => b.createdAt - a.createdAt));
+      request.onsuccess = () => resolve(request.result
+        .map(item => ({ ...item, blob: new Blob([item.data], { type: item.mimeType }) }))
+        .sort((a, b) => b.createdAt - a.createdAt));
       request.onerror = () => reject(request.error || new Error("No se pudo leer la galería"));
     });
   } finally { db.close(); }
