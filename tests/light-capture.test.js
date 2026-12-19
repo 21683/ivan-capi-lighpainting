@@ -121,3 +121,25 @@ test("conserva la geometría, los colores y las gradaciones de una traza curva",
   }
   assert.ok(frame.data[(3 * width + 3) * 4 + 3] < frame.data[(5 * width + 1) * 4 + 3]);
 });
+
+
+test("el recorte de cámara coincide con object-fit cover en formato vertical", () => {
+  const { getCoverCrop } = require("../light-capture.js");
+  const crop = getCoverCrop(1920, 1080, 750, 1382);
+  assert.equal(crop.sh, 1080);
+  assert.ok(crop.sw < 600 && crop.sw > 580);
+  assert.ok(crop.sx > 650 && crop.sx < 670);
+});
+
+test("el recorte de cámara coincide con object-fit cover en formato horizontal", () => {
+  const { getCoverCrop } = require("../light-capture.js");
+  const crop = getCoverCrop(1080, 1920, 1280, 720);
+  assert.equal(crop.sw, 1080);
+  assert.ok(crop.sh < 620 && crop.sh > 600);
+  assert.ok(crop.sy > 650 && crop.sy < 660);
+});
+
+test("rechaza dimensiones inválidas para el recorte de cámara", () => {
+  const { getCoverCrop } = require("../light-capture.js");
+  assert.throws(() => getCoverCrop(0, 1080, 750, 1382), TypeError);
+});
