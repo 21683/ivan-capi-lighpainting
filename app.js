@@ -519,7 +519,10 @@ function detectLights() {
     trailAccumulator = LightCapture.createLightAccumulator(image.width, image.height);
   }
   LightCapture.addLightSamples(trailAccumulator, image);
-  trailImageData = LightCapture.renderLightAccumulator(trailAccumulator);
+  const renderedTrail = LightCapture.renderLightAccumulator(trailAccumulator);
+  // putImageData exige un ImageData nativo; copiamos el buffer renderizado
+  // en el lienzo ImageData ya creado para mantener compatibilidad de Canvas.
+  trailImageData.data.set(renderedTrail.data);
   trailCtx.putImageData(trailImageData, 0, 0);
 }
 // =========================================
