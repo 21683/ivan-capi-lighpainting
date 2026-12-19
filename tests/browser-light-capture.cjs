@@ -47,6 +47,34 @@ const { chromium, webkit } = require("playwright");
         const temporalDetected = LightCapture.extractNewLightFromPreviousFrame(
           currentTemporal, previousTemporal, 90
         );
+        const previousSingle = new ImageData(new Uint8ClampedArray([
+          8, 8, 8, 255, 8, 8, 8, 255, 8, 8, 8, 255,
+          8, 8, 8, 255, 8, 8, 8, 255, 8, 8, 8, 255,
+          8, 8, 8, 255, 8, 8, 8, 255, 8, 8, 8, 255
+        ]), 3);
+        const currentSingle = new ImageData(new Uint8ClampedArray([
+          8, 8, 8, 255, 8, 8, 8, 255, 8, 8, 8, 255,
+          8, 8, 8, 255, 176, 38, 214, 255, 8, 8, 8, 255,
+          8, 8, 8, 255, 8, 8, 8, 255, 8, 8, 8, 255
+        ]), 3);
+        const singleDetected = LightCapture.extractNewLightFromPreviousFrame(
+          currentSingle, previousSingle, 250
+        );
+
+        const compositeCanvas = document.createElement("canvas");
+        compositeCanvas.width = 1;
+        compositeCanvas.height = 1;
+        const compositeContext = compositeCanvas.getContext("2d", { willReadFrequently: true });
+        compositeContext.fillStyle = "rgb(24, 24, 24)";
+        compositeContext.fillRect(0, 0, 1, 1);
+        const sampleCanvas = document.createElement("canvas");
+        sampleCanvas.width = 1;
+        sampleCanvas.height = 1;
+        const sampleContext = sampleCanvas.getContext("2d");
+        sampleContext.putImageData(new ImageData(new Uint8ClampedArray([176, 38, 214, 255]), 1), 0, 0);
+        compositeContext.globalCompositeOperation = "source-over";
+        compositeContext.drawImage(sampleCanvas, 0, 0);
+        const composedRGB = Array.from(compositeContext.getImageData(0, 0, 1, 1).data);
 
         const canvas = document.getElementById("trace");
         canvas.width = 3;
@@ -62,6 +90,9 @@ const { chromium, webkit } = require("playwright");
           pixels: Array.from(roundTrip.data),
           temporalEligible: temporalDetected.eligiblePixels,
           temporalPixels: Array.from(currentTemporal.data),
+          singleEligible: singleDetected.eligiblePixels,
+          singlePixel: Array.from(currentSingle.data.slice(16, 20)),
+          composedRGB,
           crop: LightCapture.getCoverCrop(1920, 1080, 750, 1382)
         };
       });
@@ -79,6 +110,12 @@ const { chromium, webkit } = require("playwright");
         engineName + ": detector temporal conserva la traza coloreada y filtra el objeto oscuro");
       assert.deepEqual(result.temporalPixels.slice(16, 20), [0, 0, 0, 0],
         engineName + ": objeto oscuro en movimiento no se acumula");
+      assert.equal(result.singleEligible, 1,
+        engineName + ": conserva una muestra luminosa cromática de un solo píxel");
+      assert.deepEqual(result.singlePixel, [176, 38, 214, 255],
+        engineName + ": no altera el RGB de la muestra aislada");
+      assert.deepEqual(result.composedRGB, [176, 38, 214, 255],
+        engineName + ": source-over conserva el color de la muestra sin sumarle el fondo");
       assert.ok(result.crop.sx > 660 && result.crop.sx < 675,
         engineName + ": recorte cover vertical");
 
