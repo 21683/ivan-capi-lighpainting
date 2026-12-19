@@ -36,6 +36,18 @@ const { chromium, webkit } = require("playwright");
         const accumulated = makeImage(new Array(12).fill(0), 3);
         LightCapture.accumulateLight(accumulated, frame);
 
+        const previousTemporal = new ImageData(new Uint8ClampedArray([
+          10, 10, 10, 255, 10, 10, 10, 255, 10, 10, 10, 255,
+          10, 10, 10, 255, 10, 10, 10, 255, 10, 10, 10, 255
+        ]), 3);
+        const currentTemporal = new ImageData(new Uint8ClampedArray([
+          10, 10, 10, 255, 255, 34, 8, 255, 230, 48, 20, 255,
+          10, 10, 10, 255, 92, 68, 51, 255, 10, 10, 10, 255
+        ]), 3);
+        const temporalDetected = LightCapture.extractNewLightFromPreviousFrame(
+          currentTemporal, previousTemporal, 90
+        );
+
         const canvas = document.getElementById("trace");
         canvas.width = 3;
         canvas.height = 1;
@@ -48,6 +60,8 @@ const { chromium, webkit } = require("playwright");
           softEligible: softDetected.eligiblePixels,
           softPixels: Array.from(softFrame.data),
           pixels: Array.from(roundTrip.data),
+          temporalEligible: temporalDetected.eligiblePixels,
+          temporalPixels: Array.from(currentTemporal.data),
           crop: LightCapture.getCoverCrop(1920, 1080, 750, 1382)
         };
       });
@@ -61,6 +75,10 @@ const { chromium, webkit } = require("playwright");
         140, 40, 10, 255,
         240, 10, 2, 255
       ], engineName + ": RGB exacto tras Canvas");
+      assert.equal(result.temporalEligible, 2,
+        engineName + ": detector temporal conserva la traza coloreada y filtra el objeto oscuro");
+      assert.deepEqual(result.temporalPixels.slice(16, 20), [0, 0, 0, 0],
+        engineName + ": objeto oscuro en movimiento no se acumula");
       assert.ok(result.crop.sx > 660 && result.crop.sx < 675,
         engineName + ": recorte cover vertical");
 
