@@ -454,3 +454,16 @@ No se muestra un botón de galería/importación hasta que exista una función r
 - La preparación final de vídeo y foto ahora es independiente. Si iOS devuelve un contenedor no MP4, la app no ofrece ese vídeo, pero sí permite guardar la fotografía si se generó correctamente.
 - Si IndexedDB falla, la exportación al dispositivo ya se ha iniciado y no se repite, evitando descargas duplicadas.
 - Se añadieron pruebas E2E para estos caminos y para el espacio de la cabecera en 320 px. Los smoke checks estáticos también exigen la galería, la serialización IndexedDB, el orden de exportación dentro del gesto del usuario y los fallbacks. La corrección aún requiere una nueva ejecución CI satisfactoria en Chromium, WebKit y macOS antes de considerarla validada.
+
+
+## Animación de apertura con el logotipo original (19-12-2026)
+
+- Se incorpora una pantalla de apertura al cargar la PWA, antes de la bienvenida existente.
+- Usa la imagen del logotipo que ha proporcionado el usuario, incrustada como WebP dentro de `index.html`; no se redibujan ni sustituyen sus letras.
+- Un trazo luminoso cian/azul recorre una órbita alrededor del logotipo; después aparece la leyenda LIGHTPAINTING.
+- Duración aproximada: 3,9 segundos, con botón ENTRAR para saltarla.
+- Respeta `prefers-reduced-motion`; en ese modo presenta la marca sin animación prolongada.
+- La animación solo aparece al cargar el documento, no al navegar entre paneles dentro de la aplicación.
+- Se incrementa la caché del service worker a v12 para renovar la PWA instalada.
+- Prueba E2E añadida: comprueba la imagen original embebida, el rótulo, los dos trazos SVG y la acción para saltar.
+- Pendiente: ejecución CI Chromium/WebKit y validación visual/física en Android y Safari iOS. Esta animación no cambia la captura ni el detector de trazas.
