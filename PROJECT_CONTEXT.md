@@ -415,6 +415,7 @@ Se ha realizado una primera limpieza de la interfaz, sin alterar el motor de cap
 - El acceso **Ajustes** sustituye a la etiqueta opaca «FN».
 - Se ha retirado el selector «Captura de luz», que aparecía en pantalla pero no tenía conexión con el código de captura.
 - El control de velocidad se describe como frecuencia de muestreo de trazas, no como seguimiento de un emisor.
+- Se retiraron del HTML los botones duplicados de grabar/parar que permanecían ocultos; queda un único botón principal que alterna entre iniciar y detener, junto a Archivos, Borrar y Ajustes.
 - Se ha renovado la hoja de estilos con una estética de estudio fotográfico oscuro, jerarquía visual, panel inferior translúcido, botones táctiles, estados visibles, foco accesible y ajustes específicos para móvil estrecho y horizontal.
 - Se añadió una prueba E2E que comprueba etiquetas, controles obsoletos ausentes, tamaño táctil mínimo y ausencia de solapamiento a 320 px.
 
