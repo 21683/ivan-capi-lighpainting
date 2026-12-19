@@ -598,6 +598,7 @@ function processFrames(timestamp) {
 
 let recordingPreparationId = 0;
 let recordingPreparationTimer = null;
+let recordingPreparationResolve = null;
 let isPreparingRecording = false;
 
 function cancelRecordingPreparation() {
@@ -605,6 +606,11 @@ function cancelRecordingPreparation() {
   if (recordingPreparationTimer !== null) {
     clearInterval(recordingPreparationTimer);
     recordingPreparationTimer = null;
+  }
+  if (recordingPreparationResolve) {
+    const resolve = recordingPreparationResolve;
+    recordingPreparationResolve = null;
+    resolve(false);
   }
   if (isPreparingRecording) {
     isPreparingRecording = false;
@@ -619,22 +625,30 @@ function waitForTimer(seconds, preparationId) {
       resolve(preparationId === recordingPreparationId && !!cameraStream);
       return;
     }
+    let settled = false;
+    const finish = result => {
+      if (settled) return;
+      settled = true;
+      recordingPreparationResolve = null;
+      if (recordingPreparationTimer !== null) {
+        clearInterval(recordingPreparationTimer);
+        recordingPreparationTimer = null;
+      }
+      resolve(result);
+    };
+    recordingPreparationResolve = finish;
     let remaining = seconds;
     showMessage("Comenzamos en " + remaining);
     recordingPreparationTimer = setInterval(() => {
       if (preparationId !== recordingPreparationId || !cameraStream) {
-        clearInterval(recordingPreparationTimer);
-        recordingPreparationTimer = null;
-        resolve(false);
+        finish(false);
         return;
       }
       remaining--;
       if (remaining > 0) {
         showMessage("Comenzamos en " + remaining);
       } else {
-        clearInterval(recordingPreparationTimer);
-        recordingPreparationTimer = null;
-        resolve(true);
+        finish(true);
       }
     }, 1000);
   });
