@@ -86,23 +86,58 @@ function resizeCanvases() {
     return;
   }
 
+  // Conservamos una copia antes de cambiar las dimensiones: asignar width/height
+  // limpia el bitmap del canvas. La conversión cover mantiene las trazas y el
+  // encuadre base al girar el móvil, sin capturar a Iván como nuevo fondo.
+  const previousTrail = trailCanvas.width && trailCanvas.height
+    ? (() => {
+        const copy = document.createElement("canvas");
+        copy.width = trailCanvas.width;
+        copy.height = trailCanvas.height;
+        copy.getContext("2d").drawImage(trailCanvas, 0, 0);
+        return copy;
+      })()
+    : null;
+  const previousFirstFrame = firstFrame;
+  let previousBaseline = null;
+  if (baselineImageData) {
+    previousBaseline = document.createElement("canvas");
+    previousBaseline.width = baselineImageData.width;
+    previousBaseline.height = baselineImageData.height;
+    previousBaseline.getContext("2d").putImageData(baselineImageData, 0, 0);
+  }
+
   canvas.width = width;
   canvas.height = height;
-
   trailCanvas.width = width;
   trailCanvas.height = height;
-
-
   recordingCanvas.width = width;
   recordingCanvas.height = height;
 
   clearTrails();
 
-  firstFrame = null;
-  baselineImageData = null;
-
-  // El fotograma base se captura después de estabilizar la cámara.
-  // Si cambia la orientación, detectLights lo volverá a capturar al necesitarlo.
+  if (previousTrail) {
+    drawVideoCover(trailCtx, previousTrail, width, height);
+    trailImageData = trailCtx.getImageData(0, 0, width, height);
+  }
+  if (previousFirstFrame) {
+    firstFrame = document.createElement("canvas");
+    firstFrame.width = width;
+    firstFrame.height = height;
+    const baseContext = firstFrame.getContext("2d");
+    drawVideoCover(baseContext, previousFirstFrame, width, height);
+    baselineImageData = baseContext.getImageData(0, 0, width, height);
+  } else if (previousBaseline) {
+    const resizedBaseline = document.createElement("canvas");
+    resizedBaseline.width = width;
+    resizedBaseline.height = height;
+    const baselineContext = resizedBaseline.getContext("2d");
+    drawVideoCover(baselineContext, previousBaseline, width, height);
+    baselineImageData = baselineContext.getImageData(0, 0, width, height);
+  } else {
+    firstFrame = null;
+    baselineImageData = null;
+  }
 }
 
 function drawVideoCover(targetContext, source, targetWidth, targetHeight) {
@@ -199,6 +234,7 @@ async function startCamera() {
 // =========================================
 
 function stopCamera() {
+  cancelRecordingPreparation();
 
   if (isRecording) {
     stopRecording();
@@ -558,33 +594,46 @@ function processFrames(timestamp) {
 // TEMPORIZADOR
 // =========================================
 
-function waitForTimer(seconds) {
+let recordingPreparationId = 0;
+let recordingPreparationTimer = null;
+let isPreparingRecording = false;
 
+function cancelRecordingPreparation() {
+  recordingPreparationId++;
+  if (recordingPreparationTimer !== null) {
+    clearInterval(recordingPreparationTimer);
+    recordingPreparationTimer = null;
+  }
+  if (isPreparingRecording) {
+    isPreparingRecording = false;
+    recordButton.disabled = false;
+    recordingStatus.textContent = cameraStream ? "CAMARA ACTIVA" : "PREPARADO";
+  }
+}
+
+function waitForTimer(seconds, preparationId) {
   return new Promise(resolve => {
-
     if (seconds <= 0) {
-      resolve();
+      resolve(preparationId === recordingPreparationId && !!cameraStream);
       return;
     }
-
     let remaining = seconds;
-
     showMessage("Comenzamos en " + remaining);
-
-    const timer = setInterval(() => {
-
-      remaining--;
-
-      if (remaining > 0) {
-
-        showMessage("Comenzamos en " + remaining);
-
-      } else {
-
-        clearInterval(timer);
-        resolve();
+    recordingPreparationTimer = setInterval(() => {
+      if (preparationId !== recordingPreparationId || !cameraStream) {
+        clearInterval(recordingPreparationTimer);
+        recordingPreparationTimer = null;
+        resolve(false);
+        return;
       }
-
+      remaining--;
+      if (remaining > 0) {
+        showMessage("Comenzamos en " + remaining);
+      } else {
+        clearInterval(recordingPreparationTimer);
+        recordingPreparationTimer = null;
+        resolve(true);
+      }
     }, 1000);
   });
 }
@@ -617,61 +666,55 @@ function getVideoFormat() {
 // =========================================
 
 async function startRecording() {
-
   if (!cameraStream) {
     showMessage("Primero activa la cámara");
     return;
   }
+  if (isRecording || isPreparingRecording) return;
 
-  if (isRecording) return;
-
+  isPreparingRecording = true;
+  recordButton.disabled = true;
+  const preparationId = ++recordingPreparationId;
   const seconds = Number(timerControl.value);
+  const timerCompleted = await waitForTimer(seconds, preparationId);
 
-  await waitForTimer(seconds);
+  if (!timerCompleted || preparationId !== recordingPreparationId || !cameraStream) {
+    isPreparingRecording = false;
+    recordButton.disabled = false;
+    return;
+  }
 
+  isPreparingRecording = false;
   clearTrails();
-
   captureFirstFrame();
-
   recordedChunks = [];
 
-  const format = getVideoFormat();
-
   try {
-
+    const format = getVideoFormat();
     recordingCanvasStream = recordingCanvas.captureStream(20);
-
     const options = format ? { mimeType: format } : {};
-
-    recorder = new MediaRecorder(
-      recordingCanvasStream,
-      options
-    );
+    recorder = new MediaRecorder(recordingCanvasStream, options);
 
     recorder.ondataavailable = event => {
-
-      if (event.data && event.data.size > 0) {
-        recordedChunks.push(event.data);
-      }
+      if (event.data && event.data.size > 0) recordedChunks.push(event.data);
     };
-
     recorder.onstop = saveRecording;
-
     recorder.start(1000);
-
     isRecording = true;
-
-    recordButton.disabled = true;
     stopButton.disabled = false;
-
     recordingStatus.textContent = "GRABANDO";
-
     showMessage("Grabación iniciada");
-
   } catch (error) {
-
     console.error(error);
-
+    if (recordingCanvasStream) {
+      recordingCanvasStream.getTracks().forEach(track => track.stop());
+      recordingCanvasStream = null;
+    }
+    recorder = null;
+    isRecording = false;
+    recordButton.disabled = false;
+    stopButton.disabled = true;
+    recordingStatus.textContent = cameraStream ? "CAMARA ACTIVA" : "PREPARADO";
     showMessage("No se pudo iniciar la grabación");
   }
 }
@@ -681,28 +724,34 @@ async function startRecording() {
 // =========================================
 
 function stopRecording() {
-
+  if (isPreparingRecording) {
+    cancelRecordingPreparation();
+    showMessage("Temporizador cancelado");
+    return;
+  }
   if (!isRecording || !recorder) return;
 
   isRecording = false;
-
-  if (recorder.state !== "inactive") {
-    recorder.stop();
-  }
-
-  if (recordingCanvasStream) {
-
-    recordingCanvasStream.getTracks().forEach(track => {
-      track.stop();
-    });
-  }
-
-  recordButton.disabled = false;
+  recordButton.disabled = true;
   stopButton.disabled = true;
-
   recordingStatus.textContent = "FINALIZANDO";
 
-  showMessage("Preparando fotografía y vídeo");
+  // MediaRecorder emite dataavailable final antes de stop. Sus tracks se
+  // liberan en saveRecording, después de haber recibido ese último bloque.
+  if (recorder.state !== "inactive") {
+    try {
+      recorder.stop();
+    } catch (error) {
+      console.error("No se pudo finalizar MediaRecorder:", error);
+      if (recordingCanvasStream) recordingCanvasStream.getTracks().forEach(track => track.stop());
+      recordingCanvasStream = null;
+      recorder = null;
+      recordButton.disabled = false;
+      recordingStatus.textContent = cameraStream ? "CAMARA ACTIVA" : "PREPARADO";
+    }
+  } else {
+    saveRecording();
+  }
 }
 
 // =========================================
@@ -726,8 +775,14 @@ function saveRecording() {
 
   saveFinalPhoto();
 
-  recordingStatus.textContent = "PREPARADO";
-
+  if (recordingCanvasStream) {
+    recordingCanvasStream.getTracks().forEach(track => track.stop());
+    recordingCanvasStream = null;
+  }
+  recorder = null;
+  recordButton.disabled = false;
+  stopButton.disabled = true;
+  recordingStatus.textContent = cameraStream ? "CAMARA ACTIVA" : "PREPARADO";
   showMessage("Vídeo y fotografía guardados");
 }
 
@@ -881,3 +936,19 @@ window.addEventListener("pagehide", () => {
 });
 
 console.log("Iván Capi lighpainting preparado");
+
+
+// Al abandonar la página o ponerla en segundo plano de forma definitiva,
+// no dejamos temporizadores ni cámaras capturando sin control.
+window.addEventListener("pagehide", () => {
+  cancelRecordingPreparation();
+  if (isRecording) stopRecording();
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
+  }
+  if (recordingCanvasStream) {
+    recordingCanvasStream.getTracks().forEach(track => track.stop());
+    recordingCanvasStream = null;
+  }
+});
