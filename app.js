@@ -42,6 +42,9 @@ let workCtx = workCanvas.getContext("2d", {
   willReadFrequently: true
 });
 
+let replacementMaskCanvas = document.createElement("canvas");
+let replacementMaskCtx = replacementMaskCanvas.getContext("2d");
+
 let recordingCanvas = document.createElement("canvas");
 let recordingCtx = recordingCanvas.getContext("2d");
 
@@ -85,6 +88,9 @@ function resizeCanvases() {
 
   trailCanvas.width = width;
   trailCanvas.height = height;
+
+  replacementMaskCanvas.width = width;
+  replacementMaskCanvas.height = height;
 
   recordingCanvas.width = width;
   recordingCanvas.height = height;
@@ -323,21 +329,36 @@ function detectLights() {
     workCanvas.width,
     workCanvas.height
   );
+  const replacementMask = workCtx.createImageData(
+    workCanvas.width,
+    workCanvas.height
+  );
 
-  // El filtro solo decide si una muestra supera el umbral.
-  // Los canales RGB originales no se retocan y no se añade glow.
+  // RGB conserva la muestra real. La máscara binaria solo señala qué
+  // posiciones reciben una muestra luminosa nueva en este fotograma.
   LightCapture.applyThreshold(
     image,
-    Number(sensitivityControl.value)
+    Number(sensitivityControl.value),
+    replacementMask
   );
 
   workCtx.putImageData(image, 0, 0);
+  replacementMaskCtx.putImageData(replacementMask, 0, 0);
 
-  // La muestra real sustituye el píxel anterior. No se suman exposiciones,
-  // no se dibujan círculos y no se inventan segmentos entre posiciones.
+  // Se reemplaza únicamente el píxel que vuelve a recibir luz. Así la
+  // traza persiste cuando la fuente se mueve, pero la mezcla repetida de
+  // fotogramas no aumenta artificialmente su opacidad o intensidad.
   trailCtx.globalAlpha = 1;
-  trailCtx.globalCompositeOperation = "source-over";
+  trailCtx.globalCompositeOperation = "destination-out";
   trailCtx.filter = "none";
+  trailCtx.drawImage(
+    replacementMaskCanvas,
+    0, 0,
+    trailCanvas.width,
+    trailCanvas.height
+  );
+
+  trailCtx.globalCompositeOperation = "source-over";
   trailCtx.drawImage(
     workCanvas,
     0, 0,
