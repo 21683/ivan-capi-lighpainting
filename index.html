@@ -35,11 +35,11 @@
       </div>
 
       <div class="main-buttons">
-        <button id="galleryButton" class="control-button" type="button">
-          <span>▧</span><small>Galería</small>
+        <button id="galleryButton" class="control-button" type="button" aria-label="Importar fotos o vídeos">
+          <span aria-hidden="true">▧</span><small>Importar</small>
         </button>
-        <button id="cameraButton" class="record-button" type="button">
-          <span>●</span><small>Cámara</small>
+        <button id="cameraButton" class="record-button" type="button" aria-label="Iniciar grabación">
+          <span aria-hidden="true">●</span><small>Grabar</small>
         </button>
         <button id="recordButton" class="control-button" type="button">
           <span>▶</span><small>Grabar</small>
@@ -47,8 +47,8 @@
         <button id="stopButton" class="control-button" type="button" disabled>
           <span>■</span><small>Parar</small>
         </button>
-        <button id="settingsButton" class="control-button" type="button">
-          <span>⚙</span><small>FN</small>
+        <button id="settingsButton" class="control-button" type="button" aria-label="Abrir ajustes">
+          <span aria-hidden="true">⚙</span><small>Ajustes</small>
         </button>
       </div>
     </section>
@@ -60,12 +60,6 @@
       <select id="trailMode">
         <option value="continuous">Línea continua</option>
         <option value="natural">Estela natural</option>
-      </select>
-
-      <label for="captureMode">Captura de luz</label>
-      <select id="captureMode">
-        <option value="source">Solo fuente luminosa</option>
-        <option value="environment">Fuente y luz proyectada</option>
       </select>
 
       <label for="sensitivity">Sensibilidad de luz</label>
