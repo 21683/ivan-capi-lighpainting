@@ -6,10 +6,10 @@ Construir una PWA de lightpainting que permita a Iván enseñar y demostrar la t
 ## Requisitos fundamentales
 1. Al comenzar una toma, capturar el primer fotograma y usarlo como fondo fijo.
 2. Bloquear exposición y otros parámetros de cámara cuando el dispositivo y el navegador lo permitan. No afirmar que el bloqueo está garantizado en todos los equipos.
-3. Acumular las fuentes luminosas reales que se mueven delante de la cámara.
+3. Acumular la luz nueva real que aparece después de la primera captura, incluidos los reflejos auténticos sobre manos, artista, herramientas u objetos; no acumular el mero movimiento ni las siluetas que este deja.
 4. Conservar píxeles y muestras RGB completos: forma, anchura, longitud, diámetro, color, intensidad, gradaciones y textura. No sustituir la luz por puntos, centros, líneas, círculos ni geometría artificial.
 5. Evitar pérdidas cuando la luz se mueve rápido o se detiene.
-6. Excluir manos, brazos, personas, herramientas y objetos manipuladores del resultado. La exclusión existente se considera una función protegida: no alterar sus filtros sin entenderlos y validar el efecto.
+6. No acumular manos, brazos, personas, herramientas u objetos por el mero hecho de moverse delante de la cámara cuando no reciben luz nueva. Si una luz real incide y se refleja en ellos, conservar ese reflejo: es parte de la luz creada y de la escena. No aplicar filtros semánticos ni reglas por tono de piel/forma que puedan borrar reflejos o trazas auténticas.
 7. Producir dos salidas independientes:
    - Vídeo del proceso: fotograma inicial fijo y aparición progresiva de la luz acumulada. No debe mostrar la cámara en directo ni a las personas que manipulan la luz.
    - Fotografía final: fondo inicial intacto más la totalidad de la luz acumulada.
@@ -90,7 +90,7 @@ La aplicación completa debe diseñarse, implementarse y validarse para funciona
 - Mantener coherentes el encuadre, el recorte, el zoom, la orientación vertical/horizontal y las coordenadas de análisis/acumulación/exportación. Un cambio de orientación durante una toma no debe desalinear el fondo, la luz acumulada, el vídeo y la fotografía.
 - Comprobar rendimiento, memoria y estabilidad con resoluciones y duraciones realistas en dispositivos de ambas plataformas.
 - Verificar que la fotografía y el vídeo exportados se generan correctamente, conservan color/calidad y se pueden abrir/compartir en Android e iOS.
-- La detección y acumulación de luz, así como la exclusión protegida de manos, personas y herramientas, deben mantener un comportamiento coherente en ambos sistemas. No modificar esa exclusión como atajo para resolver diferencias entre plataformas.
+- La detección y acumulación deben mantener el criterio artístico en ambos sistemas: el movimiento no iluminado no debe dejar siluetas residuales; la luz nueva reflejada sobre manos, artista, herramientas u objetos sí debe conservarse. No usar filtros por piel/forma ni borrar reflejos auténticos.
 - Antes de declarar una función validada, probarla en dispositivos físicos Android e iOS y registrar modelo/dispositivo, versión del sistema, navegador/PWA, pasos y resultado. Si solo se ha revisado el código o probado en una plataforma, indicarlo expresamente como pendiente de validación multiplataforma.
 
 Este requisito se aplica a todos los cambios presentes y futuros. No integrar en `main` ni marcar el proyecto como terminado mientras falte la validación real en cualquiera de las dos plataformas.
@@ -421,7 +421,7 @@ Se ha realizado una primera limpieza de la interfaz, sin alterar el motor de cap
 
 Esta revisión visual todavía no equivale a aprobación final de diseño: falta revisar capturas reales en Android y Safari/iOS, y verificar que los paneles no tapan información ni controles en dispositivos físicos.
 
-**Reserva funcional independiente:** el clasificador actual trabaja por píxel y no dispone de segmentación semántica de manos/personas/herramientas. Una mano iluminada que cambie respecto al fondo y supere brillo/saturación puede convertirse en muestra acumulada. No se debe intentar corregirlo con una regla simple de tono de piel, porque podría borrar luces ámbar y naranjas. Esta separación sigue siendo un requisito pendiente de resolver y probar antes del OK de uso real.
+**Criterio artístico aclarado:** el artista o una mano que pasan sin recibir luz nueva no deben dejar una silueta acumulada; si un reflejo auténtico ilumina esa mano, herramienta u objeto, el reflejo sí se conserva. No se aplicarán filtros por tono de piel, forma o etiqueta semántica que puedan borrar luz real. El detector actual es por píxel y no puede distinguir de forma universal, en todos los fondos y exposiciones, piel iluminada por ambiente de una fuente luminosa: hay que probar casos representativos, documentar límites y no prometer una separación perfecta que la imagen RGB no permita.
 
 
 ### Función de cada control principal
@@ -499,3 +499,16 @@ La posible publicación no altera el orden de trabajo acordado: primero pruebas 
 - El error no señala un fallo de la apertura ni de la aplicación; es una discrepancia entre la versión real de caché y el valor esperado por el test.
 - Corregida la aserción para comprobar v13 en el commit `cd3a61e9a7e53a670655cac8bfdcb727d929eda1`.
 - Pendiente: ejecutar de nuevo CI y confirmar Ubuntu/macOS completos. La validación de navegador por sí sola no cierra esta incidencia.
+
+
+## Criterio de movimiento no iluminado y reflejos auténticos (19-12-2026)
+
+La primera fotografía es la referencia fija e inalterable. A partir de ella se añade únicamente luz nueva real:
+
+- Si el artista, una mano o una herramienta pasan sin recibir luz nueva, su movimiento no debe quedar registrado como una silueta o estela.
+- Si una fuente de luz rebota en la mano, el artista, una herramienta o cualquier objeto, ese reflejo sí se conserva con su color, forma, intensidad y textura capturados. No es un artefacto que haya que borrar: es luz real de la escena.
+- No se permiten filtros por tono de piel, color cálido, forma o clasificación semántica que puedan eliminar reflejos o trazas auténticas.
+- Se añadió una prueba E2E sintética con una silueta neutra en movimiento y un reflejo cálido real. Comprueba que la muestra neutra no se acumula y que el reflejo conserva sus RGB. Es una prueba acotada del comportamiento del detector, no demuestra que cualquier mano de cualquier tono o iluminación vaya a rechazarse.
+- Si una prueba no representa el caso artístico real, se revisa el escenario y se repite; no se fuerza una conclusión para hacerla pasar. Si el código falla, se corrige y se repite la batería. Los resultados se registran tal como son.
+- Límite conocido: una cámara RGB no siempre puede inferir si un píxel cálido/brillante procede de piel bajo luz ambiente o de luz reflejada. Los casos ambiguos requieren pruebas visuales controladas y, si la información capturada no basta, deben documentarse como limitación en vez de ocultarse con filtros destructivos.
+
