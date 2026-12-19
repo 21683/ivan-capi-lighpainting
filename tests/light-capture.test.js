@@ -152,6 +152,25 @@ test("rechaza dimensiones inválidas para el recorte de cámara", () => {
 });
 
 
+test("la sensibilidad convierte el control heredado en un umbral de aportación útil", () => {
+  const { getContributionThreshold } = require("../light-capture.js");
+  assert.equal(getContributionThreshold(10), 18);
+  assert.equal(getContributionThreshold(90), 13);
+  assert.equal(getContributionThreshold(250), 2);
+});
+
+test("captura gradaciones suaves por encima del umbral sin alterar sus RGB", () => {
+  const { extractNewLight } = require("../light-capture.js");
+  const baseline = image([[30, 30, 30, 255], [30, 30, 30, 255], [30, 30, 30, 255]]);
+  const frame = image([[42, 34, 31, 255], [46, 36, 32, 255], [60, 42, 35, 255]]);
+  const result = extractNewLight(frame, baseline, 90);
+  assert.equal(result.eligiblePixels, 2);
+  assert.deepEqual(Array.from(frame.data), [
+    0, 0, 0, 0,
+    16, 6, 2, 255,
+    30, 12, 5, 255
+  ]);
+});
 test("no registra como luz nueva los píxeles brillantes que ya estaban en el fondo", () => {
   const baseline = image([[220, 210, 200, 255], [30, 30, 30, 255]]);
   const frame = image([[220, 210, 200, 255], [30, 30, 30, 255]]);
