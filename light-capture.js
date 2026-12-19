@@ -203,7 +203,10 @@
 
     const value = Math.max(10, Math.min(250, Number(sensitivity) || 90));
     const threshold = getContributionThreshold(value);
-    const brightnessThreshold = Math.max(105, Math.min(225, 190 - (value - 10) * 0.58));
+    // La referencia artística contiene trazas cromáticas débiles además de núcleos intensos.
+    // Bajamos el umbral absoluto de escena sin permitir que el control llegue por debajo
+    // de 105, donde el test de movimiento oscuro deja de estar separado.
+    const brightnessThreshold = Math.max(105, Math.min(145, 145 - (value - 10) * 0.25));
     const pixels = imageData.data;
     const previous = previousImageData.data;
     const output = new Uint8ClampedArray(pixels.length);
