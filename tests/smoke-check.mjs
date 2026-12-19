@@ -65,3 +65,20 @@ assert.ok(e2e.includes("el detector Canvas real acumula una luz que aparece, se 
 assert.ok(e2e.includes("el detector Canvas real rechaza ruido aislado débil y conserva un punto intenso"), "Falta la prueba de ruido aislado");
 assert.ok(e2e.includes("desplazamiento rápido sin inventar el trayecto intermedio"), "Falta la prueba de movimiento rápido muestreado");
 assert.ok(e2e.includes("conserva el gradiente RGB y el grosor"), "Falta la prueba de conservación del gradiente RGB y el grosor de traza");
+
+assert.ok(html.includes('id="galleryButton"'), "Falta el acceso directo a la galería");
+assert.ok(app.includes("function createGalleryDialog()"), "Falta la interfaz de la galería interna");
+assert.ok(app.includes("function openGallery()"), "Falta la apertura de la galería");
+assert.ok(app.includes("function openGalleryDatabase()"), "Falta el almacenamiento IndexedDB de la galería");
+assert.ok(app.includes("function blobToArrayBuffer(blob)"), "Falta la serialización interoperable para IndexedDB/WebKit");
+assert.ok(app.includes("async function saveGalleryItems(items)"), "Falta el guardado persistente de los archivos");
+assert.ok(app.includes("async function readGalleryItems()"), "Falta la recuperación de archivos guardados");
+assert.ok(app.includes("function updateSaveDialogOptions()"), "El diálogo debe mostrar solo las opciones de archivos disponibles");
+const saveHandler = app.match(/async function handleSaveChoice\(choice\) \{[\s\S]*?\n\}/)?.[0] || "";
+assert.ok(saveHandler.indexOf("items.forEach(item => downloadFile(item.blob, item.name));") >= 0, "Falta iniciar las descargas al elegir guardar");
+assert.ok(saveHandler.indexOf("items.forEach(item => downloadFile(item.blob, item.name));") < saveHandler.indexOf("await saveGalleryItems(items)"), "Las descargas deben iniciarse dentro del gesto del usuario, antes de esperar IndexedDB");
+assert.ok(sw.includes("ivan-capi-lightpainting-v11"), "La caché PWA no incluye la versión de la galería");
+assert.ok(e2e.includes("la galería interna conserva foto y vídeo"), "Falta la prueba de persistencia de la galería");
+assert.ok(e2e.includes("inicia las descargas durante el gesto de guardar"), "Falta la prueba de activación del usuario para descargas");
+assert.ok(e2e.includes("si el vídeo no es compatible con iOS"), "Falta la prueba de recuperación de fotografía si falla el vídeo iOS");
+assert.ok(e2e.includes("si falla IndexedDB, mantiene la descarga"), "Falta la prueba de fallback de almacenamiento");
