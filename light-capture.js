@@ -17,7 +17,6 @@
 
     const threshold = Math.max(0, Math.min(254, Number(sensitivity) || 0));
     const pixels = imageData.data;
-    const range = 255 - threshold;
     let eligiblePixels = 0;
 
     for (let i = 0; i < pixels.length; i += 4) {
@@ -32,10 +31,10 @@
           replacementMask.data[i + 3] = 0;
         }
       } else {
-        // La transparencia conserva gradaciones de intensidad. RGB no se
-        // modifica; la máscara separada marca la posición para reemplazar
-        // la muestra anterior sin acumular opacidad entre fotogramas.
-        pixels[i + 3] = Math.round(((brightness - threshold) / range) * 255);
+        // La cámara ya codifica la intensidad en RGB. No la multiplicamos
+        // otra vez por alfa: eso oscurecería dos veces cada muestra y haría
+        // desaparecer trazos débiles. El umbral solo decide inclusión.
+        pixels[i + 3] = 255;
         if (replacementMask) {
           replacementMask.data[i] = 255;
           replacementMask.data[i + 1] = 255;
