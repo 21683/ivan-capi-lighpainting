@@ -467,3 +467,18 @@ No se muestra un botón de galería/importación hasta que exista una función r
 - Se incrementa la caché del service worker a v12 para renovar la PWA instalada.
 - Prueba E2E añadida: comprueba la imagen original embebida, el rótulo, los dos trazos SVG y la acción para saltar.
 - Pendiente: ejecución CI Chromium/WebKit y validación visual/física en Android y Safari iOS. Esta animación no cambia la captura ni el detector de trazas.
+
+
+## Objetivo de producto y posible publicación pública
+
+La aplicación se prepara como regalo para Iván Capi. En el momento de la entrega, Iván será quien decida sobre su uso, evolución, distribución y posible publicación. Si decide publicarla en Google Play y en la App Store, el proyecto deberá estar preparado para una presentación profesional y una revisión real de los requisitos de ambas tiendas; no basta con que funcione como PWA en un navegador.
+
+Criterios de calidad para esa posible publicación:
+- Experiencia visual y de uso memorable, coherente con la identidad artística real de Iván y con la apertura de logotipo dibujado mediante sus trazas luminosas.
+- Funciones completas, controles claros, accesibilidad, rendimiento, estabilidad, gestión de errores y comportamiento consistente en dispositivos compatibles.
+- Validación específica en Android e iOS, incluidos cámara, permisos, grabación, reproducción, exportación, almacenamiento, orientación y ciclo de vida.
+- Preparar, cuando Iván lo decida, los elementos de publicación: política de privacidad y tratamiento de datos, declaraciones de permisos, fichas de tienda, iconos, capturas, descripción, soporte, firma, identificadores y builds nativos/PWA según la vía elegida.
+- Revisar los requisitos vigentes de Google Play y Apple App Store en el momento de publicar. No afirmar que la app está aprobada ni que cumple una política sin comprobarla.
+- La decisión de publicar, las cuentas de desarrollador, la titularidad y las credenciales corresponderán a Iván. No publicar, transferir ni incurrir en costes sin su autorización expresa.
+
+La posible publicación no altera el orden de trabajo acordado: primero pruebas automatizadas y correcciones; después OK para prueba física Android; validación iOS con el nivel de evidencia documentado; y solo tras conformidad, preparar empaquetado y, si Iván lo decide, el proceso de publicación. La calidad objetivo es la de un producto que pueda presentarse con orgullo, no una demo que solo impresione en una captura de pantalla.
