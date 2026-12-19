@@ -1,3 +1,7 @@
+:root {
+  --gold: #f0c66f;
+}
+
 
 /* ==================================
    IVAN CAPI LIGHTPAINTING
@@ -441,4 +445,97 @@ input[type="range"] {
   .trace-stroke { stroke-dashoffset:0; animation:none !important; }
   .trace-finish { opacity:1; animation:none !important; }
   .brand-caption { opacity:1; animation:none; }
+}
+
+
+/* Pulido de interfaz: contraste, tacto y navegación accesible */
+button,
+select,
+input {
+  font: inherit;
+}
+
+button {
+  touch-action: manipulation;
+  transition: transform .16s ease, border-color .16s ease, background-color .16s ease, box-shadow .16s ease;
+}
+
+button:not(:disabled):active {
+  transform: translateY(1px) scale(.98);
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid #f0c66f;
+  outline-offset: 3px;
+}
+
+.status {
+  padding: 7px 10px;
+  border: 1px solid rgba(183,255,202,.22);
+  border-radius: 999px;
+  background: rgba(5,16,19,.52);
+  white-space: nowrap;
+}
+
+.control-button {
+  flex: 1 1 0;
+  max-width: 76px;
+  background: linear-gradient(160deg, rgba(28,39,58,.92), rgba(8,14,25,.92));
+  border-color: rgba(190,218,255,.2);
+  box-shadow: 0 8px 22px rgba(0,0,0,.2);
+}
+
+.control-button:active:not(:disabled) {
+  border-color: rgba(240,198,111,.75);
+}
+
+.record-button {
+  flex: 0 0 72px;
+  background: radial-gradient(circle at 50% 40%, #ff5864, #c9152b 72%);
+}
+
+.settings-panel {
+  overscroll-behavior: contain;
+  box-shadow: 0 24px 70px rgba(0,0,0,.55);
+}
+
+.welcome-subtitle,
+.welcome-signoff {
+  color: var(--gold);
+}
+
+@media (max-width: 360px) {
+  .controls {
+    padding-left: 7px;
+    padding-right: 7px;
+  }
+  .main-buttons {
+    gap: 4px;
+  }
+  .control-button {
+    min-width: 0;
+    min-height: 50px;
+    padding: 5px 2px;
+  }
+  .control-button small {
+    font-size: 8px;
+  }
+  .record-button {
+    flex-basis: 60px;
+    width: 60px;
+    height: 60px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
 }
