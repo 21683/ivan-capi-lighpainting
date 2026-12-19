@@ -1744,6 +1744,7 @@ test("la apertura revela el logotipo original mediante trazas y permite entrar a
   expect(decoded.height).toBe(300);
   await expect(intro.locator(".brand-caption")).toHaveText("LIGHTPAINTING");
   await expect(intro.locator(".brand-trace-svg .trace-stroke")).toHaveCount(14);
+  await expect(intro.locator(".brand-trace-svg .trace-finish")).toHaveCount(1);
   await expect(intro.locator(".brand-orbit")).toHaveCount(0);
   const firstTrace = await intro.locator(".trace-1").evaluate(node => getComputedStyle(node).animationName);
   expect(firstTrace).toBe("trace-draw");
