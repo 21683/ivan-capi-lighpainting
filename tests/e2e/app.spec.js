@@ -1578,6 +1578,21 @@ test("el diálogo de fin de captura ofrece foto, vídeo, ambos y descarte", asyn
   const dialog = page.locator("#saveDialog");
   await expect(dialog.locator('[data-save="photo"]')).toContainText("Guardar solo fotografía");
   await expect(dialog.locator('[data-save="video"]')).toContainText("Guardar solo vídeo");
-  await expect(dialog.locator('[data-save="both"]')).toContainText("Guardar vídeo y fotografía");
+  await expect(dialog.locator('[data-save="both"]')).toContainText("Guardar foto y vídeo");
   await expect(dialog.locator('[data-save="discard"]')).toContainText("Descartar toma");
+});
+
+
+test("oculta opciones de guardado para archivos que no se han podido generar", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    pendingVideoBlob = new Blob(["video"], { type: "video/webm" });
+    pendingPhotoBlob = null;
+    createSaveDialog();
+    updateSaveDialogOptions();
+    document.getElementById("saveDialog").classList.add("visible");
+  });
+  await expect(page.locator('#saveDialog [data-save="video"]')).toBeVisible();
+  await expect(page.locator('#saveDialog [data-save="photo"]')).toBeHidden();
+  await expect(page.locator('#saveDialog [data-save="both"]')).toBeHidden();
 });
