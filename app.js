@@ -21,8 +21,6 @@ const message = document.getElementById("message");
 
 const zoomControl = document.getElementById("zoom");
 const sensitivityControl = document.getElementById("sensitivity");
-const trailMode = document.getElementById("trailMode");
-const captureMode = document.getElementById("captureMode");
 const timerControl = document.getElementById("timer");
 const galleryInput = document.getElementById("galleryInput");
 
