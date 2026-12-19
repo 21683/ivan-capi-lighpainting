@@ -432,3 +432,13 @@ test("el estimador rechaza fotogramas con dimensiones declaradas incompatibles",
   const current = sizedImage(1, 2, [[255, 0, 0, 255], [0, 0, 0, 255]]);
   assert.throws(() => extractLightContributionFromPreviousFrame(current, previous, 90), TypeError);
 });
+
+
+test("el estimador lineal sigue ignorando objetos oscuros en movimiento", () => {
+  const { extractLightContributionFromPreviousFrame } = require("../light-capture.js");
+  const previous = sizedImage(1, 1, [[10, 10, 10, 255]]);
+  const current = sizedImage(1, 1, [[92, 68, 51, 255]]);
+  const result = extractLightContributionFromPreviousFrame(current, previous, 90);
+  assert.equal(result.eligiblePixels, 0);
+  assert.deepEqual(Array.from(current.data), [0, 0, 0, 0]);
+});
