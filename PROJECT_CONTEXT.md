@@ -253,3 +253,13 @@ Se traslada ese criterio de captación a `LightCapture.extractNewLightFromPrevio
 Se añadieron cinco pruebas dirigidas: objeto oscuro que cruza la escena, elemento brillante fijo, traza coloreada fina, destello blanco aislado y cambio de color insuficientemente brillante. Estas pruebas verifican reglas sintéticas, no certifican aún una sesión real. Un objeto no luminoso que sea muy brillante, saturado y cambie entre fotogramas todavía puede parecer una fuente luminosa a un detector RGB de una sola cámara; separar todos esos casos sin descartar reflejos reales requiere evidencia visual real y ajuste, no una promesa absoluta.
 
 Alcance estricto: no se modifican cámara, vídeo, guardado iOS/Android, temporizador, interfaz, intro ni saludo en esta tarea. No se toca `main`; no se empaqueta ni se fusiona.
+
+
+## Ajuste de fidelidad de muestras y composición (19-12-2026)
+
+Se han corregido dos pérdidas de fidelidad dentro del único alcance de esta tanda (captación de luces):
+
+- El detector temporal ya no elimina píxeles cromáticos aislados por una regla espacial de vecindad. Una muestra de un solo píxel puede pertenecer a un destello o a una traza extremadamente fina; se conserva si cumple los criterios temporales de brillo y cambio RGB. No se engrosa, interpola ni rellena.
+- Las capas de muestra se componen con `source-over`, no con `lighter`. El detector almacena el RGB completo real de cada píxel admitido, no un incremento de luz aislado. La suma aditiva volvía a sumar el fondo y podía saturar o alterar el color de la muestra. La composición ahora conserva el RGB capturado en el vídeo y en la foto final.
+
+Se añadieron pruebas unitarias para una muestra cromática aislada de un píxel y para una gradación RGB de cuatro muestras contiguas. La ejecución CI previa (run 50441010020, commit 1789fb46376710b60d161877c0efe5e18a42c004) aprobó la versión anterior del detector; **no valida estos cambios posteriores**. La rama debe volver a ejecutar CI y las secuencias reales deben revisarse visualmente. No se toca cámara, grabación, guardado, interfaz, temporizador, intro ni saludo; no se fusiona ni se empaqueta.
