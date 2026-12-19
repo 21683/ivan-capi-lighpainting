@@ -7,9 +7,12 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  function applyThreshold(imageData, sensitivity) {
+  function applyThreshold(imageData, sensitivity, replacementMask) {
     if (!imageData || !imageData.data || imageData.data.length % 4 !== 0) {
       throw new TypeError("Se necesita un ImageData válido");
+    }
+    if (replacementMask && (!replacementMask.data || replacementMask.data.length !== imageData.data.length)) {
+      throw new TypeError("La máscara debe tener las mismas dimensiones que ImageData");
     }
 
     const threshold = Math.max(0, Math.min(254, Number(sensitivity) || 0));
@@ -22,11 +25,23 @@
 
       if (brightness <= threshold) {
         pixels[i + 3] = 0;
+        if (replacementMask) {
+          replacementMask.data[i] = 0;
+          replacementMask.data[i + 1] = 0;
+          replacementMask.data[i + 2] = 0;
+          replacementMask.data[i + 3] = 0;
+        }
       } else {
-        // La transparencia conserva gradaciones de intensidad en lugar de
-        // convertir cada muestra que supera el umbral en un bloque opaco.
-        // RGB permanece intacto: no se colorea, suaviza ni inventa la traza.
+        // La transparencia conserva gradaciones de intensidad. RGB no se
+        // modifica; la máscara separada marca la posición para reemplazar
+        // la muestra anterior sin acumular opacidad entre fotogramas.
         pixels[i + 3] = Math.round(((brightness - threshold) / range) * 255);
+        if (replacementMask) {
+          replacementMask.data[i] = 255;
+          replacementMask.data[i + 1] = 255;
+          replacementMask.data[i + 2] = 255;
+          replacementMask.data[i + 3] = 255;
+        }
         eligiblePixels++;
       }
     }
