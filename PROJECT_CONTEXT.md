@@ -512,3 +512,12 @@ La primera fotografía es la referencia fija e inalterable. A partir de ella se 
 - Si una prueba no representa el caso artístico real, se revisa el escenario y se repite; no se fuerza una conclusión para hacerla pasar. Si el código falla, se corrige y se repite la batería. Los resultados se registran tal como son.
 - Límite conocido: una cámara RGB no siempre puede inferir si un píxel cálido/brillante procede de piel bajo luz ambiente o de luz reflejada. Los casos ambiguos requieren pruebas visuales controladas y, si la información capturada no basta, deben documentarse como limitación en vez de ocultarse con filtros destructivos.
 
+
+
+## Diagnóstico adicional: mano sin luz nueva (19-12-2026)
+
+Se añadió un escenario E2E explícito con un bloque de tono piel (RGB 198,145,112) que atraviesa un fondo oscuro sin que se añada iluminación. El objetivo es comprobar la limitación del clasificador actual: como decide por brillo, saturación y diferencia frente al fondo inicial, puede clasificar esos píxeles de piel como si fueran luz nueva. La prueba registra ese comportamiento actual como diagnóstico; que pase no significa que el requisito artístico esté satisfecho.
+
+No se ha introducido un filtro de tono de piel ni una exclusión por forma: ambas soluciones podrían borrar reflejos cálidos reales y trazas del artista. El problema requiere una estrategia que use información temporal/espacial adicional y que se contraste con escenas representativas. Si no existe información suficiente en los fotogramas RGB para distinguir una mano iluminada por el ambiente de un reflejo real, se documentará esa ambigüedad en vez de falsear una garantía.
+
+La prueba anterior de silueta gris neutra y reflejo cálido tampoco cubre por sí sola el caso de piel. Los escenarios se mantienen separados para no confundir el rechazo de movimiento neutro con la preservación de luz reflejada.
