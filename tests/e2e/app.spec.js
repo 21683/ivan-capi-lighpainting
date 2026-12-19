@@ -45,7 +45,6 @@ test("muestra la dedicatoria en el primer inicio y la recuerda al continuar", as
 test("los controles visibles tienen nombres claros, acciones únicas y espacio táctil", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/");
-  await expect(page.locator("#galleryButton")).toContainText("Archivos");
   await expect(page.locator("#cameraButton")).toContainText("Grabar");
   await expect(page.locator("#settingsButton")).toContainText("Ajustes");
   await expect(page.locator("#clearButton")).toBeVisible();
@@ -60,7 +59,7 @@ test("los controles visibles tienen nombres claros, acciones únicas y espacio t
       return { label: button.innerText, x: rect.x, right: rect.right, y: rect.y, bottom: rect.bottom, width: rect.width, height: rect.height };
     })
   );
-  expect(layout.length).toBe(4);
+  expect(layout.length).toBe(3);
   for (const button of layout) {
     expect(button.width).toBeGreaterThanOrEqual(44);
     expect(button.height).toBeGreaterThanOrEqual(44);
@@ -83,7 +82,6 @@ test("carga la interfaz y degrada correctamente si se deniega la cámara", async
   await page.goto("/");
   await expect(page.locator("#app")).toBeVisible();
   await expect(page.locator("#cameraButton")).toBeVisible();
-  await expect(page.locator("#galleryButton")).toBeVisible();
   await expect(page.locator("#settingsButton")).toBeVisible();
   await expect(page.locator("#recordingStatus")).toHaveText("SIN CAMARA", { timeout: 5000 });
   await expect(page.locator("#message")).toContainText("permisos");
