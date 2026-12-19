@@ -48,7 +48,8 @@ test("los controles visibles tienen nombres claros, acciones únicas y espacio t
   await expect(page.locator("#cameraButton")).toContainText("Grabar");
   await expect(page.locator("#clearButton")).toContainText("Borrar");
   await expect(page.locator("#settingsButton")).toContainText("Ajustes");
-  await expect(page.locator("#galleryButton")).toHaveCount(0);
+  await expect(page.locator("#galleryButton")).toBeVisible();
+  await expect(page.locator("#galleryButton")).toContainText("Galería");
   await expect(page.locator("#galleryInput")).toHaveCount(0);
   await expect(page.locator("#settingsPanel")).toContainText("Ajustes de captura");
   await expect(page.locator("#captureMode")).toHaveCount(0);
@@ -1513,4 +1514,51 @@ test("la fotografía final conserva la barra larga al componer las trazas sobre 
     minX: 220, minY: 76, maxX: 339, maxY: 79,
     count: 120 * 4, background: [12, 24, 36, 255]
   });
+});
+
+
+test("la galería interna conserva foto y vídeo y permite volver a abrirlos", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async () => {
+    await saveGalleryItems([
+      { name: "Ivan-Capi-901.png", kind: "photo", blob: new Blob(["photo"], { type: "image/png" }) },
+      { name: "Ivan-Capi-901.webm", kind: "video", blob: new Blob(["video"], { type: "video/webm" }) }
+    ]);
+    const items = await readGalleryItems();
+    return items.map(item => ({ name: item.name, kind: item.kind, type: item.blob.type }));
+  });
+  expect(result).toEqual(expect.arrayContaining([
+    { name: "Ivan-Capi-901.png", kind: "photo", type: "image/png" },
+    { name: "Ivan-Capi-901.webm", kind: "video", type: "video/webm" }
+  ]));
+  await page.locator("#galleryButton").click();
+  await expect(page.locator("#galleryDialog")).toBeVisible();
+  await expect(page.locator("#galleryItems")).toContainText("Ivan-Capi-901.png");
+  await expect(page.locator("#galleryItems")).toContainText("Ivan-Capi-901.webm");
+  await expect(page.locator("#galleryItems a")).toHaveCount(4);
+  await page.locator("#closeGallery").click();
+  await expect(page.locator("#galleryDialog")).toBeHidden();
+});
+
+test("al detener y elegir guardar ambos, conserva los dos archivos y exporta ambos", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async () => {
+    const originalDownload = downloadFile;
+    const exported = [];
+    window.downloadFile = (blob, name) => exported.push({ name, type: blob.type });
+    pendingVideoBlob = new Blob(["video"], { type: "video/mp4" });
+    pendingPhotoBlob = new Blob(["photo"], { type: "image/png" });
+    createSaveDialog();
+    document.querySelector('#saveDialog [data-save="both"]').click();
+    await new Promise(resolve => setTimeout(resolve, 50));
+    const saved = await readGalleryItems();
+    window.downloadFile = originalDownload;
+    return { exported, saved: saved.map(item => ({ name: item.name, kind: item.kind })) };
+  });
+  expect(result.exported).toHaveLength(2);
+  expect(result.exported.some(file => file.name.endsWith(".mp4"))).toBeTruthy();
+  expect(result.exported.some(file => file.name.endsWith(".png"))).toBeTruthy();
+  expect(result.saved).toHaveLength(2);
+  expect(result.saved.some(file => file.kind === "video")).toBeTruthy();
+  expect(result.saved.some(file => file.kind === "photo")).toBeTruthy();
 });
