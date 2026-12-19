@@ -698,7 +698,7 @@ test("la exportación rechaza una discrepancia entre MIME declarado y fragmentos
     };
   });
   expect(result.video).toBeNull();
-  expect(result.photo).toBeInstanceOf(Blob);
+  expect(result.photoAvailable).toBe(true);
   expect(result.finalizing).toBe(false);
   expect(result.dialogVisible).toBe(true);
   expect(result.status).toBe("FOTO LISTA · VÍDEO NO DISPONIBLE");
