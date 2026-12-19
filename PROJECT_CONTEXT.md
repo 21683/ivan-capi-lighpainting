@@ -80,3 +80,14 @@ La etapa `LightCapture.applyThreshold` conserva los valores RGB de cada muestra 
 Se añadió una prueba sintética de una traza curva multicolor con intensidades diferentes: comprueba que la etapa de umbral no desplaza ni inventa posiciones, mantiene el RGB de cada muestra y conserva diferencias de alfa. Es una prueba del filtro por píxel, no una prueba visual de la cámara, del compositor Canvas ni del vídeo final.
 
 Limitaciones pendientes: el criterio de elegibilidad sigue siendo un umbral de brillo por píxel, no una comparación temporal/espacial completa que identifique por sí sola toda luz nueva. La resolución de procesado sigue siendo la del lienzo de salida; aún debe medirse si limita trazas muy finas. Hay que validar el compositor final y secuencias reales antes de aceptar fidelidad artística. No dar OK Android, no empaquetar y no fusionar.
+
+
+## Verificación de la prueba de traza curva (19-12-2026)
+
+La primera versión de la nueva prueba de traza curva falló por el orden esperado de los índices: el test comparaba los píxeles en el orden de dibujo, pero la lectura del lienzo recorre filas de arriba abajo. Se corrigió el test para comparar los índices en el orden de lectura del lienzo; no se modificó el algoritmo de captura para hacer pasar la prueba.
+
+La ejecución GitHub Actions run 50437045841 (commit `fe3752bae3736a3981338b5b0fb125184119dc4d`) terminó en `success`: comprobación sintáctica de `app.js` y `light-capture.js`, más 8 pruebas Node. La ejecución previa run 50436898552 falló solo en esa aserción de orden; las otras 7 pruebas pasaron.
+
+Esta validación confirma el comportamiento del filtro puro con muestras sintéticas, no el resultado final del compositor Canvas ni la captura de una cámara real. El detector sigue usando umbral de brillo por píxel y la resolución de procesamiento es la del lienzo de salida; ambos límites siguen abiertos para evaluación. La intro y la bienvenida están presentes una sola vez; la intro tiene prioridad visual (z-index 60) sobre la bienvenida (z-index 30), de modo que se reproduce primero la animación y después aparece la bienvenida en el primer inicio.
+
+No se ha hecho prueba física Android/iOS, no se ha empaquetado y no se ha fusionado a `main`.
