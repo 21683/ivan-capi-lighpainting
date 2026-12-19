@@ -76,6 +76,19 @@ const { chromium, webkit } = require("playwright");
         compositeContext.drawImage(sampleCanvas, 0, 0);
         const composedRGB = Array.from(compositeContext.getImageData(0, 0, 1, 1).data);
 
+        const overlapAccumulator = LightCapture.createLightAccumulator(1, 1);
+        LightCapture.addLightSamples(overlapAccumulator,
+          new ImageData(new Uint8ClampedArray([200, 0, 0, 255]), 1));
+        LightCapture.addLightSamples(overlapAccumulator,
+          new ImageData(new Uint8ClampedArray([0, 0, 200, 255]), 1));
+        const overlapRendered = LightCapture.renderLightAccumulator(overlapAccumulator);
+        const repeatedAccumulator = LightCapture.createLightAccumulator(1, 1);
+        const repeatedSample = new ImageData(new Uint8ClampedArray([200, 40, 20, 255]), 1);
+        LightCapture.addLightSamples(repeatedAccumulator, repeatedSample);
+        const repeatedOnce = Array.from(LightCapture.renderLightAccumulator(repeatedAccumulator).data);
+        LightCapture.addLightSamples(repeatedAccumulator, repeatedSample);
+        const repeatedTwice = Array.from(LightCapture.renderLightAccumulator(repeatedAccumulator).data);
+
         const canvas = document.getElementById("trace");
         canvas.width = 3;
         canvas.height = 1;
@@ -93,6 +106,11 @@ const { chromium, webkit } = require("playwright");
           singleEligible: singleDetected.eligiblePixels,
           singlePixel: Array.from(currentSingle.data.slice(16, 20)),
           composedRGB,
+          overlapRGB: Array.from(overlapRendered.data),
+          overlapEnergy: [overlapAccumulator.red[0], overlapAccumulator.blue[0]],
+          repeatedOnce,
+          repeatedTwice,
+          repeatedEnergy: repeatedAccumulator.red[0],
           crop: LightCapture.getCoverCrop(1920, 1080, 750, 1382)
         };
       });
@@ -116,6 +134,14 @@ const { chromium, webkit } = require("playwright");
         engineName + ": no altera el RGB de la muestra aislada");
       assert.deepEqual(result.composedRGB, [176, 38, 214, 255],
         engineName + ": source-over conserva el color de la muestra sin sumarle el fondo");
+      assert.deepEqual(result.overlapRGB, [200, 0, 200, 255],
+        engineName + ": suma lineal conserva contribuciones roja y azul coincidentes");
+      assert.ok(result.overlapEnergy.every(value => value > 0),
+        engineName + ": mantiene las dos contribuciones en memoria");
+      assert.deepEqual(result.repeatedOnce, [200, 40, 20, 255],
+        engineName + ": una sola muestra conserva RGB de origen");
+      assert.ok(result.repeatedTwice[0] > result.repeatedOnce[0] && result.repeatedEnergy > 1,
+        engineName + ": la energía superpuesta no se sobrescribe ni se descarta");
       assert.ok(result.crop.sx > 660 && result.crop.sx < 675,
         engineName + ": recorte cover vertical");
 
