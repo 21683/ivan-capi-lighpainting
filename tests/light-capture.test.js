@@ -112,8 +112,9 @@ test("conserva la geometría, los colores y las gradaciones de una traza curva",
     [5, 2, [35, 75, 220, 255]]
   ];
   for (const [x, y, rgba] of samples) pixels[y * width + x] = rgba;
+  const baseline = image(Array(width * height).fill(null).map(() => [0, 0, 0, 255]));
   const frame = image(pixels);
-  applyThreshold(frame, 90);
+  require("../light-capture.js").extractNewLight(frame, baseline, 90);
   const accepted = [];
   for (let i = 0; i < frame.data.length; i += 4) {
     if (frame.data[i + 3] > 0) accepted.push(i / 4);
@@ -213,4 +214,18 @@ test("mantiene la traza anterior cuando la fuente se desplaza y añade la nueva"
 test("rechaza capas de acumulación con dimensiones distintas", () => {
   const { accumulateLight } = require("../light-capture.js");
   assert.throws(() => accumulateLight(image([[0, 0, 0, 0]]), image([[0, 0, 0, 0], [0, 0, 0, 0]])), TypeError);
+});
+
+
+test("un elemento brillante fijo no borra una traza ya acumulada", () => {
+  const { extractNewLight, accumulateLight } = require("../light-capture.js");
+  const baseline = image([[230, 220, 210, 255], [0, 0, 0, 255]]);
+  const accumulated = image([[180, 30, 10, 255], [0, 0, 0, 0]]);
+  const current = image([[230, 220, 210, 255], [0, 0, 0, 255]]);
+  extractNewLight(current, baseline, 10);
+  accumulateLight(accumulated, current);
+  assert.deepEqual(Array.from(accumulated.data), [
+    180, 30, 10, 255,
+    0, 0, 0, 0
+  ]);
 });
