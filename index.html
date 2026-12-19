@@ -352,31 +352,7 @@
   </script>
 
 
-  <script>
-    (() => {
-      const screen = document.getElementById("welcomeScreen");
-      const start = document.getElementById("welcomeStart");
-      if (!screen || !start) return;
-      let alreadyWelcomed = false;
-      try {
-        alreadyWelcomed = localStorage.getItem("ivanCapiWelcomeSeen") === "yes";
-      } catch (error) {
-        console.warn("No se pudo consultar el primer inicio:", error);
-      }
-      if (!alreadyWelcomed) {
-        screen.classList.remove("hidden");
-        start.focus();
-      }
-      start.addEventListener("click", () => {
-        try {
-          localStorage.setItem("ivanCapiWelcomeSeen", "yes");
-        } catch (error) {
-          console.warn("No se pudo guardar la bienvenida:", error);
-        }
-        screen.classList.add("hidden");
-      });
-    })();
-  </script>
+
 
   <!-- REGISTRO PWA -->
 
