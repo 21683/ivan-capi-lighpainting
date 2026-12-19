@@ -920,7 +920,7 @@ async function readGalleryItems() {
     return await new Promise((resolve, reject) => {
       const request = db.transaction(GALLERY_STORE_NAME, "readonly").objectStore(GALLERY_STORE_NAME).getAll();
       request.onsuccess = () => resolve(request.result
-        .map(item => ({ ...item, blob: new Blob([item.data], { type: item.mimeType }) }))
+        .map(item => ({ ...item, blob: item.data ? new Blob([item.data], { type: item.mimeType }) : item.blob }))
         .sort((a, b) => b.createdAt - a.createdAt));
       request.onerror = () => reject(request.error || new Error("No se pudo leer la galería"));
     });
