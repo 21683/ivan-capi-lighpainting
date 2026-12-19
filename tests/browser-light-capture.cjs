@@ -30,6 +30,9 @@ const { chromium, webkit } = require("playwright");
         ], 3);
 
         const detected = LightCapture.extractNewLight(frame, baseline, 50);
+        const softBaseline = makeImage([30, 30, 30, 255, 30, 30, 30, 255], 2);
+        const softFrame = makeImage([42, 34, 31, 255, 46, 36, 32, 255], 2);
+        const softDetected = LightCapture.extractNewLight(softFrame, softBaseline, 90);
         const accumulated = makeImage(new Array(12).fill(0), 3);
         LightCapture.accumulateLight(accumulated, frame);
 
@@ -42,12 +45,17 @@ const { chromium, webkit } = require("playwright");
 
         return {
           eligible: detected.eligiblePixels,
+          softEligible: softDetected.eligiblePixels,
+          softPixels: Array.from(softFrame.data),
           pixels: Array.from(roundTrip.data),
           crop: LightCapture.getCoverCrop(1920, 1080, 750, 1382)
         };
       });
 
       assert.equal(result.eligible, 2, engineName + ": número de muestras nuevas");
+      assert.equal(result.softEligible, 1, engineName + ": debe conservar el borde débil por encima del umbral");
+      assert.deepEqual(result.softPixels, [0, 0, 0, 0, 16, 6, 2, 255],
+        engineName + ": RGB exacto de una gradación suave");
       assert.deepEqual(result.pixels, [
         0, 0, 0, 0,
         140, 40, 10, 255,
