@@ -1,0 +1,7 @@
+{
+  "name": "ivan-capi-lightpainting",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  }
+}
