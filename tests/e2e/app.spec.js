@@ -1411,7 +1411,9 @@ test("la barra larga conserva sus proporciones al escalarse al vídeo de salida"
     const firstCtx = firstFrame.getContext("2d");
     firstCtx.fillStyle = "rgb(12,24,36)";
     firstCtx.fillRect(0, 0, outputWidth, outputHeight);
-    drawRecordingFrame();
+    // En esta prueba aislamos el escalado de la capa de luz usando el fondo
+    // sintético como fotograma actual; la visibilidad del artista se valida aparte.
+    drawRecordingFrame(firstFrame);
 
     const trailCount = countExact(trailCtx, outputWidth, outputHeight);
     const image = recordingCtx.getImageData(0, 0, outputWidth, outputHeight);
