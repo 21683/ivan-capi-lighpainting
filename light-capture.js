@@ -48,17 +48,12 @@
     return { imageData, eligiblePixels };
   }
 
-  function extractNewLight(imageData, baselineImageData, sensitivity, replacementMask) {
+  function extractNewLight(imageData, baselineImageData, sensitivity) {
     if (!imageData || !imageData.data || imageData.data.length % 4 !== 0 ||
         !baselineImageData || !baselineImageData.data ||
         baselineImageData.data.length !== imageData.data.length) {
       throw new TypeError("Se necesitan dos fotogramas válidos de las mismas dimensiones");
     }
-    if (replacementMask && (!replacementMask.data ||
-        replacementMask.data.length !== imageData.data.length)) {
-      throw new TypeError("La máscara debe tener las mismas dimensiones que los fotogramas");
-    }
-
     const threshold = Math.max(0, Math.min(255, Number(sensitivity) || 0));
     const pixels = imageData.data;
     const baseline = baselineImageData.data;
@@ -76,16 +71,34 @@
       pixels[i + 2] = accepted ? blue : 0;
       pixels[i + 3] = accepted ? 255 : 0;
 
-      if (replacementMask) {
-        replacementMask.data[i] = accepted ? 255 : 0;
-        replacementMask.data[i + 1] = accepted ? 255 : 0;
-        replacementMask.data[i + 2] = accepted ? 255 : 0;
-        replacementMask.data[i + 3] = accepted ? 255 : 0;
-      }
       if (accepted) eligiblePixels++;
     }
 
     return { imageData, eligiblePixels };
+  }
+
+  function accumulateLight(accumulatedData, sampleData) {
+    if (!accumulatedData || !accumulatedData.data ||
+        !sampleData || !sampleData.data ||
+        accumulatedData.data.length !== sampleData.data.length ||
+        accumulatedData.data.length % 4 !== 0) {
+      throw new TypeError("La capa acumulada y la muestra deben tener el mismo tamaño");
+    }
+
+    const accumulated = accumulatedData.data;
+    const sample = sampleData.data;
+    let replacedPixels = 0;
+
+    for (let i = 0; i < sample.length; i += 4) {
+      if (sample[i + 3] === 0) continue;
+      accumulated[i] = sample[i];
+      accumulated[i + 1] = sample[i + 1];
+      accumulated[i + 2] = sample[i + 2];
+      accumulated[i + 3] = 255;
+      replacedPixels++;
+    }
+
+    return { accumulatedData, replacedPixels };
   }
 
   function getCoverCrop(sourceWidth, sourceHeight, targetWidth, targetHeight) {
@@ -112,5 +125,5 @@
     return { sx, sy, sw, sh };
   }
 
-  return { applyThreshold, extractNewLight, getCoverCrop };
+  return { applyThreshold, extractNewLight, accumulateLight, getCoverCrop };
 });
