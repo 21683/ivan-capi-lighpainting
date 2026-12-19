@@ -298,13 +298,57 @@ async function setupZoom() {
 // Dejamos que la exposición automática se asiente y, si el dispositivo
 // permite control manual, congelamos los valores actuales. En móviles que
 // no exponen estos controles seguimos con el comportamiento nativo.
+async function waitForCameraExposureToSettle() {
+  if (!video.videoWidth || !video.videoHeight || video.readyState < 2) return false;
+
+  const sampleCanvas = document.createElement("canvas");
+  sampleCanvas.width = 32;
+  sampleCanvas.height = 32;
+  const sampleContext = sampleCanvas.getContext("2d", { willReadFrequently: true });
+  let previousAverage = null;
+  let stableSamples = 0;
+  const startedAt = performance.now();
+
+  while (performance.now() - startedAt < 1800) {
+    drawVideoCover(sampleContext, video, sampleCanvas.width, sampleCanvas.height);
+    const pixels = sampleContext.getImageData(0, 0, sampleCanvas.width, sampleCanvas.height).data;
+    const average = [0, 0, 0];
+
+    for (let i = 0; i < pixels.length; i += 4) {
+      average[0] += pixels[i];
+      average[1] += pixels[i + 1];
+      average[2] += pixels[i + 2];
+    }
+    average[0] /= pixels.length / 4;
+    average[1] /= pixels.length / 4;
+    average[2] /= pixels.length / 4;
+
+    if (previousAverage && Math.max(
+      Math.abs(average[0] - previousAverage[0]),
+      Math.abs(average[1] - previousAverage[1]),
+      Math.abs(average[2] - previousAverage[2])
+    ) <= 1.5) {
+      stableSamples++;
+      if (stableSamples >= 3) return true;
+    } else {
+      stableSamples = 0;
+    }
+
+    previousAverage = average;
+    await new Promise(resolve => setTimeout(resolve, 120));
+  }
+
+  console.info("La exposición no llegó a estabilizarse del todo; se captura la mejor muestra disponible");
+  return false;
+}
+
 async function stabilizeCameraCapture() {
   const track = cameraStream?.getVideoTracks()[0];
   if (!track) return;
 
-  // La cámara necesita unos fotogramas para ajustar exposición y color
-  // antes de fijar el fotograma que servirá de fondo de la fotografía.
-  await new Promise(resolve => setTimeout(resolve, 500));
+  // Espera a que la media RGB del encuadre deje de variar durante varias
+  // muestras; hay un límite para no bloquear el inicio indefinidamente.
+  await waitForCameraExposureToSettle();
 
   if (typeof track.getCapabilities !== "function" ||
       typeof track.getSettings !== "function" ||
