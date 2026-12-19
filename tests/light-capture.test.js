@@ -350,3 +350,37 @@ test("conserva gradaciones RGB contiguas con sus valores individuales exactos", 
     224, 92, 76, 255
   ]);
 });
+
+
+test("el acumulador lineal conserva muestras coincidentes de canales distintos", () => {
+  const { createLightAccumulator, addLightSamples, renderLightAccumulator } = require("../light-capture.js");
+  const accumulator = createLightAccumulator(1, 1);
+  addLightSamples(accumulator, image([[200, 0, 0, 255]]));
+  addLightSamples(accumulator, image([[0, 0, 200, 255]]));
+  const rendered = renderLightAccumulator(accumulator);
+  assert.ok(accumulator.red[0] > 0);
+  assert.ok(accumulator.blue[0] > 0);
+  assert.deepEqual(Array.from(rendered.data), [200, 0, 200, 255]);
+});
+
+test("el acumulador conserva energía superpuesta por encima del rango visible de 8 bits", () => {
+  const { createLightAccumulator, addLightSamples, renderLightAccumulator } = require("../light-capture.js");
+  const accumulator = createLightAccumulator(1, 1);
+  const sample = image([[200, 40, 20, 255]]);
+  addLightSamples(accumulator, sample);
+  const once = renderLightAccumulator(accumulator);
+  addLightSamples(accumulator, sample);
+  const twice = renderLightAccumulator(accumulator);
+  assert.deepEqual(Array.from(once.data), [200, 40, 20, 255]);
+  assert.ok(accumulator.red[0] > 1, "la energía roja no debe perderse al saturar la salida");
+  assert.ok(twice.data[0] > once.data[0]);
+  assert.deepEqual(Array.from(sample.data), [200, 40, 20, 255],
+    "la muestra original no debe modificarse");
+});
+
+test("el acumulador rechaza muestras con dimensiones incompatibles", () => {
+  const { createLightAccumulator, addLightSamples } = require("../light-capture.js");
+  const accumulator = createLightAccumulator(2, 1);
+  assert.throws(() => addLightSamples(accumulator, image([[255, 0, 0, 255]])), TypeError);
+  assert.throws(() => createLightAccumulator(0, 1), TypeError);
+});
