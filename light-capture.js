@@ -49,5 +49,29 @@
     return { imageData, eligiblePixels };
   }
 
-  return { applyThreshold };
+  function getCoverCrop(sourceWidth, sourceHeight, targetWidth, targetHeight) {
+    if (![sourceWidth, sourceHeight, targetWidth, targetHeight].every(value =>
+      Number.isFinite(value) && value > 0
+    )) {
+      throw new TypeError("Las dimensiones de recorte deben ser positivas");
+    }
+    const sourceRatio = sourceWidth / sourceHeight;
+    const targetRatio = targetWidth / targetHeight;
+    let sx = 0;
+    let sy = 0;
+    let sw = sourceWidth;
+    let sh = sourceHeight;
+
+    if (sourceRatio > targetRatio) {
+      sw = sourceHeight * targetRatio;
+      sx = (sourceWidth - sw) / 2;
+    } else if (sourceRatio < targetRatio) {
+      sh = sourceWidth / targetRatio;
+      sy = (sourceHeight - sh) / 2;
+    }
+
+    return { sx, sy, sw, sh };
+  }
+
+  return { applyThreshold, getCoverCrop };
 });
