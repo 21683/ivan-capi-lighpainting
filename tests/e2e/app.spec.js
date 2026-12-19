@@ -1724,7 +1724,8 @@ test("no confirma un guardado si no existe ningún archivo disponible", async ({
   await expect(page.locator("#message")).toContainText("No hay archivos disponibles para guardar");
   await expect(page.locator("#saveDialog")).toBeHidden();
 });
-\ntest("la apertura muestra el logotipo original, el trazo luminoso y permite entrar antes", async ({ page }) => {
+
+test("la apertura muestra el logotipo original, el trazo luminoso y permite entrar antes", async ({ page }) => {
   await page.goto("/");
   const intro = page.locator("#brandIntro");
   await expect(intro).toBeVisible();
