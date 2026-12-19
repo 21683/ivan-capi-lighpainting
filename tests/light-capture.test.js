@@ -14,28 +14,36 @@ test("conserva exactamente el RGB de cada muestra luminosa", () => {
   const result = applyThreshold(frame, 90);
   assert.deepEqual(Array.from(frame.data.slice(0, 3)), before.slice(0, 3));
   assert.deepEqual(Array.from(frame.data.slice(4, 7)), before.slice(4, 7));
-  assert.equal(frame.data[3], 255);
-  assert.equal(frame.data[7], 255);
+  assert.ok(frame.data[3] > 0);
+  assert.ok(frame.data[7] > 0);
   assert.equal(result.eligiblePixels, 2);
 });
 
-test("no altera la intensidad RGB al decidir la transparencia", () => {
-  const frame = image([[112, 71, 33, 255], [250, 245, 240, 255]]);
+test("mantiene gradaciones de intensidad mediante alfa proporcional", () => {
+  const frame = image([
+    [112, 71, 33, 255],
+    [180, 90, 40, 255],
+    [250, 245, 240, 255]
+  ]);
   applyThreshold(frame, 90);
-  assert.deepEqual(Array.from(frame.data), [112, 71, 33, 255, 250, 245, 240, 255]);
+  assert.deepEqual(Array.from(frame.data.filter((_, i) => i % 4 !== 3)), [
+    112, 71, 33, 180, 90, 40, 250, 245, 240
+  ]);
+  assert.ok(frame.data[3] > 0 && frame.data[3] < frame.data[7]);
+  assert.ok(frame.data[7] < frame.data[11] && frame.data[11] <= 255);
 });
 
-test("rechaza muestras por debajo del umbral sin fabricar píxeles", () => {
+test("rechaza muestras por debajo o iguales al umbral sin fabricar píxeles", () => {
   const frame = image([[89, 20, 10, 255], [0, 0, 0, 255], [90, 2, 1, 255]]);
   const result = applyThreshold(frame, 90);
   assert.deepEqual(
     [frame.data[3], frame.data[7], frame.data[11]],
-    [0, 0, 255]
+    [0, 0, 0]
   );
-  assert.equal(result.eligiblePixels, 1);
+  assert.equal(result.eligiblePixels, 0);
 });
 
-test("conserva el color de trazas finas y de varios colores en la misma muestra", () => {
+test("conserva color de trazas finas y de varios colores", () => {
   const frame = image([
     [255, 255, 255, 255],
     [255, 34, 8, 255],
@@ -44,13 +52,15 @@ test("conserva el color de trazas finas y de varios colores en la misma muestra"
   ]);
   applyThreshold(frame, 90);
   assert.deepEqual(
-    Array.from(frame.data),
-    [255, 255, 255, 255, 255, 34, 8, 255, 14, 86, 255, 255, 201, 88, 16, 255]
+    Array.from(frame.data).filter((_, i) => i % 4 !== 3),
+    [255, 255, 255, 255, 34, 8, 14, 86, 255, 201, 88, 16]
   );
+  assert.ok([3, 7, 11, 15].every(i => frame.data[i] > 0));
 });
 
-test("acepta límites de sensibilidad y valida la entrada", () => {
+test("sensibilidad extrema y entrada inválida", () => {
   const frame = image([[0, 0, 0, 255], [255, 0, 0, 255]]);
-  assert.equal(applyThreshold(frame, 0).eligiblePixels, 2);
+  assert.equal(applyThreshold(frame, 0).eligiblePixels, 1);
+  assert.equal(frame.data[7], 255);
   assert.throws(() => applyThreshold(null, 90), TypeError);
 });
