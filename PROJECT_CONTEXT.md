@@ -639,3 +639,12 @@ Observación directa de fotogramas: primero aparece el fondo sin artista; despu�
 Este vídeo es evidencia de referencia del comportamiento visual de la versión inicial: la separación entre movimiento de la mano y luz persistente ya funcionaba en esta escena. No demuestra por sí solo el comportamiento ante todas las personas, tonos de piel, reflejos, herramientas, múltiples fuentes o condiciones de cámara; tampoco certifica fidelidad píxel a píxel de la traza.
 
 Requisito de regresión: cualquier evolución del detector debe conservar el comportamiento mostrado en este vídeo (mano/encendedor visibles en el fotograma actual del vídeo, sin acumular su silueta; luz dibujada persistente), mientras corrige el defecto que el usuario identifica en la versión inicial: trazas incompletas/no fieles y geometría inventada cuando el detector pierde la fuente. No sacrificar la separación artista/luz para mejorar la traza, ni sacrificar la traza auténtica para suprimir la mano.
+### Aclaración del objetivo principal de la referencia (19-12-2026)
+
+El usuario precisa que el vídeo de referencia muestra un comportamiento correcto y que el objetivo NO es rediseñar ni mejorar la aparición del artista en el vídeo. El defecto que se quiere resolver es que la captura no refleja fielmente todas las trazas de luz que Iván crea.
+
+Prioridad principal: registrar todas las trazas reales con fidelidad a la captura: color RGB, intensidad y sus variaciones, grosor, tamaño, forma, degradados, matices, textura, recorrido y continuidad. No limitarse a una única fuente o centroide, no perder partes tenues o brillantes y no modificar la apariencia original mediante suavizados o mezclas que alteren la traza.
+
+Prohibido inventar geometría: no dibujar líneas interpoladas, círculos, puntos, segmentos o extensiones que no estén presentes en las muestras reales de cámara. La traza persistente debe proceder de las aportaciones luminosas auténticas captadas.
+
+El comportamiento artista/luz demostrado por el vídeo es la referencia que debe conservarse: el artista aparece en el fotograma actual del vídeo, pero su movimiento no se acumula como silueta; la luz sí permanece. La mejora buscada es la fidelidad y exhaustividad de la luz registrada, no cambiar ese comportamiento visual correcto.
