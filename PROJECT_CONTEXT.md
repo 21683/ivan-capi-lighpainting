@@ -606,3 +606,27 @@ Se inspeccionó el historial de app.js:
 3. Diseñar una evolución que conserve el rechazo demostrado de la mano sin luz, pero no herede la limitación de seguir una sola fuente ni descarte trazas reales grandes/múltiples.
 4. Mantener el criterio de fidelidad: no máscaras que borren reflejos auténticos, no trazas inventadas y no cambiar pruebas para simular éxito.
 5. No dar OK Android ni empaquetar hasta que las pruebas de aceptación nuevas pasen. La `main` permanece intacta.
+## Aclaración de objetivo y comparación funcional de detectores (19-12-2026)
+
+El usuario precisa que el detector inicial ya resolvía razonablemente la no acumulación de la mano/persona, pero fallaba en la representación de la luz: no registraba las nuevas luces con fidelidad y, cuando perdía la fuente, podía fabricar segmentos y formas. Por tanto, el objetivo NO es restaurar aquel detector completo ni sustituir la arquitectura de vídeo/foto actual.
+
+### Separación de responsabilidades que debe conservarse
+- Mantener la composición de vídeo actual: fotograma de cámara en vivo en cada instante (Iván visible en su posición actual) + capa persistente independiente de luz.
+- Mantener la fotografía final actual: primer fotograma de fondo fijo + capa persistente de luz, sin Iván.
+- Rehacer/mejorar únicamente la extracción y acumulación de luz para que guarde muestras reales de cámara y no genere geometría inexistente.
+- Una mano/cara/cuerpo/herramienta que se mueve sin recibir luz nueva no debe dejar rastro. Un reflejo auténtico nuevo sobre cualquiera de esas superficies sí debe conservarse.
+
+### Comparación histórica confirmada en código
+- Detector antiguo (commit 48f9ee1): encuentra componentes conectados, filtra por área/caja/compactación y sigue una única fuente. Esto puede explicar por qué rechazaba algunos cambios grandes de la mano, pero NO es reconocimiento explícito de manos/personas.
+- Su representación de trazas no es fiel: drawTrackedLight() suaviza posición y color entre muestras, dibuja segmentos interpolados entre centros, genera círculos/puntos alrededor del centro y aplica composición lighter. Esas operaciones fabrican píxeles y geometría que no son muestras RGB originales de la cámara; además, seguir una sola fuente limita escenas con varias luces y trazos grandes.
+- Detector actual: conserva muestras RGB por píxel y evita la geometría artificial del anterior, pero su clasificación por umbrales RGB puede aceptar como luz una superficie de tono piel que se mueve sin iluminación nueva. Este falso positivo es un defecto abierto, no una prueba superada.
+- La composición actual de vídeo y foto está separada correctamente en funciones distintas (drawRecordingFrame() y createFinalPhoto()); no reemplazarla al investigar el detector.
+
+### Decisión técnica
+No copiar ninguno de los dos detectores tal cual. Diseñar y probar una extracción que combine el rechazo de movimiento no luminoso que el usuario observó en la versión inicial con la fidelidad por muestra RGB del sistema actual. No interpolar ni dibujar centros, círculos, líneas o estelas. La prueba debe verificar a la vez:
+1. mano/cara sin luz nueva: cero acumulación;
+2. reflejo auténtico sobre mano/cara/ropa/herramienta: conservar la muestra real;
+3. una y varias fuentes, trazos finos, barras largas, puntos, pausas y movimiento rápido: conservar forma, color RGB e intensidad sin inventar muestras;
+4. vídeo: Iván visible solo en el fotograma actual; foto: fondo inicial + luz acumulada.
+
+No modificar el código de producción ni convertir el test diagnóstico de piel en aceptación hasta que exista una solución demostrada con fixtures pareados (superficie sin luz y la misma superficie con reflejo auténtico). No dar OK para prueba Android ni empaquetar mientras falle el requisito de mano/cara sin iluminación. main permanece intacta.
