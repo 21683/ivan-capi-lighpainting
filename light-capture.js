@@ -114,6 +114,84 @@
     return { imageData, eligiblePixels };
   }
 
+  // Detector temporal heredado de la app inicial: solo considera muestras
+  // brillantes que cambian entre fotogramas. No resta el fondo inicial, porque
+  // esa resta convierte cualquier objeto que entra en escena en una falsa luz.
+  // El RGB guardado es el del fotograma real, sin interpolación ni atenuación.
+  function extractNewLightFromPreviousFrame(imageData, previousImageData, sensitivity) {
+    if (!imageData || !imageData.data || imageData.data.length % 4 !== 0 ||
+        !previousImageData || !previousImageData.data ||
+        previousImageData.data.length !== imageData.data.length) {
+      throw new TypeError("Se necesitan dos fotogramas válidos de las mismas dimensiones");
+    }
+
+    const value = Math.max(10, Math.min(250, Number(sensitivity) || 90));
+    const brightnessThreshold = Math.max(105, Math.min(225, 190 - (value - 10) * 0.58));
+    const deltaThreshold = 7.5;
+    const pixels = imageData.data;
+    const previous = previousImageData.data;
+    const total = pixels.length / 4;
+    const active = new Uint8Array(total);
+    let eligiblePixels = 0;
+
+    for (let p = 0, i = 0; p < total; p++, i += 4) {
+      const red = pixels[i], green = pixels[i + 1], blue = pixels[i + 2];
+      const oldRed = previous[i], oldGreen = previous[i + 1], oldBlue = previous[i + 2];
+      const brightness = Math.max(red, green, blue);
+      const oldBrightness = Math.max(oldRed, oldGreen, oldBlue);
+      const maxDelta = Math.max(
+        Math.abs(red - oldRed),
+        Math.abs(green - oldGreen),
+        Math.abs(blue - oldBlue)
+      );
+      const brightnessDelta = brightness - oldBrightness;
+      const maxChannel = brightness;
+      const minChannel = Math.min(red, green, blue);
+      const saturation = maxChannel === 0 ? 0 : (maxChannel - minChannel) / maxChannel;
+      const brightEnough = brightness >= brightnessThreshold;
+      const changedEnough = maxDelta >= deltaThreshold || brightnessDelta >= deltaThreshold;
+      const colored = saturation >= 0.16;
+      const whiteOrNeutral = brightness >= Math.max(205, brightnessThreshold + 18);
+
+      if (brightEnough && changedEnough && (colored || whiteOrNeutral)) active[p] = 1;
+    }
+
+    const width = Number(imageData.width);
+    const height = Number(imageData.height);
+    if (!Number.isInteger(width) || !Number.isInteger(height) || width * height !== total) {
+      throw new TypeError("El fotograma debe incluir dimensiones válidas");
+    }
+
+    // Rechaza ruido aislado; conserva líneas de dos o más píxeles y puntos
+    // muy intensos. No se engrosan ni se rellenan huecos.
+    const output = new Uint8ClampedArray(pixels.length);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const p = y * width + x;
+        if (!active[p]) continue;
+        const i = p * 4;
+        const brightness = Math.max(pixels[i], pixels[i + 1], pixels[i + 2]);
+        let neighbours = 0;
+        for (let yy = Math.max(0, y - 1); yy <= Math.min(height - 1, y + 1); yy++) {
+          for (let xx = Math.max(0, x - 1); xx <= Math.min(width - 1, x + 1); xx++) {
+            if (xx === x && yy === y) continue;
+            if (active[yy * width + xx]) neighbours++;
+          }
+        }
+        if (neighbours >= 1 || brightness >= 238) {
+          output[i] = pixels[i];
+          output[i + 1] = pixels[i + 1];
+          output[i + 2] = pixels[i + 2];
+          output[i + 3] = 255;
+          eligiblePixels++;
+        }
+      }
+    }
+
+    pixels.set(output);
+    return { imageData, eligiblePixels, brightnessThreshold, deltaThreshold };
+  }
+
   function accumulateLight(accumulatedData, sampleData) {
     if (!accumulatedData || !accumulatedData.data ||
         !sampleData || !sampleData.data ||
@@ -162,5 +240,5 @@
     return { sx, sy, sw, sh };
   }
 
-  return { applyThreshold, extractNewLight, accumulateLight, getCoverCrop, getContributionThreshold, getCameraStabilizationConstraints };
+  return { applyThreshold, extractNewLight, extractNewLightFromPreviousFrame, accumulateLight, getCoverCrop, getContributionThreshold, getCameraStabilizationConstraints };
 });
