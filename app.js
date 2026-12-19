@@ -233,8 +233,9 @@ async function startCamera() {
 
 function stopCamera() {
   cancelRecordingPreparation();
+  const wasRecording = isRecording;
 
-  if (isRecording) {
+  if (wasRecording) {
     stopRecording();
   }
 
@@ -255,10 +256,13 @@ function stopCamera() {
 
   video.srcObject = null;
 
-  clearTrails();
-
-  firstFrame = null;
-  baselineImageData = null;
+  // Si acabamos de cerrar durante una grabación, conservamos el fondo y
+  // la capa hasta que MediaRecorder emita su evento stop y se exporte la foto.
+  if (!wasRecording) {
+    clearTrails();
+    firstFrame = null;
+    baselineImageData = null;
+  }
 
   cameraButton.disabled = false;
 
