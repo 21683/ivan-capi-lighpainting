@@ -630,3 +630,12 @@ No copiar ninguno de los dos detectores tal cual. Diseñar y probar una extracci
 4. vídeo: Iván visible solo en el fotograma actual; foto: fondo inicial + luz acumulada.
 
 No modificar el código de producción ni convertir el test diagnóstico de piel en aceptación hasta que exista una solución demostrada con fixtures pareados (superficie sin luz y la misma superficie con reflejo auténtico). No dar OK para prueba Android ni empaquetar mientras falle el requisito de mano/cara sin iluminación. main permanece intacta.
+## Vídeo de referencia del comportamiento inicial aportado por el usuario (19-12-2026)
+
+Archivo: WhatsApp Video 2026-12-07 at 21.27.31.mp4 (15,3 s; 375 × 691; 4,70 fps). El usuario confirma que este vídeo muestra lo que hacía el código inicial recibido.
+
+Observación directa de fotogramas: primero aparece el fondo sin artista; después entra una mano con un encendedor y se mueve mientras dibuja; la traza luminosa queda persistente; al final la mano deja de estar en escena y el dibujo permanece sin que se vea una silueta acumulada de la mano.
+
+Este vídeo es evidencia de referencia del comportamiento visual de la versión inicial: la separación entre movimiento de la mano y luz persistente ya funcionaba en esta escena. No demuestra por sí solo el comportamiento ante todas las personas, tonos de piel, reflejos, herramientas, múltiples fuentes o condiciones de cámara; tampoco certifica fidelidad píxel a píxel de la traza.
+
+Requisito de regresión: cualquier evolución del detector debe conservar el comportamiento mostrado en este vídeo (mano/encendedor visibles en el fotograma actual del vídeo, sin acumular su silueta; luz dibujada persistente), mientras corrige el defecto que el usuario identifica en la versión inicial: trazas incompletas/no fieles y geometría inventada cuando el detector pierde la fuente. No sacrificar la separación artista/luz para mejorar la traza, ni sacrificar la traza auténtica para suprimir la mano.
