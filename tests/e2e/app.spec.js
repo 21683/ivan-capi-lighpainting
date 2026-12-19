@@ -673,7 +673,7 @@ test("la exportación rechaza discrepancias de contenedor entre recorder y fragm
     };
   });
   expect(result.video).toBeNull();
-  expect(result.photo).toBeInstanceOf(Blob);
+  expect(result.photoAvailable).toBe(true);
   expect(result.finalizing).toBe(false);
   expect(result.dialogVisible).toBe(true);
   expect(result.status).toBe("FOTO LISTA · VÍDEO NO DISPONIBLE");
@@ -691,7 +691,7 @@ test("la exportación rechaza una discrepancia entre MIME declarado y fragmentos
     await finishRecording();
     return {
       video: pendingVideoBlob,
-      photo: pendingPhotoBlob,
+      photoAvailable: pendingPhotoBlob instanceof Blob,
       finalizing: isFinalizing,
       dialogVisible: document.getElementById("saveDialog").classList.contains("visible"),
       status: recordingStatus.textContent
