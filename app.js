@@ -36,14 +36,13 @@ let videoFrameCallbackId = null;
 
 let trailCanvas = document.createElement("canvas");
 let trailCtx = trailCanvas.getContext("2d");
+let trailImageData = null;
 
 let workCanvas = document.createElement("canvas");
 let workCtx = workCanvas.getContext("2d", {
   willReadFrequently: true
 });
 
-let replacementMaskCanvas = document.createElement("canvas");
-let replacementMaskCtx = replacementMaskCanvas.getContext("2d");
 
 let recordingCanvas = document.createElement("canvas");
 let recordingCtx = recordingCanvas.getContext("2d");
@@ -93,8 +92,6 @@ function resizeCanvases() {
   trailCanvas.width = width;
   trailCanvas.height = height;
 
-  replacementMaskCanvas.width = width;
-  replacementMaskCanvas.height = height;
 
   recordingCanvas.width = width;
   recordingCanvas.height = height;
@@ -129,6 +126,9 @@ function clearTrails() {
     trailCanvas.width,
     trailCanvas.height
   );
+  trailImageData = trailCanvas.width && trailCanvas.height
+    ? trailCtx.createImageData(trailCanvas.width, trailCanvas.height)
+    : null;
 
   ctx.clearRect(
     0, 0,
@@ -340,10 +340,6 @@ function detectLights() {
     workCanvas.width,
     workCanvas.height
   );
-  const replacementMask = workCtx.createImageData(
-    workCanvas.width,
-    workCanvas.height
-  );
 
   // RGB conserva la muestra real. La máscara binaria solo señala qué
   // posiciones reciben una muestra luminosa nueva en este fotograma.
@@ -357,33 +353,19 @@ function detectLights() {
   LightCapture.extractNewLight(
     image,
     baselineImageData,
-    Number(sensitivityControl.value),
-    replacementMask
+    Number(sensitivityControl.value)
   );
 
-  workCtx.putImageData(image, 0, 0);
-  replacementMaskCtx.putImageData(replacementMask, 0, 0);
-
-  // Se reemplaza únicamente el píxel que vuelve a recibir luz. Así la
-  // traza persiste cuando la fuente se mueve, pero la mezcla repetida de
-  // fotogramas no aumenta artificialmente su opacidad o intensidad.
-  trailCtx.globalAlpha = 1;
-  trailCtx.globalCompositeOperation = "destination-out";
-  trailCtx.filter = "none";
-  trailCtx.drawImage(
-    replacementMaskCanvas,
-    0, 0,
-    trailCanvas.width,
-    trailCanvas.height
-  );
-
-  trailCtx.globalCompositeOperation = "source-over";
-  trailCtx.drawImage(
-    workCanvas,
-    0, 0,
-    trailCanvas.width,
-    trailCanvas.height
-  );
+  // Acumulación de muestras exactas: reemplaza el píxel si hay luz nueva;
+  // conserva el anterior si la fuente ya se ha desplazado. No hay mezcla,
+  // interpolación ni reescalado de la capa persistente.
+  if (!trailImageData ||
+      trailImageData.width !== image.width ||
+      trailImageData.height !== image.height) {
+    trailImageData = trailCtx.createImageData(image.width, image.height);
+  }
+  LightCapture.accumulateLight(trailImageData, image);
+  trailCtx.putImageData(trailImageData, 0, 0);
 }
 // =========================================
 // La captura sigue los fotogramas que entrega realmente el vídeo.
