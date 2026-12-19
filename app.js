@@ -560,7 +560,9 @@ function drawRecordingFrame() {
 
   drawVideoCover(recordingCtx, video, recordingCanvas.width, recordingCanvas.height);
 
-  recordingCtx.globalCompositeOperation = "source-over";
+  // La traza se suma a la imagen viva: source-over taparía la textura
+  // de Iván y del escenario en cada píxel iluminado.
+  recordingCtx.globalCompositeOperation = "lighter";
 
   recordingCtx.drawImage(
     trailCanvas,
@@ -849,7 +851,8 @@ function saveFinalPhoto() {
 
   // Encima: todas las estelas acumuladas
 
-  finalCtx.globalCompositeOperation = "source-over";
+  // La luz se añade al fondo inicial sin sustituir sus detalles.
+  finalCtx.globalCompositeOperation = "lighter";
 
   finalCtx.drawImage(
     trailCanvas,
