@@ -93,3 +93,31 @@ test("rechaza máscaras con dimensiones distintas", () => {
   const mask = image([[0, 0, 0, 0], [0, 0, 0, 0]]);
   assert.throws(() => applyThreshold(frame, 90, mask), TypeError);
 });
+
+
+test("conserva la geometría, los colores y las gradaciones de una traza curva", () => {
+  const width = 7;
+  const height = 7;
+  const pixels = Array(width * height).fill(null).map(() => [0, 0, 0, 255]);
+  const samples = [
+    [1, 5, [255, 24, 12, 255]],
+    [2, 4, [240, 40, 18, 255]],
+    [3, 3, [190, 55, 80, 255]],
+    [4, 2, [80, 90, 245, 255]],
+    [5, 2, [35, 75, 220, 255]]
+  ];
+  for (const [x, y, rgba] of samples) pixels[y * width + x] = rgba;
+  const frame = image(pixels);
+  applyThreshold(frame, 90);
+  const accepted = [];
+  for (let i = 0; i < frame.data.length; i += 4) {
+    if (frame.data[i + 3] > 0) accepted.push(i / 4);
+  }
+  assert.deepEqual(accepted, samples.map(([x, y]) => y * width + x));
+  for (const [x, y, rgba] of samples) {
+    const offset = (y * width + x) * 4;
+    assert.deepEqual(Array.from(frame.data.slice(offset, offset + 3)), rgba.slice(0, 3));
+    assert.ok(frame.data[offset + 3] > 0);
+  }
+  assert.ok(frame.data[(3 * width + 3) * 4 + 3] < frame.data[(5 * width + 1) * 4 + 3]);
+});
