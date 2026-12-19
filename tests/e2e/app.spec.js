@@ -1699,7 +1699,7 @@ test("la galería no tapa la captura: se desactiva mientras se graba y finaliza"
   await expect(gallery).toBeDisabled();
   await page.evaluate(() => {
     isFinalizing = false;
-    galleryButton.disabled = false;
+    document.getElementById("galleryButton").disabled = false;
   });
   await expect(gallery).toBeEnabled();
 });
