@@ -118,6 +118,8 @@ function clearTrails() {
 
 async function startCamera() {
 
+  lastProcessedVideoTime = -1;
+
   if (!navigator.mediaDevices ||
       !navigator.mediaDevices.getUserMedia) {
     showMessage("La cámara requiere HTTPS");
@@ -753,6 +755,11 @@ window.addEventListener("resize", () => {
 // =========================================
 
 window.addEventListener("pagehide", () => {
+
+  if (videoFrameCallbackId !== null && typeof video.cancelVideoFrameCallback === "function") {
+    video.cancelVideoFrameCallback(videoFrameCallbackId);
+    videoFrameCallbackId = null;
+  }
 
   if (cameraStream) {
     cameraStream.getTracks().forEach(track => track.stop());
