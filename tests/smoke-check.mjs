@@ -39,11 +39,17 @@ assert.ok(app.includes("if (shouldReplaceAccumulatedPixel(dst[i], dst[i + 1], ds
 
 
 
-const drawFrame = app.match(/function drawRecordingFrame\(\) \{[\s\S]*?\n\}/)?.[0];
-assert.ok(drawFrame, "No se encuentra drawRecordingFrame()");
-assert.ok(!/drawImage\(video\b/.test(drawFrame), "El vídeo del proceso no debe dibujar la cámara en directo");
-assert.ok(drawFrame.includes("firstFrame"), "El vídeo del proceso debe utilizar el fondo fijo");
-assert.ok(drawFrame.includes("trailCanvas"), "El vídeo del proceso debe incluir la capa de luz");
+const drawFrame = app.match(/function drawRecordingFrame\(currentFrame = video\) \{[\s\S]*?\n\}/)?.[0];
+assert.ok(drawFrame, "No se encuentra drawRecordingFrame(currentFrame)");
+assert.ok(drawFrame.includes("drawVideoCover(recordingCtx, recordingCanvas.width, recordingCanvas.height, currentFrame)"), "El vídeo del proceso debe mostrar el fotograma actual de cámara");
+assert.ok(drawFrame.includes("trailCanvas"), "El vídeo del proceso debe incluir la capa persistente de luz");
+assert.ok(drawFrame.includes("currentFrame"), "El vídeo del proceso debe usar el fotograma actual, sin acumular posiciones anteriores del artista");
+assert.ok(app.includes("function createFinalPhoto()"), "Falta la composición independiente de la fotografía final");
+const finalPhoto = app.slice(app.indexOf("function createFinalPhoto()"), app.indexOf("function createFinalPhoto()") + 1800);
+assert.ok(finalPhoto.includes("firstFrame"), "La fotografía final debe conservar el fondo inicial fijo");
+assert.ok(finalPhoto.includes("trailCanvas"), "La fotografía final debe incorporar la capa de luz acumulada");
+assert.ok(e2e.includes("el vídeo muestra a Iván en el fotograma actual"), "Falta la prueba de Iván visible en el vídeo de proceso");
+assert.ok(e2e.includes("el movimiento de Iván no deja fantasmas"), "Falta la prueba de ausencia de fantasmas del artista");
 assert.ok(/const CACHE_NAME\s*=/.test(sw), "No se encuentra la versión de caché del service worker");
 
 console.log("Smoke checks completados: estructura PWA, manifiesto, referencias, cámara/grabación y composición del vídeo.");
