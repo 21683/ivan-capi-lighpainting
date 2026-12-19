@@ -201,7 +201,9 @@
       throw new TypeError("Los fotogramas deben incluir dimensiones válidas e idénticas");
     }
 
-    const threshold = getContributionThreshold(sensitivity);
+    const value = Math.max(10, Math.min(250, Number(sensitivity) || 90));
+    const threshold = getContributionThreshold(value);
+    const brightnessThreshold = Math.max(105, Math.min(225, 190 - (value - 10) * 0.58));
     const pixels = imageData.data;
     const previous = previousImageData.data;
     const output = new Uint8ClampedArray(pixels.length);
@@ -216,11 +218,15 @@
       const contributionBlue = linearToSrgb(blue);
       const peak = Math.max(contributionRed, contributionGreen, contributionBlue);
       const floor = Math.min(contributionRed, contributionGreen, contributionBlue);
+      const currentBrightness = Math.max(pixels[i], pixels[i + 1], pixels[i + 2]);
       const saturation = peak === 0 ? 0 : (peak - floor) / peak;
       const isColored = saturation >= 0.16;
       const isStrongNeutral = peak >= Math.max(20, threshold + 6);
 
-      if (peak < threshold || (!isColored && !isStrongNeutral)) continue;
+      // Mantiene el filtro de brillo del detector anterior para no convertir
+      // cualquier objeto oscuro en movimiento en una traza luminosa.
+      if (currentBrightness < brightnessThreshold || peak < threshold ||
+          (!isColored && !isStrongNeutral)) continue;
 
       output[i] = contributionRed;
       output[i + 1] = contributionGreen;
@@ -230,7 +236,7 @@
     }
 
     pixels.set(output);
-    return { imageData, eligiblePixels, contributionThreshold: threshold };
+    return { imageData, eligiblePixels, contributionThreshold: threshold, brightnessThreshold };
   }
 
   function accumulateLight(accumulatedData, sampleData) {
