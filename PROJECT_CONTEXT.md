@@ -263,3 +263,19 @@ Se han corregido dos pérdidas de fidelidad dentro del único alcance de esta ta
 - Las capas de muestra se componen con `source-over`, no con `lighter`. El detector almacena el RGB completo real de cada píxel admitido, no un incremento de luz aislado. La suma aditiva volvía a sumar el fondo y podía saturar o alterar el color de la muestra. La composición ahora conserva el RGB capturado en el vídeo y en la foto final.
 
 Se añadieron pruebas unitarias para una muestra cromática aislada de un píxel y para una gradación RGB de cuatro muestras contiguas. La ejecución CI previa (run 50441010020, commit 1789fb46376710b60d161877c0efe5e18a42c004) aprobó la versión anterior del detector; **no valida estos cambios posteriores**. La rama debe volver a ejecutar CI y las secuencias reales deben revisarse visualmente. No se toca cámara, grabación, guardado, interfaz, temporizador, intro ni saludo; no se fusiona ni se empaqueta.
+
+
+## Estimación de aportación luminosa por diferencia temporal lineal (19-12-2026)
+
+Esta sección supersede la descripción anterior que decía que el detector almacenaba el RGB completo del fotograma admitido. Se detectó que esa estrategia podía volver a sumar el color de la superficie y aumentar artificialmente la intensidad al repetirse una muestra.
+
+- Se añade `extractLightContributionFromPreviousFrame()`, conectada a `detectLights()`.
+- La diferencia entre fotograma actual y anterior se calcula canal a canal en RGB lineal, no directamente en sRGB. Solo se conservan diferencias positivas; un canal que baja no crea energía negativa ni color artificial.
+- La contribución estimada se convierte de nuevo a sRGB para alimentar el acumulador lineal.
+- Se conserva el umbral de brillo de escena heredado (ajustado por sensibilidad), además del umbral mínimo de contribución y el filtro cromático/blanco. Los objetos oscuros en movimiento siguen rechazándose en las pruebas.
+- El acumulador Float32 suma las aportaciones estimadas por canal y conserva valores internos por encima de 1; la salida de 8 bits puede saturarse.
+- Nuevas pruebas unitarias: diferencia positiva lineal, canal descendente, píxel sin cambio, objeto oscuro en movimiento y validación de dimensiones. Prueba de navegador añadida para Chromium/WebKit con píxel sin cambio y destello blanco.
+
+Límites: esto estima una contribución, no mide radiometría calibrada. Los cambios de exposición/balance de blancos pueden introducir falsos incrementos o reducir señales reales. Un objeto brillante, coloreado y móvil puede superar los umbrales y confundirse con luz. Los reflejos auténticos se conservan cuando generan diferencia positiva suficiente, pero aún no se ha validado con los vídeos reales de Iván. La salida visual de 8 bits puede saturarse aunque el acumulador mantenga la energía.
+
+CI del commit actual en curso al escribir esta nota: run 50444066024 (#93). Sintaxis y `npm test` completados correctamente; instalación de Chromium/WebKit y prueba de navegador pendientes. No tocar cámara, grabación, guardado iOS/Android, UI, intro, temporizador ni saludo. No modificar main, no empaquetar ni fusionar.
