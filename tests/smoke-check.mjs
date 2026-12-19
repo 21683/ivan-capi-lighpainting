@@ -82,3 +82,6 @@ assert.ok(e2e.includes("la galería interna conserva foto y vídeo"), "Falta la 
 assert.ok(e2e.includes("inicia las descargas durante el gesto de guardar"), "Falta la prueba de activación del usuario para descargas");
 assert.ok(e2e.includes("si el vídeo no es compatible con iOS"), "Falta la prueba de recuperación de fotografía si falla el vídeo iOS");
 assert.ok(e2e.includes("si falla IndexedDB, mantiene la descarga"), "Falta la prueba de fallback de almacenamiento");
+
+assert.ok(app.includes("if (galleryButton) galleryButton.disabled = recording || isFinalizing;"), "La galería debe quedar desactivada durante la captura y la finalización");
+assert.ok(e2e.includes("la galería no tapa la captura"), "Falta la prueba de que el acceso a galería no interfiere con la captura");
