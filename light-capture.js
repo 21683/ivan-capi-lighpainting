@@ -203,10 +203,11 @@
 
     const value = Math.max(10, Math.min(250, Number(sensitivity) || 90));
     const threshold = getContributionThreshold(value);
-    // La referencia artística contiene trazas cromáticas débiles además de núcleos intensos.
-    // Bajamos el umbral absoluto de escena sin permitir que el control llegue por debajo
-    // de 105, donde el test de movimiento oscuro deja de estar separado.
-    const brightnessThreshold = Math.max(105, Math.min(145, 145 - (value - 10) * 0.25));
+    // Las trazas reflejadas pueden ser más tenues que la fuente directa.
+    // A sensibilidad normal (90) admitimos desde 105; por debajo de ese nivel
+    // seguimos rechazando cambios oscuros que suelen corresponder a objetos en paso.
+    // La sensibilidad baja eleva el umbral y la alta lo mantiene en el mínimo seguro.
+    const brightnessThreshold = Math.max(105, Math.min(145, 145 - (value - 10) * 0.5));
     const pixels = imageData.data;
     const previous = previousImageData.data;
     const output = new Uint8ClampedArray(pixels.length);
