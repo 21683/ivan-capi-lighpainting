@@ -181,6 +181,58 @@
     return { imageData, eligiblePixels, brightnessThreshold, deltaThreshold };
   }
 
+  // Estima únicamente la energía luminosa positiva añadida entre dos
+  // fotogramas. La resta se hace en RGB lineal (no en sRGB), para no confundir
+  // la codificación de pantalla con una diferencia física de intensidad.
+  // Los canales que disminuyen no generan valores negativos ni colores falsos.
+  function extractLightContributionFromPreviousFrame(imageData, previousImageData, sensitivity) {
+    if (!imageData || !imageData.data || imageData.data.length % 4 !== 0 ||
+        !previousImageData || !previousImageData.data ||
+        previousImageData.data.length !== imageData.data.length) {
+      throw new TypeError("Se necesitan dos fotogramas válidos de las mismas dimensiones");
+    }
+
+    const width = Number(imageData.width);
+    const height = Number(imageData.height);
+    const total = imageData.data.length / 4;
+    if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 ||
+        height <= 0 || width * height !== total ||
+        previousImageData.width !== width || previousImageData.height !== height) {
+      throw new TypeError("Los fotogramas deben incluir dimensiones válidas e idénticas");
+    }
+
+    const threshold = getContributionThreshold(sensitivity);
+    const pixels = imageData.data;
+    const previous = previousImageData.data;
+    const output = new Uint8ClampedArray(pixels.length);
+    let eligiblePixels = 0;
+
+    for (let i = 0; i < pixels.length; i += 4) {
+      const red = Math.max(0, srgbToLinear(pixels[i]) - srgbToLinear(previous[i]));
+      const green = Math.max(0, srgbToLinear(pixels[i + 1]) - srgbToLinear(previous[i + 1]));
+      const blue = Math.max(0, srgbToLinear(pixels[i + 2]) - srgbToLinear(previous[i + 2]));
+      const contributionRed = linearToSrgb(red);
+      const contributionGreen = linearToSrgb(green);
+      const contributionBlue = linearToSrgb(blue);
+      const peak = Math.max(contributionRed, contributionGreen, contributionBlue);
+      const floor = Math.min(contributionRed, contributionGreen, contributionBlue);
+      const saturation = peak === 0 ? 0 : (peak - floor) / peak;
+      const isColored = saturation >= 0.16;
+      const isStrongNeutral = peak >= Math.max(20, threshold + 6);
+
+      if (peak < threshold || (!isColored && !isStrongNeutral)) continue;
+
+      output[i] = contributionRed;
+      output[i + 1] = contributionGreen;
+      output[i + 2] = contributionBlue;
+      output[i + 3] = 255;
+      eligiblePixels++;
+    }
+
+    pixels.set(output);
+    return { imageData, eligiblePixels, contributionThreshold: threshold };
+  }
+
   function accumulateLight(accumulatedData, sampleData) {
     if (!accumulatedData || !accumulatedData.data ||
         !sampleData || !sampleData.data ||
@@ -307,5 +359,5 @@
     return { sx, sy, sw, sh };
   }
 
-  return { applyThreshold, extractNewLight, extractNewLightFromPreviousFrame, accumulateLight, createLightAccumulator, addLightSamples, renderLightAccumulator, getCoverCrop, getContributionThreshold, getCameraStabilizationConstraints };
+  return { applyThreshold, extractNewLight, extractNewLightFromPreviousFrame, extractLightContributionFromPreviousFrame, accumulateLight, createLightAccumulator, addLightSamples, renderLightAccumulator, getCoverCrop, getContributionThreshold, getCameraStabilizationConstraints };
 });
