@@ -432,3 +432,13 @@ Esta revisión visual todavía no equivale a aprobación final de diseño: falta
 - **Zoom:** ajusta el encuadre y aplica el mismo recorte al análisis y a la composición final.
 
 No se muestra un botón de galería/importación hasta que exista una función real de selección, carga y tratamiento de archivos. No se conserva un control solo como promesa de una función futura.
+
+
+## Guardado explícito y galería interna (19-12-2026)
+
+- Al finalizar una captura, la app presenta una elección explícita: guardar vídeo y fotografía, guardar solo vídeo, guardar solo fotografía o descartar la toma. No se guarda silenciosamente ni se obliga a conservar ambos archivos.
+- Los archivos elegidos se guardan en una galería privada de la propia aplicación mediante IndexedDB, para que sigan disponibles al cerrar y volver a abrir la PWA en el mismo navegador y perfil.
+- El acceso «Galería» queda en la barra superior, separado de los controles de captura para no ocupar el dock inferior ni tapar la escena. El panel permite abrir/reproducir cada archivo, exportarlo al dispositivo o borrarlo de la galería.
+- Además de la copia interna, se mantiene la exportación habitual del navegador mediante descarga. La galería interna y la carpeta/galería del sistema operativo no son lo mismo: una PWA no puede escribir silenciosamente en Fotos/Galería ni garantizar una carpeta de destino común en Android e iOS. El usuario confirma la descarga/guardado según el navegador y el sistema.
+- Si IndexedDB no está disponible o se queda sin cuota, la app intenta igualmente iniciar la descarga y avisa de que la copia interna no se pudo guardar.
+- Se añadieron pruebas E2E de persistencia IndexedDB, visualización del contenido guardado y exportación simultánea de foto PNG y vídeo MP4. Son pruebas de navegador automatizadas; todavía falta verificar el flujo real de descarga y almacenamiento en Android y Safari/iOS físicos.
