@@ -47,6 +47,15 @@ const { chromium, webkit } = require("playwright");
         const temporalDetected = LightCapture.extractNewLightFromPreviousFrame(
           currentTemporal, previousTemporal, 90
         );
+        const previousContribution = new ImageData(new Uint8ClampedArray([
+          80, 70, 60, 255, 100, 100, 100, 255, 10, 10, 10, 255
+        ]), 3);
+        const currentContribution = new ImageData(new Uint8ClampedArray([
+          180, 90, 70, 255, 100, 100, 100, 255, 250, 248, 245, 255
+        ]), 3);
+        const contributionDetected = LightCapture.extractLightContributionFromPreviousFrame(
+          currentContribution, previousContribution, 90
+        );
         const previousSingle = new ImageData(new Uint8ClampedArray([
           8, 8, 8, 255, 8, 8, 8, 255, 8, 8, 8, 255,
           8, 8, 8, 255, 8, 8, 8, 255, 8, 8, 8, 255,
@@ -111,6 +120,8 @@ const { chromium, webkit } = require("playwright");
           pixels: Array.from(roundTrip.data),
           temporalEligible: temporalDetected.eligiblePixels,
           temporalPixels: Array.from(currentTemporal.data),
+          contributionEligible: contributionDetected.eligiblePixels,
+          contributionPixels: Array.from(currentContribution.data),
           singleEligible: singleDetected.eligiblePixels,
           singlePixel: Array.from(currentSingle.data.slice(16, 20)),
           composedRGB,
@@ -137,6 +148,12 @@ const { chromium, webkit } = require("playwright");
         engineName + ": detector temporal conserva la traza coloreada y filtra el objeto oscuro");
       assert.deepEqual(result.temporalPixels.slice(16, 20), [0, 0, 0, 0],
         engineName + ": objeto oscuro en movimiento no se acumula");
+      assert.equal(result.contributionEligible, 2,
+        engineName + ": detector lineal cuenta solo dos aportaciones reales");
+      assert.deepEqual(result.contributionPixels.slice(4, 8), [0, 0, 0, 0],
+        engineName + ": no acumula un píxel sin cambio");
+      assert.deepEqual(result.contributionPixels.slice(8, 12), [250, 248, 245, 255],
+        engineName + ": conserva el destello blanco aislado");
       assert.equal(result.singleEligible, 1,
         engineName + ": conserva una muestra luminosa cromática de un solo píxel");
       assert.deepEqual(result.singlePixel, [176, 38, 214, 255],
