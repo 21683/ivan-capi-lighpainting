@@ -89,3 +89,6 @@ assert.ok(e2e.includes("la galería no tapa la captura"), "Falta la prueba de qu
 assert.ok(app.includes('document.createElement(item.kind === "photo" ? "img" : "video")'), "La galería debe mostrar vista previa de fotos y vídeos");
 assert.ok(e2e.includes("galleryItems img.gallery-thumbnail"), "Falta la prueba de vista previa de fotografía");
 assert.ok(e2e.includes("galleryItems video.gallery-thumbnail"), "Falta la prueba de vista previa de vídeo");
+
+assert.ok(app.includes("if (!items.length) {"), "No debe confirmarse un guardado sin archivos disponibles");
+assert.ok(e2e.includes("no confirma un guardado si no existe ningún archivo disponible"), "Falta la prueba del estado sin archivos para guardar");
