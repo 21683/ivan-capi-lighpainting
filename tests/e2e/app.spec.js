@@ -63,6 +63,20 @@ test("los controles visibles tienen nombres claros, acciones únicas y espacio t
     })
   );
   expect(layout.length).toBe(3);
+  const topbar = await page.locator(".top-bar").evaluate(element => {
+    const bar = element.getBoundingClientRect();
+    const brand = element.querySelector(".app-name").getBoundingClientRect();
+    const actions = element.querySelector(".top-actions").getBoundingClientRect();
+    return {
+      bar: { left: bar.left, right: bar.right },
+      brand: { left: brand.left, right: brand.right },
+      actions: { left: actions.left, right: actions.right },
+      overlap: Math.min(brand.right, actions.right) - Math.max(brand.left, actions.left)
+    };
+  });
+  expect(topbar.brand.left).toBeGreaterThanOrEqual(topbar.bar.left);
+  expect(topbar.actions.right).toBeLessThanOrEqual(topbar.bar.right);
+  expect(topbar.overlap).toBeLessThanOrEqual(0);
   for (const button of layout) {
     expect(button.width).toBeGreaterThanOrEqual(44);
     expect(button.height).toBeGreaterThanOrEqual(44);
