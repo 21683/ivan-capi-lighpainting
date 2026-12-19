@@ -131,3 +131,12 @@ Se mantiene la cámara, la composición del vídeo (fotograma actual + luz acumu
 Pruebas nuevas: escenario brillante sin cambios (cero píxeles), aportación RGB positiva, canales que disminuyen (no generan color negativo/ficticio), umbral de contribución y validación de dimensiones.
 
 Limitaciones: esta resta RGB es una estimación de la luz añadida en el espacio de color de la cámara, no una medición radiométrica calibrada. Los cambios de exposición/balance de blancos de la cámara pueden alterar muchos píxeles; si el autoajuste cambia durante la toma, la estimación puede degradarse. La prueba sintética no demuestra separación perfecta de una mano iluminada frente a luz proyectada: esa distinción requiere validar secuencias reales. No se declara fidelidad total ni se autoriza aún Android o empaquetado.
+
+
+## Acumulación exacta en memoria, sin composición Canvas por píxel (19-12-2026)
+
+Se ha sustituido la máscara dibujada con `destination-out` y la posterior mezcla `source-over` por una acumulación directa en `ImageData`. Cuando el fotograma contiene una contribución luminosa nueva, el RGB de ese píxel sustituye exactamente el valor acumulado; cuando no contiene muestra nueva, el píxel previo permanece. Así se elimina el posible reescalado/interpolación de la máscara y cualquier mezcla alfa accidental en la capa persistente. Se conserva el RGB de la aportación calculada respecto al fotograma base.
+
+Se añadieron pruebas de repetición (la misma muestra dos veces no eleva intensidad), desplazamiento (la muestra anterior permanece y se añade la nueva) y tamaños incompatibles. La capa se mantiene en memoria con las mismas dimensiones del lienzo y se pinta con `putImageData`.
+
+Esta etapa define de forma determinista la persistencia de las muestras, pero no puede garantizar por sí sola que el umbral seleccione todas las luces visibles en cualquier cámara. El umbral actual se aplica a la contribución RGB sobre el fondo, y su ajuste óptimo depende de la exposición y sensibilidad real del dispositivo. Pendiente validar cámara física y compositor de salida.
