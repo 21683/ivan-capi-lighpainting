@@ -83,6 +83,38 @@ const { chromium, webkit } = require("playwright");
         recordButton: 1
       }, engineName + ": DOM de la aplicación");
       assert.deepEqual(pageErrors, [], engineName + ": errores JavaScript al cargar la app");
+
+      for (const viewport of [
+        { width: 320, height: 640 },
+        { width: 360, height: 800 },
+        { width: 390, height: 844 },
+        { width: 844, height: 390 }
+      ]) {
+        await appPage.setViewportSize(viewport);
+        const layout = await appPage.evaluate(() => {
+          const bounds = selector => {
+            const rect = document.querySelector(selector).getBoundingClientRect();
+            return { left: rect.left, right: rect.right, width: rect.width };
+          };
+          const controls = bounds(".controls");
+          const topBar = bounds(".top-bar");
+          const buttons = [...document.querySelectorAll(".main-buttons button")]
+            .map(button => {
+              const rect = button.getBoundingClientRect();
+              return { left: rect.left, right: rect.right, width: rect.width };
+            });
+          return { viewportWidth: innerWidth, controls, topBar, buttons };
+        });
+        assert.ok(layout.controls.left >= 0 && layout.controls.right <= viewport.width + 1,
+          engineName + ": controles no deben desbordar en " + viewport.width + "px");
+        assert.ok(layout.topBar.left >= 0 && layout.topBar.right <= viewport.width + 1,
+          engineName + ": cabecera no debe desbordar en " + viewport.width + "px");
+        assert.ok(layout.buttons.every(button =>
+          button.width > 0 && button.left >= layout.controls.left &&
+          button.right <= layout.controls.right + 1
+        ), engineName + ": botones contenidos en controles en " + viewport.width + "px");
+      }
+
       await appPage.close();
       console.log(engineName + ": captura RGB, Canvas e inicio de aplicación OK");
     } finally {
