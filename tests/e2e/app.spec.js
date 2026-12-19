@@ -1544,19 +1544,20 @@ test("la galería interna conserva foto y vídeo y permite volver a abrirlos", a
 
 test("al detener y elegir guardar ambos, conserva los dos archivos y exporta ambos", async ({ page }) => {
   await page.goto("/");
-  const result = await page.evaluate(async () => {
-    const originalDownload = downloadFile;
-    const exported = [];
-    window.downloadFile = (blob, name) => exported.push({ name, type: blob.type });
+  await page.evaluate(() => {
+    window.__exportedFiles = [];
+    window.downloadFile = (blob, name) => window.__exportedFiles.push({ name, type: blob.type });
     pendingVideoBlob = new Blob(["video"], { type: "video/mp4" });
     pendingPhotoBlob = new Blob(["photo"], { type: "image/png" });
     createSaveDialog();
-    document.querySelector('#saveDialog [data-save="both"]').click();
-    await new Promise(resolve => setTimeout(resolve, 50));
-    const saved = await readGalleryItems();
-    window.downloadFile = originalDownload;
-    return { exported, saved: saved.map(item => ({ name: item.name, kind: item.kind })) };
+    updateSaveDialogOptions();
   });
+  await page.locator('#saveDialog [data-save="both"]').click();
+  await expect(page.locator("#message")).toContainText("Guardado en Mi galería", { timeout: 5000 });
+  const result = await page.evaluate(async () => ({
+    exported: window.__exportedFiles,
+    saved: (await readGalleryItems()).map(item => ({ name: item.name, kind: item.kind }))
+  }));
   expect(result.exported).toHaveLength(2);
   expect(result.exported.some(file => file.name.endsWith(".mp4"))).toBeTruthy();
   expect(result.exported.some(file => file.name.endsWith(".png"))).toBeTruthy();
