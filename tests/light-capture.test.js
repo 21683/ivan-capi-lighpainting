@@ -64,3 +64,32 @@ test("sensibilidad extrema y entrada inválida", () => {
   assert.equal(frame.data[7], 255);
   assert.throws(() => applyThreshold(null, 90), TypeError);
 });
+
+
+test("la máscara de reemplazo marca solo las muestras luminosas", () => {
+  const frame = image([
+    [89, 20, 10, 255],
+    [180, 90, 40, 255],
+    [250, 245, 240, 255]
+  ]);
+  const mask = image([
+    [0, 0, 0, 0],
+    [0, 0, 0, 0],
+    [0, 0, 0, 0]
+  ]);
+  applyThreshold(frame, 90, mask);
+  assert.deepEqual(
+    [mask.data[3], mask.data[7], mask.data[11]],
+    [0, 255, 255]
+  );
+  assert.deepEqual(
+    Array.from(frame.data.slice(4, 7)),
+    [180, 90, 40]
+  );
+});
+
+test("rechaza máscaras con dimensiones distintas", () => {
+  const frame = image([[180, 90, 40, 255]]);
+  const mask = image([[0, 0, 0, 0], [0, 0, 0, 0]]);
+  assert.throws(() => applyThreshold(frame, 90, mask), TypeError);
+});
