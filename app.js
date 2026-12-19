@@ -1029,15 +1029,15 @@ async function handleSaveChoice(choice) {
   if ((choice === "photo" || choice === "both") && pendingPhotoBlob) {
     items.push({ name: baseName + ".png", kind: "photo", blob: pendingPhotoBlob });
   }
+  // Iniciar las descargas durante el propio gesto del usuario. Safari/iOS
+  // puede bloquearlas si esperamos antes a una operación asíncrona de IndexedDB.
+  items.forEach(item => downloadFile(item.blob, item.name));
   try {
     await saveGalleryItems(items);
-    items.forEach(item => downloadFile(item.blob, item.name));
     showMessage("Guardado en Mi galería y exportado al dispositivo: " + baseName);
   } catch (error) {
     console.error("No se pudo guardar en la galería interna:", error);
-    // Aunque IndexedDB falle por cuota/permisos, se conserva la exportación
-    // habitual del navegador para no perder la posibilidad de guardar.
-    items.forEach(item => downloadFile(item.blob, item.name));
+    // La descarga ya se inició; no se repite para evitar archivos duplicados.
     showMessage("Exportación iniciada. El almacenamiento de Mi galería no está disponible.");
   }
   pendingVideoBlob = null; pendingPhotoBlob = null;
