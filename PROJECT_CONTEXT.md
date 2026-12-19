@@ -231,3 +231,8 @@ Ejecución CI verificada durante la auditoría: run `50439841373` (#61), commit 
 - Caché PWA incrementada a v6.
 
 Estos cambios aún necesitan CI y pruebas de integración dedicadas. La conservación cover al rotar puede recortar una parte de la composición al cambiar la relación de aspecto; mantiene la referencia y la capa alineadas, pero no equivale a conservar píxeles fuera del nuevo encuadre. No se afirma todavía que MediaRecorder/exportación o interrupciones físicas estén completamente validados. La detección sigue basada en diferencia RGB frente al fondo inicial; no se ha demostrado una separación perfecta entre una aportación luminosa y cualquier cambio no luminoso. No se aplica máscara de persona ni se descartan reflejos sobre el artista u objetos. Sin OK Android, sin empaquetado y sin merge.
+
+
+### Ajuste adicional del temporizador
+
+La cancelación de la cuenta atrás ahora resuelve también la promesa pendiente, además de limpiar el intervalo. Así la preparación asíncrona termina con resultado cancelado y no queda suspendida si se cierra la cámara durante el temporizador. Esta ruta necesita aún prueba automatizada de integración; el CI #63 no incluye estos cambios posteriores.
