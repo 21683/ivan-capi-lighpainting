@@ -102,3 +102,12 @@ No se ha hecho prueba física Android/iOS, no se ha empaquetado y no se ha fusio
 - La elegibilidad sigue dependiendo del umbral de brillo. El recorte alineado y el mayor muestreo mejoran geometría y detalle, pero no prueban todavía que todas las intensidades débiles de cualquier fuente se capturen. Queda pendiente medir el resultado visual con secuencias reales y en dispositivos.
 - Se incrementa la caché PWA a v4 para distribuir los cambios de captura y recorte.
 - No se ha empaquetado, no se ha fusionado a `main` y no se concede aún el OK para la prueba física Android.
+
+
+## Corrección de intensidad: RGB de cámara sin doble atenuación (19-12-2026)
+
+La revisión de la composición detectó que el alfa proporcional multiplicaba por segunda vez la intensidad: la cámara ya entrega el brillo en los canales RGB y, al asignar además un alfa bajo, Canvas volvía a atenuar la muestra al componerla. Esto podía hacer casi invisibles los trazos suaves que precisamente queremos conservar.
+
+Se corrige el criterio: el umbral decide si una muestra entra; si entra, se conserva su RGB exacto y alfa 255. Las diferencias de intensidad y color permanecen en los valores RGB originales, sin aplicarles una segunda curva de atenuación. La máscara de reemplazo sigue siendo binaria y solo evita que fotogramas repetidos eleven la opacidad. Se actualizan las pruebas para exigir RGB exacto y alfa completo en todas las muestras admitidas, con intensidades RGB diferentes.
+
+Esta corrección es más fiel a los datos del sensor que el alfa proporcional. No demuestra por sí sola el resultado visual final: el compositor de vídeo/foto usa mezcla aditiva sobre la escena y habrá que verificar con capturas reales que las trazas débiles y las intensas se reproduzcan como espera el artista.
