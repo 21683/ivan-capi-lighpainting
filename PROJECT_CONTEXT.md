@@ -178,7 +178,7 @@ Se revisó la documentación oficial de Virtual.ink Mobile y su motor Refine. La
 Adaptación aplicada a Iván Capi:
 
 - Se añadió `LightCapture.getCameraStabilizationConstraints()`, que construye solicitudes manuales únicamente cuando las capacidades del dispositivo anuncian modo manual y existen valores actuales válidos de exposición/ISO o temperatura de color. No inventa valores ni fuerza controles no soportados.
-- Al iniciar la cámara, se deja estabilizar el autoajuste durante 500 ms; después se intenta fijar exposición y balance de blancos en los valores actuales, se espera 250 ms y solo entonces se captura el fotograma base. Así el fondo inicial se toma después del ajuste, no durante el primer salto de exposición.
+- Al iniciar la cámara, se muestrea el encuadre a 32×32 y se espera a que la media RGB permanezca estable durante tres comparaciones consecutivas (con límite de 1,8 s); después se intenta fijar exposición y balance de blancos en los valores actuales, se espera 250 ms y solo entonces se captura el fotograma base. Así el fondo inicial se toma después del ajuste, no durante el primer salto de exposición.
 - Si el navegador/dispositivo no ofrece controles manuales o rechaza alguna restricción, la app continúa con el modo automático y registra el ajuste efectivo disponible. No se bloquea el uso de cámara.
 - Se evita que `resizeCanvases()` capture prematuramente el fondo antes de completar la estabilización. Si el lienzo cambia de tamaño, el detector vuelve a capturar la base al necesitarla.
 - Se añadieron tres pruebas unitarias para exposición manual, balance de blancos y fallback sin capacidades.
