@@ -149,3 +149,43 @@ test("rechaza dimensiones inválidas para el recorte de cámara", () => {
   const { getCoverCrop } = require("../light-capture.js");
   assert.throws(() => getCoverCrop(0, 1080, 750, 1382), TypeError);
 });
+
+
+test("no registra como luz nueva los píxeles brillantes que ya estaban en el fondo", () => {
+  const baseline = image([[220, 210, 200, 255], [30, 30, 30, 255]]);
+  const frame = image([[220, 210, 200, 255], [30, 30, 30, 255]]);
+  const mask = image([[0, 0, 0, 0], [0, 0, 0, 0]]);
+  const result = require("../light-capture.js").extractNewLight(frame, baseline, 10, mask);
+  assert.equal(result.eligiblePixels, 0);
+  assert.deepEqual(Array.from(frame.data), [0, 0, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual([mask.data[3], mask.data[7]], [0, 0]);
+});
+
+test("registra únicamente la aportación RGB nueva sobre el fondo", () => {
+  const baseline = image([[40, 50, 60, 255], [100, 80, 60, 255]]);
+  const frame = image([[180, 90, 70, 255], [90, 170, 80, 255]]);
+  const mask = image([[0, 0, 0, 0], [0, 0, 0, 0]]);
+  const result = require("../light-capture.js").extractNewLight(frame, baseline, 50, mask);
+  assert.equal(result.eligiblePixels, 2);
+  assert.deepEqual(Array.from(frame.data), [140, 40, 10, 255, 0, 90, 20, 255]);
+  assert.deepEqual([mask.data[3], mask.data[7]], [255, 255]);
+});
+
+test("no convierte una disminución de un canal en luz de color inventada", () => {
+  const baseline = image([[100, 100, 100, 255]]);
+  const frame = image([[150, 80, 120, 255]]);
+  require("../light-capture.js").extractNewLight(frame, baseline, 20);
+  assert.deepEqual(Array.from(frame.data), [50, 0, 20, 255]);
+});
+
+test("ignora cambios por debajo del umbral de contribución y valida dimensiones", () => {
+  const baseline = image([[10, 10, 10, 255]]);
+  const frame = image([[30, 25, 20, 255]]);
+  const result = require("../light-capture.js").extractNewLight(frame, baseline, 20);
+  assert.equal(result.eligiblePixels, 0);
+  assert.deepEqual(Array.from(frame.data), [0, 0, 0, 0]);
+  assert.throws(() =>
+    require("../light-capture.js").extractNewLight(frame, image([[0, 0, 0, 255], [0, 0, 0, 255]]), 10),
+    TypeError
+  );
+});
