@@ -1711,3 +1711,16 @@ test("la galería no tapa la captura: se desactiva mientras se graba y finaliza"
   });
   await expect(gallery).toBeEnabled();
 });
+
+
+test("no confirma un guardado si no existe ningún archivo disponible", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    pendingVideoBlob = null;
+    pendingPhotoBlob = null;
+    createSaveDialog();
+    handleSaveChoice("both");
+  });
+  await expect(page.locator("#message")).toContainText("No hay archivos disponibles para guardar");
+  await expect(page.locator("#saveDialog")).toBeHidden();
+});
