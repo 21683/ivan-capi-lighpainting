@@ -77,7 +77,7 @@ assert.ok(app.includes("function updateSaveDialogOptions()"), "El diálogo debe 
 const saveHandler = app.match(/async function handleSaveChoice\(choice\) \{[\s\S]*?\n\}/)?.[0] || "";
 assert.ok(saveHandler.indexOf("items.forEach(item => downloadFile(item.blob, item.name));") >= 0, "Falta iniciar las descargas al elegir guardar");
 assert.ok(saveHandler.indexOf("items.forEach(item => downloadFile(item.blob, item.name));") < saveHandler.indexOf("await saveGalleryItems(items)"), "Las descargas deben iniciarse dentro del gesto del usuario, antes de esperar IndexedDB");
-assert.ok(sw.includes("ivan-capi-lightpainting-v11"), "La caché PWA no incluye la versión de la galería");
+assert.ok(sw.includes("ivan-capi-lightpainting-v12"), "La caché PWA no incluye la versión actual de la apertura animada");
 assert.ok(e2e.includes("la galería interna conserva foto y vídeo"), "Falta la prueba de persistencia de la galería");
 assert.ok(e2e.includes("inicia las descargas durante el gesto de guardar"), "Falta la prueba de activación del usuario para descargas");
 assert.ok(e2e.includes("si el vídeo no es compatible con iOS"), "Falta la prueba de recuperación de fotografía si falla el vídeo iOS");
@@ -92,3 +92,5 @@ assert.ok(e2e.includes("galleryItems video.gallery-thumbnail"), "Falta la prueba
 
 assert.ok(app.includes("if (!items.length) {"), "No debe confirmarse un guardado sin archivos disponibles");
 assert.ok(e2e.includes("no confirma un guardado si no existe ningún archivo disponible"), "Falta la prueba del estado sin archivos para guardar");
+
+assert.ok(!css.includes("\\n\n/* Apertura de marca"), "La hoja de estilos no debe contener escapes literales antes de la apertura de marca");
