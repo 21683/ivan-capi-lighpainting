@@ -54,6 +54,37 @@
     return Math.max(2, Math.round(18 - ((value - 10) / 240) * 16));
   }
 
+  // Congela la exposición y el balance de blancos en los valores actuales
+  // solo cuando el navegador y la cámara exponen esos controles. No inventa
+  // valores ni fuerza ajustes no compatibles con el dispositivo.
+  function getCameraStabilizationConstraints(capabilities, settings) {
+    const advanced = [];
+    const exposureModes = capabilities && capabilities.exposureMode;
+    const whiteBalanceModes = capabilities && capabilities.whiteBalanceMode;
+
+    if (Array.isArray(exposureModes) && exposureModes.includes("manual") &&
+        Number.isFinite(settings && settings.exposureTime)) {
+      const exposure = {
+        exposureMode: "manual",
+        exposureTime: settings.exposureTime
+      };
+      if (Number.isFinite(settings.iso) && capabilities.iso) {
+        exposure.iso = settings.iso;
+      }
+      advanced.push(exposure);
+    }
+
+    if (Array.isArray(whiteBalanceModes) && whiteBalanceModes.includes("manual") &&
+        Number.isFinite(settings && settings.colorTemperature) && capabilities.colorTemperature) {
+      advanced.push({
+        whiteBalanceMode: "manual",
+        colorTemperature: settings.colorTemperature
+      });
+    }
+
+    return advanced;
+  }
+
   function extractNewLight(imageData, baselineImageData, sensitivity) {
     if (!imageData || !imageData.data || imageData.data.length % 4 !== 0 ||
         !baselineImageData || !baselineImageData.data ||
@@ -131,5 +162,5 @@
     return { sx, sy, sw, sh };
   }
 
-  return { applyThreshold, extractNewLight, accumulateLight, getCoverCrop, getContributionThreshold };
+  return { applyThreshold, extractNewLight, accumulateLight, getCoverCrop, getContributionThreshold, getCameraStabilizationConstraints };
 });
