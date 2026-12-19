@@ -1728,13 +1728,25 @@ test("no confirma un guardado si no existe ningún archivo disponible", async ({
   await expect(page.locator("#saveDialog")).toBeHidden();
 });
 
-test("la apertura muestra el logotipo original, el trazo luminoso y permite entrar antes", async ({ page }) => {
+test("la apertura revela el logotipo original mediante trazas y permite entrar antes", async ({ page }) => {
   await page.goto("/");
   const intro = page.locator("#brandIntro");
   await expect(intro).toBeVisible();
-  await expect(intro.locator("img.brand-logo")).toHaveAttribute("src", /^data:image\/webp;base64,/);
+  const logo = intro.locator("image.brand-logo-image");
+  await expect(logo).toHaveAttribute("href", /^data:image\/webp;base64,/);
+  const decoded = await logo.evaluate(async node => {
+    const image = new Image();
+    image.src = node.href.baseVal;
+    await image.decode();
+    return { width: image.naturalWidth, height: image.naturalHeight };
+  });
+  expect(decoded.width).toBe(300);
+  expect(decoded.height).toBe(300);
   await expect(intro.locator(".brand-caption")).toHaveText("LIGHTPAINTING");
-  await expect(intro.locator(".brand-orbit path")).toHaveCount(2);
+  await expect(intro.locator(".brand-trace-svg .trace-stroke")).toHaveCount(14);
+  await expect(intro.locator(".brand-orbit")).toHaveCount(0);
+  const firstTrace = await intro.locator(".trace-1").evaluate(node => getComputedStyle(node).animationName);
+  expect(firstTrace).toBe("trace-draw");
   await intro.locator("#brandIntroSkip").click();
   await expect(intro).toBeHidden();
 });
