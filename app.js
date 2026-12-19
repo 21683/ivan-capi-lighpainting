@@ -763,6 +763,8 @@ function stopRecording() {
 }
 
 async function finishRecording() {
+  let videoError = null;
+  let photoError = null;
   try {
     // Este evento llega después del último dataavailable de MediaRecorder.
     // Ahora sí es seguro cerrar las pistas usadas para capturar el canvas.
@@ -770,40 +772,61 @@ async function finishRecording() {
       recordingCanvasStream.getTracks().forEach(track => track.stop());
       recordingCanvasStream = null;
     }
-    // Algunos navegadores informan el MIME en cada fragmento aunque
-    // recorder.mimeType venga vacío. Preferimos el dato real del fragmento.
-    const chunkMimeType = recordedChunks.find(chunk => chunk?.type)?.type;
-    const recorderMimeType = recorder?.mimeType || "";
-    const expectedMimeType = recorderMimeType || "";
-    const actualMimeType = chunkMimeType || expectedMimeType;
-    if (isAppleMobilePlatform() && !actualMimeType.toLowerCase().startsWith("video/mp4")) {
-      throw new Error("iOS ha devuelto un vídeo que no es MP4. No se ofrecerá como archivo compatible; prueba con otro navegador o dispositivo.");
-    }
-    if (expectedMimeType && chunkMimeType &&
-        expectedMimeType.split(";")[0].toLowerCase() !== chunkMimeType.split(";")[0].toLowerCase()) {
-      throw new Error("El formato real de los fragmentos no coincide con el formato solicitado. Se evita exportar un archivo con formato dudoso.");
-    }
-    const mimeType = actualMimeType || "video/webm";
-    pendingVideoBlob = new Blob(recordedChunks, { type: mimeType });
-    pendingPhotoBlob = await createFinalPhoto();
-    recordingStatus.textContent = "TOMA FINALIZADA";
-    createSaveDialog();
-    updateSaveDialogOptions();
-    document.getElementById("saveDialog").classList.add("visible");
-  } catch (error) {
-    console.error("Error al preparar los archivos:", error);
+
+    pendingVideoBlob = null;
     pendingPhotoBlob = null;
-    recordingStatus.textContent = pendingVideoBlob
-      ? "VÍDEO LISTO · FOTO NO DISPONIBLE"
-      : "ERROR AL FINALIZAR";
-    showMessage(pendingVideoBlob
-      ? "La fotografía falló, pero puedes guardar el vídeo."
-      : "No se pudieron preparar los archivos. Inténtalo de nuevo.");
-    if (pendingVideoBlob) {
+
+    // Vídeo y fotografía se preparan de forma independiente: si falla un
+    // formato de vídeo en iOS, la foto fija aún debe poder guardarse.
+    try {
+      const chunkMimeType = recordedChunks.find(chunk => chunk?.type)?.type;
+      const recorderMimeType = recorder?.mimeType || "";
+      const expectedMimeType = recorderMimeType || "";
+      const actualMimeType = chunkMimeType || expectedMimeType;
+      if (isAppleMobilePlatform() && !actualMimeType.toLowerCase().startsWith("video/mp4")) {
+        throw new Error("iOS ha devuelto un vídeo que no es MP4. No se ofrecerá como archivo compatible.");
+      }
+      if (expectedMimeType && chunkMimeType &&
+          expectedMimeType.split(";")[0].toLowerCase() !== chunkMimeType.split(";")[0].toLowerCase()) {
+        throw new Error("El formato real de los fragmentos no coincide con el formato solicitado.");
+      }
+      const mimeType = actualMimeType || "video/webm";
+      pendingVideoBlob = new Blob(recordedChunks, { type: mimeType });
+    } catch (error) {
+      videoError = error;
+      pendingVideoBlob = null;
+      console.error("No se pudo preparar el vídeo:", error);
+    }
+
+    try {
+      pendingPhotoBlob = await createFinalPhoto();
+      if (!pendingPhotoBlob) throw new Error("No se generó la fotografía final.");
+    } catch (error) {
+      photoError = error;
+      pendingPhotoBlob = null;
+      console.error("No se pudo preparar la fotografía:", error);
+    }
+
+    if (pendingVideoBlob || pendingPhotoBlob) {
+      recordingStatus.textContent = pendingVideoBlob && pendingPhotoBlob
+        ? "TOMA FINALIZADA"
+        : pendingVideoBlob ? "VÍDEO LISTO · FOTO NO DISPONIBLE" : "FOTO LISTA · VÍDEO NO DISPONIBLE";
       createSaveDialog();
       updateSaveDialogOptions();
       document.getElementById("saveDialog").classList.add("visible");
+      if (videoError || photoError) {
+        showMessage(pendingVideoBlob
+          ? "El vídeo está disponible; la fotografía no se pudo generar."
+          : "La fotografía está disponible; el vídeo no se pudo generar.");
+      }
+    } else {
+      recordingStatus.textContent = "ERROR AL FINALIZAR";
+      showMessage("No se pudo preparar ni la fotografía ni el vídeo. Inténtalo de nuevo.");
     }
+  } catch (error) {
+    console.error("Error inesperado al finalizar la captura:", error);
+    recordingStatus.textContent = "ERROR AL FINALIZAR";
+    showMessage("Ocurrió un error al preparar los archivos.");
   } finally {
     isFinalizing = false;
     if (cameraStream) {
