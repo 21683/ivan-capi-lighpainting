@@ -14,7 +14,8 @@
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <main id="app">\n    <section id="brandIntro" class="brand-intro" aria-label="Iván Capi Lightpainting">
+  <main id="app">
+    <section id="brandIntro" class="brand-intro" aria-label="Iván Capi Lightpainting">
       <div class="brand-intro-stage">
         <svg class="brand-orbit" viewBox="0 0 360 360" aria-hidden="true">
           <defs><filter id="orbitGlow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
@@ -97,6 +98,28 @@
   </main>
 
   <script src="./app.js"></script>
+  <script>
+    (() => {
+      const intro = document.getElementById("brandIntro");
+      const skip = document.getElementById("brandIntroSkip");
+      if (!intro || !skip) return;
+      let dismissed = false;
+      const finish = () => {
+        if (dismissed) return;
+        dismissed = true;
+        intro.classList.add("brand-intro-leaving");
+        window.setTimeout(() => intro.remove(), 650);
+      };
+      skip.addEventListener("click", finish, { once: true });
+      const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduced) {
+        intro.classList.add("brand-intro-reduced");
+        window.setTimeout(finish, 900);
+      } else {
+        window.setTimeout(finish, 3900);
+      }
+    })();
+  </script>
   <script>
     (() => {
       const screen = document.getElementById("welcomeScreen");
