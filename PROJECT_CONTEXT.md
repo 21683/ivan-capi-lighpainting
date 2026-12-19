@@ -458,16 +458,14 @@ No se muestra un botón de galería/importación hasta que exista una función r
 
 ## Animación de apertura con el logotipo original (19-12-2026)
 
-- Se incorpora una pantalla de apertura al cargar la PWA, antes de la bienvenida existente.
-- Usa la imagen del logotipo que ha proporcionado el usuario, incrustada como WebP dentro de `index.html`; no se redibujan ni sustituyen sus letras.
-- Un trazo luminoso cian/azul recorre una órbita alrededor del logotipo; después aparece la leyenda LIGHTPAINTING.
-- Duración aproximada: 3,9 segundos, con botón ENTRAR para saltarla.
-- Respeta `prefers-reduced-motion`; en ese modo presenta la marca sin animación prolongada.
-- La animación solo aparece al cargar el documento, no al navegar entre paneles dentro de la aplicación.
-- Se incrementa la caché del service worker a v12 para renovar la PWA instalada.
-- Prueba E2E añadida: comprueba la imagen original embebida, el rótulo, los dos trazos SVG y la acción para saltar.
-- Pendiente: ejecución CI Chromium/WebKit y validación visual/física en Android y Safari iOS. Esta animación no cambia la captura ni el detector de trazas.
-
+- El usuario ha vuelto a adjuntar el archivo original del logotipo en WebP. Se ha comprobado que se decodifica correctamente como imagen RGB de 1080 × 1080.
+- Se ha sustituido el recurso incrustado truncado por una versión WebP optimizada del mismo logotipo (300 × 300) para la pantalla de apertura. La imagen auténtica es la textura que se revela; no se han vuelto a dibujar ni sustituir las letras.
+- Se eliminó por completo la órbita circular anterior. La nueva apertura usa una máscara SVG con 14 recorridos secuenciados, alineados visualmente sobre los trazos del logotipo. Las trayectorias van revelando progresivamente los píxeles de la fotografía original; al final se completa suavemente la imagen entera para que no quede ninguna zona del logo oculta.
+- La leyenda LIGHTPAINTING aparece de forma discreta mientras se forma la firma. La apertura dura aproximadamente 6,5 segundos, termina con el logotipo completo y permite entrar antes con el botón ENTRAR.
+- Se conserva el tratamiento de movimiento reducido: no fuerza la animación si el sistema solicita reducir movimiento y presenta directamente la marca completa.
+- Se actualizó la caché del service worker a v13 para renovar los recursos de la PWA.
+- La prueba E2E ahora comprueba que la imagen WebP incrustada se decodifica (300 × 300), que existen los 14 recorridos de traza y el revelado final, que aparece LIGHTPAINTING, que no queda ninguna órbita y que el usuario puede saltar la apertura.
+- Pendiente de validar en CI Chromium/WebKit y de inspección visual real en Android y Safari iOS. Los recorridos son una máscara de revelado superpuesta a la imagen original, no un archivo vectorial de los trazos originales ni una reconstrucción de su orden físico de ejecución. La fotografía final sí conserva el logotipo original completo. Esta apertura no modifica el motor de captura ni la acumulación de luz.
 
 ## Objetivo de producto y posible publicación pública
 
