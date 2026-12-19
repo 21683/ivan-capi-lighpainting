@@ -101,9 +101,8 @@ function resizeCanvases() {
   firstFrame = null;
   baselineImageData = null;
 
-  if (video.readyState >= 2) {
-    captureFirstFrame();
-  }
+  // El fotograma base se captura después de estabilizar la cámara.
+  // Si cambia la orientación, detectLights lo volverá a capturar al necesitarlo.
 }
 
 function drawVideoCover(targetContext, source, targetWidth, targetHeight) {
@@ -167,9 +166,11 @@ async function startCamera() {
     await video.play();
 
     resizeCanvases();
-    captureFirstFrame();
 
     await setupZoom();
+    await stabilizeCameraCapture();
+    await new Promise(resolve => setTimeout(resolve, 250));
+    captureFirstFrame();
 
     cameraButton.disabled = true;
 
@@ -288,6 +289,58 @@ async function setupZoom() {
   } catch (error) {
 
     console.log("Zoom avanzado no disponible");
+  }
+}
+
+// =========================================
+// ESTABILIZACIÓN DE CAPTURA
+// =========================================
+// Dejamos que la exposición automática se asiente y, si el dispositivo
+// permite control manual, congelamos los valores actuales. En móviles que
+// no exponen estos controles seguimos con el comportamiento nativo.
+async function stabilizeCameraCapture() {
+  const track = cameraStream?.getVideoTracks()[0];
+  if (!track) return;
+
+  // La cámara necesita unos fotogramas para ajustar exposición y color
+  // antes de fijar el fotograma que servirá de fondo de la fotografía.
+  await new Promise(resolve => setTimeout(resolve, 500));
+
+  if (typeof track.getCapabilities !== "function" ||
+      typeof track.getSettings !== "function" ||
+      typeof track.applyConstraints !== "function") {
+    console.info("La cámara no expone controles manuales de captura");
+    return;
+  }
+
+  try {
+    const capabilities = track.getCapabilities();
+    const initialSettings = track.getSettings();
+    const requests = LightCapture.getCameraStabilizationConstraints(
+      capabilities,
+      initialSettings
+    );
+
+    for (const constraint of requests) {
+      try {
+        await track.applyConstraints({ advanced: [constraint] });
+      } catch (error) {
+        // Un control puede estar anunciado y aun así no ser aplicable en
+        // una combinación concreta de navegador, sistema y cámara.
+        console.info("No se pudo fijar un ajuste de cámara:", error);
+      }
+    }
+
+    const actual = track.getSettings();
+    console.info("Ajustes efectivos de captura:", {
+      exposureMode: actual.exposureMode || "no expuesto por el navegador",
+      exposureTime: actual.exposureTime,
+      iso: actual.iso,
+      whiteBalanceMode: actual.whiteBalanceMode || "no expuesto por el navegador",
+      colorTemperature: actual.colorTemperature
+    });
+  } catch (error) {
+    console.info("Se mantiene el control automático de cámara:", error);
   }
 }
 
