@@ -187,3 +187,20 @@ Adaptación aplicada a Iván Capi:
 No se ha copiado la separación por efectos, las paletas, la simetría ni la generación de trazas de Virtual.ink. Se mantiene la resta RGB positiva contra el fondo inicial y el RGB real de cada muestra: no se mezclan canales de muestras distintas, no se interpolan huecos y no se acumula la silueta de Iván. Tampoco se fuerza una obturación larga: podría emborronar al artista en el vídeo, que debe mostrar cada fotograma actual.
 
 La mejora está implementada en la rama `lightpainting/recuperada-inicial-trazas`. Queda pendiente ejecutar CI sobre estos últimos commits y comprobar qué controles anuncia cada móvil real. Los tests unitarios/sintéticos no demuestran que un dispositivo exponga el modo manual ni que la captura artística ya sea correcta. No hay OK para prueba física Android, no se empaqueta y no se fusiona a `main`.
+
+
+## Resultado de batería automatizada tras estabilización de cámara (19-12-2026)
+
+Ejecución confirmada en GitHub Actions sobre el commit `baf7dc36d738fc2263f95fe24fbfbb536ed6d74e`, run `50439509168` (#60), job `155632123459`, estado `completed / success`.
+
+Pasos ejecutados y aprobados:
+- `node --check app.js && node --check light-capture.js`.
+- `npm test`: 24 pruebas, 24 aprobadas, 0 fallidas. Incluye las tres pruebas nuevas de selección de capacidades de exposición y balance de blancos, más las pruebas RGB, umbral, gradaciones suaves, trazas curvas, recorte, acumulación, muestras repetidas y luces estáticas.
+- Instalación de Playwright 1.58.0 y de Chromium/WebKit.
+- `node tests/browser-light-capture.cjs`: Chromium y WebKit aprobaron la extracción RGB sintética, conservación de muestra débil, ida/vuelta por Canvas, recorte cover, carga del DOM de la app y ausencia de errores JS durante la carga.
+
+Mensajes de navegador confirmados en logs: `Chromium: captura RGB, Canvas e inicio de aplicación OK` y `WebKit: captura RGB, Canvas e inicio de aplicación OK`.
+
+Alcance y límites: el test de navegador actual no concede permisos ni usa una cámara física; tampoco simula una grabación completa de MediaRecorder, interrupciones reales, exportación de foto/vídeo, rotación durante la toma o comportamiento PWA instalada. Las pruebas nuevas de estabilización verifican la construcción de constraints, no que un navegador/dispositivo real las acepte ni que la exposición óptica quede bloqueada. No se ha certificado Safari/iOS en un iPhone, ni Chrome/Android en un teléfono. La ejecución de la rama anterior `lightpainting/fondo-fijo-video` (run `50433234843`) no se cuenta como validación de esta rama porque su composición de vídeo no corresponde al requisito actual de vídeo con cámara en directo e Iván visible.
+
+Resultado: batería automatizada definida para esta rama aprobada. **No equivale a aceptación artística ni a validación física multiplataforma.** Sigue pendiente la prueba real Android y la evidencia iOS; no se concede todavía el OK para probar Android, no se empaqueta y no se fusiona a `main`.
