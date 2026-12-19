@@ -205,6 +205,84 @@
     return { accumulatedData, replacedPixels };
   }
 
+  // Acumulador de exposición lineal. Conserva energía RGB por canal en
+  // coma flotante; no sobrescribe la muestra anterior cuando dos trazas
+  // coinciden en el mismo píxel. La representación final se limita a 8 bits,
+  // pero el acumulador mantiene los valores superiores a 1 para no perderlos.
+  function createLightAccumulator(width, height) {
+    if (!Number.isInteger(width) || !Number.isInteger(height) ||
+        width <= 0 || height <= 0) {
+      throw new TypeError("El acumulador necesita dimensiones positivas");
+    }
+    const length = width * height;
+    return {
+      width,
+      height,
+      red: new Float32Array(length),
+      green: new Float32Array(length),
+      blue: new Float32Array(length)
+    };
+  }
+
+  function srgbToLinear(value) {
+    const channel = value / 255;
+    return channel <= 0.04045
+      ? channel / 12.92
+      : Math.pow((channel + 0.055) / 1.055, 2.4);
+  }
+
+  function linearToSrgb(value) {
+    const channel = Math.max(0, Math.min(1, value));
+    const encoded = channel <= 0.0031308
+      ? channel * 12.92
+      : 1.055 * Math.pow(channel, 1 / 2.4) - 0.055;
+    return Math.round(encoded * 255);
+  }
+
+  function addLightSamples(accumulator, sampleData) {
+    if (!accumulator || !accumulator.red ||
+        !sampleData || !sampleData.data ||
+        sampleData.data.length !== accumulator.red.length * 4) {
+      throw new TypeError("La muestra no coincide con el acumulador");
+    }
+
+    const pixels = sampleData.data;
+    let addedPixels = 0;
+    for (let p = 0, i = 0; p < accumulator.red.length; p++, i += 4) {
+      if (pixels[i + 3] === 0) continue;
+      accumulator.red[p] += srgbToLinear(pixels[i]);
+      accumulator.green[p] += srgbToLinear(pixels[i + 1]);
+      accumulator.blue[p] += srgbToLinear(pixels[i + 2]);
+      addedPixels++;
+    }
+    return { accumulator, addedPixels };
+  }
+
+  function renderLightAccumulator(accumulator) {
+    if (!accumulator || !accumulator.red ||
+        accumulator.green.length !== accumulator.red.length ||
+        accumulator.blue.length !== accumulator.red.length) {
+      throw new TypeError("Acumulador de luz inválido");
+    }
+
+    const data = new Uint8ClampedArray(accumulator.red.length * 4);
+    for (let p = 0, i = 0; p < accumulator.red.length; p++, i += 4) {
+      const red = accumulator.red[p];
+      const green = accumulator.green[p];
+      const blue = accumulator.blue[p];
+      if (red === 0 && green === 0 && blue === 0) continue;
+      data[i] = linearToSrgb(red);
+      data[i + 1] = linearToSrgb(green);
+      data[i + 2] = linearToSrgb(blue);
+      data[i + 3] = 255;
+    }
+    return {
+      width: accumulator.width,
+      height: accumulator.height,
+      data
+    };
+  }
+
   function getCoverCrop(sourceWidth, sourceHeight, targetWidth, targetHeight) {
     if (![sourceWidth, sourceHeight, targetWidth, targetHeight].every(value =>
       Number.isFinite(value) && value > 0
@@ -229,5 +307,5 @@
     return { sx, sy, sw, sh };
   }
 
-  return { applyThreshold, extractNewLight, extractNewLightFromPreviousFrame, accumulateLight, getCoverCrop, getContributionThreshold, getCameraStabilizationConstraints };
+  return { applyThreshold, extractNewLight, extractNewLightFromPreviousFrame, accumulateLight, createLightAccumulator, addLightSamples, renderLightAccumulator, getCoverCrop, getContributionThreshold, getCameraStabilizationConstraints };
 });
