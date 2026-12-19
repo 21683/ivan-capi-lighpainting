@@ -32,6 +32,7 @@ let recordedChunks = [];
 
 let isRecording = false;
 let animationId = null;
+let videoFrameCallbackId = null;
 
 let trailCanvas = document.createElement("canvas");
 let trailCtx = trailCanvas.getContext("2d");
@@ -149,6 +150,10 @@ async function startCamera() {
 
     showMessage("Cámara preparada");
 
+    if (typeof video.requestVideoFrameCallback === "function") {
+      scheduleVideoFrameProcessing();
+    }
+
     animationId = requestAnimationFrame(processFrames);
 
   } catch (error) {
@@ -174,6 +179,11 @@ function stopCamera() {
   if (animationId) {
     cancelAnimationFrame(animationId);
     animationId = null;
+  }
+
+  if (videoFrameCallbackId !== null && typeof video.cancelVideoFrameCallback === "function") {
+    video.cancelVideoFrameCallback(videoFrameCallbackId);
+    videoFrameCallbackId = null;
   }
 
   if (cameraStream) {
@@ -334,6 +344,27 @@ function detectLights() {
   );
 }
 // =========================================
+// La captura sigue los fotogramas que entrega realmente el vídeo.
+// requestVideoFrameCallback evita depender de la frecuencia del repintado
+// de pantalla; el bucle visual sigue funcionando con requestAnimationFrame.
+function scheduleVideoFrameProcessing() {
+  if (typeof video.requestVideoFrameCallback !== "function" || !cameraStream) return;
+
+  videoFrameCallbackId = video.requestVideoFrameCallback(() => {
+    if (!cameraStream) {
+      videoFrameCallbackId = null;
+      return;
+    }
+
+    if (video.readyState >= 2 && video.currentTime !== lastProcessedVideoTime) {
+      detectLights();
+      lastProcessedVideoTime = video.currentTime;
+    }
+
+    scheduleVideoFrameProcessing();
+  });
+}
+
 // COMPOSICION DE VIDEO
 // =========================================
 
@@ -376,7 +407,10 @@ function processFrames(timestamp) {
 
     // Procesamos cada fotograma nuevo entregado por la cámara.
     // El límite anterior de 20 fps podía saltarse posiciones de la llama.
-    if (video.currentTime !== lastProcessedVideoTime) {
+    // En navegadores sin requestVideoFrameCallback usamos el bucle visual
+    // como respaldo; en los demás la captura la gobierna el callback de vídeo.
+    if (typeof video.requestVideoFrameCallback !== "function" &&
+        video.currentTime !== lastProcessedVideoTime) {
       detectLights();
       lastProcessedVideoTime = video.currentTime;
     }
