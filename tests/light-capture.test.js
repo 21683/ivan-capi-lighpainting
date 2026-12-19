@@ -384,3 +384,51 @@ test("el acumulador rechaza muestras con dimensiones incompatibles", () => {
   assert.throws(() => addLightSamples(accumulator, image([[255, 0, 0, 255]])), TypeError);
   assert.throws(() => createLightAccumulator(0, 1), TypeError);
 });
+
+
+test("el detector nuevo acumula solo la aportación positiva en RGB lineal", () => {
+  const { extractLightContributionFromPreviousFrame } = require("../light-capture.js");
+  const previous = sizedImage(3, 1, [
+    [80, 70, 60, 255],
+    [100, 100, 100, 255],
+    [10, 10, 10, 255]
+  ]);
+  const current = sizedImage(3, 1, [
+    [180, 90, 70, 255],
+    [100, 100, 100, 255],
+    [250, 248, 245, 255]
+  ]);
+  const result = extractLightContributionFromPreviousFrame(current, previous, 90);
+  assert.equal(result.eligiblePixels, 2);
+  assert.ok(current.data[0] > 0 && current.data[1] > 0 && current.data[2] > 0);
+  assert.deepEqual(Array.from(current.data.slice(4, 8)), [0, 0, 0, 0]);
+  assert.deepEqual(Array.from(current.data.slice(8, 12)), [250, 248, 245, 255]);
+});
+
+test("una bajada de canal no crea color negativo ni se suma como luz", () => {
+  const { extractLightContributionFromPreviousFrame } = require("../light-capture.js");
+  const previous = sizedImage(1, 1, [[100, 100, 100, 255]]);
+  const current = sizedImage(1, 1, [[150, 80, 120, 255]]);
+  const result = extractLightContributionFromPreviousFrame(current, previous, 90);
+  assert.equal(result.eligiblePixels, 1);
+  assert.ok(current.data[0] > 0);
+  assert.equal(current.data[1], 0);
+  assert.ok(current.data[2] > 0);
+  assert.equal(current.data[3], 255);
+});
+
+test("el estimador de aportación no modifica el fotograma de referencia", () => {
+  const { extractLightContributionFromPreviousFrame } = require("../light-capture.js");
+  const previous = sizedImage(1, 1, [[30, 40, 50, 255]]);
+  const original = Array.from(previous.data);
+  const current = sizedImage(1, 1, [[180, 90, 70, 255]]);
+  extractLightContributionFromPreviousFrame(current, previous, 90);
+  assert.deepEqual(Array.from(previous.data), original);
+});
+
+test("el estimador rechaza fotogramas con dimensiones declaradas incompatibles", () => {
+  const { extractLightContributionFromPreviousFrame } = require("../light-capture.js");
+  const previous = sizedImage(2, 1, [[0, 0, 0, 255], [0, 0, 0, 255]]);
+  const current = sizedImage(1, 2, [[255, 0, 0, 255], [0, 0, 0, 255]]);
+  assert.throws(() => extractLightContributionFromPreviousFrame(current, previous, 90), TypeError);
+});
