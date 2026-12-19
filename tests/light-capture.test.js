@@ -113,7 +113,7 @@ test("conserva la geometría, los colores y las gradaciones de una traza curva",
   for (let i = 0; i < frame.data.length; i += 4) {
     if (frame.data[i + 3] > 0) accepted.push(i / 4);
   }
-  assert.deepEqual(accepted, samples.map(([x, y]) => y * width + x));
+  assert.deepEqual(accepted, samples.map(([x, y]) => y * width + x).sort((a, b) => a - b));
   for (const [x, y, rgba] of samples) {
     const offset = (y * width + x) * 4;
     assert.deepEqual(Array.from(frame.data.slice(offset, offset + 3)), rgba.slice(0, 3));
