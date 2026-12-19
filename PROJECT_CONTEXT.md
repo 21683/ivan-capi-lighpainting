@@ -411,14 +411,24 @@ Se añadió una prueba E2E que genera la fotografía mediante `createFinalPhoto(
 Se ha realizado una primera limpieza de la interfaz, sin alterar el motor de captura:
 
 - La acción principal se identifica como **Grabar**; durante la toma el mismo control cambia a **Detener grabación** y actualiza también su etiqueta accesible.
-- El selector del dispositivo se denomina **Archivos**, porque abre el selector de fotos/vídeos del sistema; no se presenta como una galería interna que la aplicación no implementa.
+- Se retiró el selector de archivos: únicamente abría el selector del sistema y mostraba un aviso de selección, sin importar ni procesar esos archivos. No tenía una función útil dentro del flujo actual.
 - El acceso **Ajustes** sustituye a la etiqueta opaca «FN».
 - Se ha retirado el selector «Captura de luz», que aparecía en pantalla pero no tenía conexión con el código de captura.
-- El control de velocidad se describe como frecuencia de muestreo de trazas, no como seguimiento de un emisor.
-- Se retiraron del HTML los botones duplicados de grabar/parar que permanecían ocultos; queda un único botón principal que alterna entre iniciar y detener, junto a Archivos, Borrar y Ajustes.
+- El ajuste se denomina **Frecuencia de análisis** y describe con precisión el intervalo real de análisis; no se presenta como velocidad física del trazo.
+- Se retiraron del HTML los botones duplicados de grabar/parar que permanecían ocultos y el selector de archivos sin función real. Queda un único botón principal que alterna entre iniciar y detener, junto a Borrar y Ajustes.
 - Se ha renovado la hoja de estilos con una estética de estudio fotográfico oscuro, jerarquía visual, panel inferior translúcido, botones táctiles, estados visibles, foco accesible y ajustes específicos para móvil estrecho y horizontal.
 - Se añadió una prueba E2E que comprueba etiquetas, controles obsoletos ausentes, tamaño táctil mínimo y ausencia de solapamiento a 320 px.
 
 Esta revisión visual todavía no equivale a aprobación final de diseño: falta revisar capturas reales en Android y Safari/iOS, y verificar que los paneles no tapan información ni controles en dispositivos físicos.
 
 **Reserva funcional independiente:** el clasificador actual trabaja por píxel y no dispone de segmentación semántica de manos/personas/herramientas. Una mano iluminada que cambie respecto al fondo y supere brillo/saturación puede convertirse en muestra acumulada. No se debe intentar corregirlo con una regla simple de tono de piel, porque podría borrar luces ámbar y naranjas. Esta separación sigue siendo un requisito pendiente de resolver y probar antes del OK de uso real.
+
+
+### Función de cada control principal
+
+- **Grabar / Detener:** inicia la toma y termina la grabación; el mismo botón cambia de estado.
+- **Borrar:** limpia únicamente las trazas acumuladas de la toma actual.
+- **Ajustes:** abre los controles que sí intervienen en el proceso: modo de estela, sensibilidad, frecuencia de análisis y temporizador.
+- **Zoom:** ajusta el encuadre y aplica el mismo recorte al análisis y a la composición final.
+
+No se muestra un botón de galería/importación hasta que exista una función real de selección, carga y tratamiento de archivos. No se conserva un control solo como promesa de una función futura.
