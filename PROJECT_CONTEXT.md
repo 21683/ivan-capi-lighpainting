@@ -52,3 +52,12 @@ Se ha modificado exclusivamente la etapa de detección/acumulación de luz en `a
 Se añadieron pruebas unitarias deterministas para conservación exacta de RGB, intensidad, umbral, ausencia de píxeles inventados y validación de entrada, junto con un workflow Node 20. Estas pruebas verifican el filtro de muestras, no prueban por sí solas el comportamiento de una cámara real ni la separación mano/luz. El umbral de brillo sigue siendo el criterio de elegibilidad heredado; habrá que comprobar con secuencias reales que no se pierda la llama y que la mano sin luz no se acumule.
 
 Estado: primer cambio técnico aplicado en la rama de recuperación. Pendiente resultado de CI y pruebas de integración/browser. No es un OK para Android ni para empaquetar.
+
+
+## Ajustes de interfaz, bienvenida y muestreo de fotogramas (19-12-2026)
+
+- Se corrigió una duplicación accidental en `index.html`: había dos pantallas de bienvenida con los mismos IDs y dos controladores de intro. Ahora queda una única pantalla de bienvenida y un único controlador de animación.
+- Se pulió `styles.css`: se definió el color dorado usado por la bienvenida, se mejoró el contraste de controles, foco visible, respuesta táctil, panel de ajustes y tamaños de botones en pantallas estrechas. Se respeta movimiento reducido.
+- En `app.js`, la captura usa `requestVideoFrameCallback` cuando está disponible para procesar cada fotograma presentado por la cámara, con respaldo al bucle de animación en navegadores que no lo implementen. Se reinicia el reloj de muestreo al abrir cámara y se cancela el callback al cerrar o abandonar la página.
+- La composición del vídeo y la fotografía, el temporizador, la cámara y el flujo de grabación no se han rediseñado. Este cambio de muestreo reduce el riesgo de perder muestras entre repintados, pero no demuestra por sí solo continuidad perfecta ni separación de mano/luz.
+- La captura actual mantiene umbral de brillo por píxel y RGB original de los píxeles aceptados. No se afirma todavía que registre todas las trazas correctamente: faltan pruebas de secuencias representativas y evidencia de cámara física. No dar OK Android, no empaquetar y no fusionar.
