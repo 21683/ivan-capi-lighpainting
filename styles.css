@@ -269,3 +269,9 @@ input[type="range"] { accent-color: var(--gold); cursor: pointer; }
   .gallery-shortcut { min-height:32px; padding:5px 8px; font-size:10px; }
   .top-actions { gap:5px; }
 }
+
+@media (max-width:380px) {
+  .top-bar { left:8px; right:8px; padding:8px; gap:5px; }
+  .app-name { gap:6px; font-size:11px; letter-spacing:0; }
+  .status { padding:4px 6px; font-size:8px; letter-spacing:.06em; }
+}
