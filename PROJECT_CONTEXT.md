@@ -482,3 +482,13 @@ Criterios de calidad para esa posible publicación:
 - La decisión de publicar, las cuentas de desarrollador, la titularidad y las credenciales corresponderán a Iván. No publicar, transferir ni incurrir en costes sin su autorización expresa.
 
 La posible publicación no altera el orden de trabajo acordado: primero pruebas automatizadas y correcciones; después OK para prueba física Android; validación iOS con el nivel de evidencia documentado; y solo tras conformidad, preparar empaquetado y, si Iván lo decide, el proceso de publicación. La calidad objetivo es la de un producto que pueda presentarse con orgullo, no una demo que solo impresione en una captura de pantalla.
+
+
+## Revisión de fallos CI de guardado y exportación (19-12-2026)
+
+- La ejecución de navegador del commit de corrección de smoke checks (run 50422375206) completó 102 pruebas correctas y dejó 6 fallidas, todas relacionadas con tres pruebas del flujo de guardado/exportación (cada una falló en Chromium y WebKit).
+- La causa inmediata observada en los registros es que las pruebas intentaban pulsar opciones del diálogo mientras el diálogo seguía oculto. En la aplicación real, `finishRecording()` añade la clase `visible` después de generar los archivos. Las pruebas no reproducían ese paso.
+- Se corrigió el montaje de las tres pruebas para mostrar el diálogo antes de pulsar: guardar ambos archivos, iniciar exportaciones durante el gesto y fallback cuando IndexedDB falla. Esto corrige el montaje de pruebas, no se considera validación hasta que la nueva CI termine en Chromium y WebKit.
+- Los dos chequeos estáticos Ubuntu Node20/22 de aquella ejecución pasaron. Los dos jobs macOS Node20/22 seguían en cola; no se declara matriz completa.
+- Auditoría del recurso de apertura: la cadena WebP incrustada en `index.html` declara 7.256 bytes en su cabecera RIFF, pero el contenido codificado solo representa aproximadamente 5.868 bytes. El recurso está truncado y no se debe considerar un logotipo válido ni dar por buena la animación.
+- La animación acordada sigue pendiente de rehacerse con el archivo original íntegro: el logotipo debe dibujarse mediante trazas que sigan sus formas auténticas, sin órbita circular ni sustitución del diseño. El archivo original no está disponible como recurso binario accesible en el repositorio ni en el entorno de trabajo de esta revisión; no se inventará ni se reconstruirá a ojo.
