@@ -581,7 +581,14 @@ function drawRecordingFrame(currentFrame = video) {
   // no se acumulan. La fotografía final sigue usando firstFrame fijo.
   recordingCtx.clearRect(0, 0, recordingCanvas.width, recordingCanvas.height);
   recordingCtx.globalCompositeOperation = "source-over";
-  drawVideoCover(recordingCtx, recordingCanvas.width, recordingCanvas.height, currentFrame);
+  const currentWidth = currentFrame.videoWidth || currentFrame.width || 0;
+  const currentHeight = currentFrame.videoHeight || currentFrame.height || 0;
+  if (currentWidth && currentHeight) {
+    drawVideoCover(recordingCtx, recordingCanvas.width, recordingCanvas.height, currentFrame);
+  } else {
+    // Respaldo para inicialización y pruebas sin fotograma de cámara disponible.
+    recordingCtx.drawImage(firstFrame, 0, 0, recordingCanvas.width, recordingCanvas.height);
+  }
 
   // Solo esta capa persiste entre fotogramas: contiene las muestras de luz
   // detectadas, nunca una copia del cuerpo o del movimiento del artista.
