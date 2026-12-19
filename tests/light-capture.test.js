@@ -318,3 +318,35 @@ test("el detector temporal rechaza cambios RGB que no superan el umbral de brill
   const result = extractNewLightFromPreviousFrame(current, previous, 90);
   assert.equal(result.eligiblePixels, 0);
 });
+
+
+test("conserva una muestra cromática aislada de un solo píxel sin engrosarla ni descartarla", () => {
+  const { extractNewLightFromPreviousFrame } = require("../light-capture.js");
+  const previous = sizedImage(3, 3, Array(9).fill(null).map(() => [12, 12, 12, 255]));
+  const currentPixels = Array(9).fill(null).map(() => [12, 12, 12, 255]);
+  currentPixels[4] = [176, 38, 214, 255];
+  const current = sizedImage(3, 3, currentPixels);
+  const result = extractNewLightFromPreviousFrame(current, previous, 250);
+  assert.equal(result.eligiblePixels, 1);
+  assert.deepEqual(Array.from(current.data.slice(16, 20)), [176, 38, 214, 255]);
+  assert.equal(current.data[0 + 3], 0);
+});
+
+test("conserva gradaciones RGB contiguas con sus valores individuales exactos", () => {
+  const { extractNewLightFromPreviousFrame } = require("../light-capture.js");
+  const previous = sizedImage(4, 1, Array(4).fill(null).map(() => [8, 8, 8, 255]));
+  const current = sizedImage(4, 1, [
+    [150, 28, 12, 255],
+    [172, 42, 24, 255],
+    [198, 66, 48, 255],
+    [224, 92, 76, 255]
+  ]);
+  const result = extractNewLightFromPreviousFrame(current, previous, 250);
+  assert.equal(result.eligiblePixels, 4);
+  assert.deepEqual(Array.from(current.data), [
+    150, 28, 12, 255,
+    172, 42, 24, 255,
+    198, 66, 48, 255,
+    224, 92, 76, 255
+  ]);
+});
