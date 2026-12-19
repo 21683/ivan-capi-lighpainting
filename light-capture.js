@@ -162,30 +162,19 @@
       throw new TypeError("El fotograma debe incluir dimensiones válidas");
     }
 
-    // Rechaza ruido aislado; conserva líneas de dos o más píxeles y puntos
-    // muy intensos. No se engrosan ni se rellenan huecos.
+    // No se aplica limpieza espacial por vecindad: un único píxel puede
+    // ser una muestra real de una traza fina o un destello. El umbral temporal
+    // de brillo y cambio RGB ya filtra variaciones pequeñas. No se engrosan,
+    // rellenan ni descartan muestras por su tamaño o aislamiento.
     const output = new Uint8ClampedArray(pixels.length);
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const p = y * width + x;
-        if (!active[p]) continue;
-        const i = p * 4;
-        const brightness = Math.max(pixels[i], pixels[i + 1], pixels[i + 2]);
-        let neighbours = 0;
-        for (let yy = Math.max(0, y - 1); yy <= Math.min(height - 1, y + 1); yy++) {
-          for (let xx = Math.max(0, x - 1); xx <= Math.min(width - 1, x + 1); xx++) {
-            if (xx === x && yy === y) continue;
-            if (active[yy * width + xx]) neighbours++;
-          }
-        }
-        if (neighbours >= 1 || brightness >= 238) {
-          output[i] = pixels[i];
-          output[i + 1] = pixels[i + 1];
-          output[i + 2] = pixels[i + 2];
-          output[i + 3] = 255;
-          eligiblePixels++;
-        }
-      }
+    for (let p = 0; p < total; p++) {
+      if (!active[p]) continue;
+      const i = p * 4;
+      output[i] = pixels[i];
+      output[i + 1] = pixels[i + 1];
+      output[i + 2] = pixels[i + 2];
+      output[i + 3] = 255;
+      eligiblePixels++;
     }
 
     pixels.set(output);
