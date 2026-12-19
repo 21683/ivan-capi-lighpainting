@@ -1038,6 +1038,33 @@ test("el detector conserva un reflejo real pero no acumula una silueta neutra en
   expect(result.untouched).toEqual([0, 0, 0, 0]);
 });
 
+test("diagnóstico: el detector actual confunde una mano sin luz nueva con una muestra luminosa", async ({ page }) => {
+  await page.goto("/");
+  await installDetectorFrameHarness(page);
+
+  const result = await page.evaluate(() => {
+    const { fixture, fixtureCtx, width, height } = window.__detectorFixture;
+    fixtureCtx.fillStyle = "rgb(16, 20, 28)";
+    fixtureCtx.fillRect(0, 0, width, height);
+    baselineCtx.drawImage(fixture, 0, 0);
+    previousCtx.drawImage(fixture, 0, 0);
+    accumulationCtx.clearRect(0, 0, width, height);
+
+    // Tono de piel representativo que atraviesa una escena oscura,
+    // sin añadir iluminación nueva sobre la mano.
+    fixtureCtx.fillStyle = "rgb(198, 145, 112)";
+    fixtureCtx.fillRect(120, 45, 18, 24);
+    detectAndPaintAllLight(33);
+
+    return Array.from(accumulationCtx.getImageData(125, 50, 1, 1).data);
+  });
+
+  // Esta prueba documenta una limitación real del clasificador por píxel:
+  // el color/brillo de piel puede ser indistinguible de luz nueva en RGB.
+  // No es un resultado aceptable para dar el OK artístico.
+  expect(result).toEqual([198, 145, 112, 255]);
+});
+
 test("el detector Canvas real acumula una luz que aparece, se mueve, se detiene y se apaga", async ({ page }) => {
   await page.goto("/");
   await installDetectorFrameHarness(page);
