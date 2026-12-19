@@ -1679,3 +1679,27 @@ test("si falla IndexedDB, mantiene la descarga sin duplicarla", async ({ page })
   expect(result).toHaveLength(1);
   expect(result[0]).toMatch(/\.webm$/);
 });
+
+
+test("la galería no tapa la captura: se desactiva mientras se graba y finaliza", async ({ page }) => {
+  await page.goto("/");
+  const gallery = page.locator("#galleryButton");
+  await expect(gallery).toBeEnabled();
+  await page.evaluate(() => {
+    isRecording = true;
+    isFinalizing = false;
+    setMainButton(true);
+  });
+  await expect(gallery).toBeDisabled();
+  await page.evaluate(() => {
+    isRecording = false;
+    isFinalizing = true;
+    setMainButton(false);
+  });
+  await expect(gallery).toBeDisabled();
+  await page.evaluate(() => {
+    isFinalizing = false;
+    galleryButton.disabled = false;
+  });
+  await expect(gallery).toBeEnabled();
+});
