@@ -88,6 +88,14 @@ const { chromium, webkit } = require("playwright");
         const repeatedOnce = Array.from(LightCapture.renderLightAccumulator(repeatedAccumulator).data);
         LightCapture.addLightSamples(repeatedAccumulator, repeatedSample);
         const repeatedTwice = Array.from(LightCapture.renderLightAccumulator(repeatedAccumulator).data);
+        const nativeCanvas = document.createElement("canvas");
+        nativeCanvas.width = 1;
+        nativeCanvas.height = 1;
+        const nativeContext = nativeCanvas.getContext("2d", { willReadFrequently: true });
+        const nativeImage = nativeContext.createImageData(1, 1);
+        nativeImage.data.set(LightCapture.renderLightAccumulator(repeatedAccumulator).data);
+        nativeContext.putImageData(nativeImage, 0, 0);
+        const nativeRoundTrip = Array.from(nativeContext.getImageData(0, 0, 1, 1).data);
 
         const canvas = document.getElementById("trace");
         canvas.width = 3;
@@ -110,6 +118,7 @@ const { chromium, webkit } = require("playwright");
           overlapEnergy: [overlapAccumulator.red[0], overlapAccumulator.blue[0]],
           repeatedOnce,
           repeatedTwice,
+          nativeRoundTrip,
           repeatedEnergy: repeatedAccumulator.red[0],
           crop: LightCapture.getCoverCrop(1920, 1080, 750, 1382)
         };
@@ -142,6 +151,8 @@ const { chromium, webkit } = require("playwright");
         engineName + ": una sola muestra conserva RGB de origen");
       assert.ok(result.repeatedTwice[0] > result.repeatedOnce[0] && result.repeatedEnergy > 1,
         engineName + ": la energía superpuesta no se sobrescribe ni se descarta");
+      assert.deepEqual(result.nativeRoundTrip, result.repeatedTwice,
+        engineName + ": el buffer renderizado se escribe en Canvas mediante ImageData nativo");
       assert.ok(result.crop.sx > 660 && result.crop.sx < 675,
         engineName + ": recorte cover vertical");
 
