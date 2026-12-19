@@ -204,3 +204,19 @@ Mensajes de navegador confirmados en logs: `Chromium: captura RGB, Canvas e inic
 Alcance y límites: el test de navegador actual no concede permisos ni usa una cámara física; tampoco simula una grabación completa de MediaRecorder, interrupciones reales, exportación de foto/vídeo, rotación durante la toma o comportamiento PWA instalada. Las pruebas nuevas de estabilización verifican la construcción de constraints, no que un navegador/dispositivo real las acepte ni que la exposición óptica quede bloqueada. No se ha certificado Safari/iOS en un iPhone, ni Chrome/Android en un teléfono. La ejecución de la rama anterior `lightpainting/fondo-fijo-video` (run `50433234843`) no se cuenta como validación de esta rama porque su composición de vídeo no corresponde al requisito actual de vídeo con cámara en directo e Iván visible.
 
 Resultado: batería automatizada definida para esta rama aprobada. **No equivale a aceptación artística ni a validación física multiplataforma.** Sigue pendiente la prueba real Android y la evidencia iOS; no se concede todavía el OK para probar Android, no se empaqueta y no se fusiona a `main`.
+
+
+## Auditoría de interfaz y alcance de pruebas (19-12-2026)
+
+Se inspeccionó la rama `lightpainting/recuperada-inicial-trazas` directamente en GitHub. La intro SVG y la bienvenida existen una sola vez; la intro está por encima de la bienvenida, permite saltar la animación y contempla `prefers-reduced-motion`. El flujo visual está presente, pero la prueba anterior solo comprobaba existencia de nodos y ausencia de errores JS al cargar; no verificaba distribución de controles en tamaños móviles.
+
+Hallazgo corregido en CSS: en pantallas de hasta 380 px, cabecera y barra inferior tenían offsets laterales además de `width:100%`, lo que podía extender sus cajas fuera del viewport. Se cambia a `width:auto` en ese breakpoint. Se amplía la prueba Playwright para comprobar cabecera, controles y botones en 320×640, 360×800, 390×844 y 844×390 tanto en Chromium como en WebKit.
+
+Hallazgos funcionales pendientes, no ocultar ni dar por aprobados:
+- Los selectores `trailMode` y `captureMode` se consultan al obtener el DOM, pero no se leen ni aplican en el motor. La interfaz ofrece opciones sin efecto observable.
+- `resizeCanvases()` borra la capa acumulada y pone a null el fotograma inicial al cambiar las dimensiones. Durante una rotación, el detector puede capturar como nueva base un fotograma posterior con el artista ya presente; además se pierden trazas previas. La rotación durante una toma no está resuelta.
+- El ciclo de temporizador/grabación no está probado. `startRecording()` espera el temporizador sin bloquear el botón ni cancelar la espera si la cámara se cierra; pueden quedar preparaciones concurrentes o continuar después de detener cámara.
+- No existe aún prueba de integración que ejercite MediaRecorder, evento final de datos, guardado de vídeo, exportación JPEG, permisos denegados, cámara ausente, interrupción/pagehide o liberación de todos los tracks.
+- La resta RGB contra el fotograma base detecta cualquier aumento de píxel, no solo luz emitida/proyectada. Puede aceptar cambios de apariencia del artista como contribución; no hay una separación de persona validada. Resolverlo requiere una estrategia explícita de separación y pruebas con secuencias reales, sin borrar reflejos auténticos ni fabricar trazas.
+
+Ejecución CI verificada durante la auditoría: run `50439841373` (#61), commit `343dd4f477ab9e75995abb57b4534dd8504693c1`, éxito; `npm test` 24/24 y Playwright Chromium/WebKit. Esa ejecución es anterior a la ampliación de pruebas de layout y no cubre los hallazgos funcionales anteriores. No se concede OK Android, no se empaqueta ni se fusiona.
