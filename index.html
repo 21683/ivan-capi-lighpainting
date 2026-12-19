@@ -15,6 +15,42 @@
 </head>
 <body>
   <main id="app">
+    <section id="brandIntro" class="brand-intro" aria-label="Logotipo de Iván Capi Lightpainting">
+      <div class="brand-intro-stage">
+        <svg class="brand-trace-svg" viewBox="0 0 1080 1080" role="img" aria-label="El logotipo original se va dibujando con trazas luminosas">
+          <defs>
+            <filter id="traceGlow" x="-35%" y="-35%" width="170%" height="170%">
+              <feGaussianBlur stdDeviation="10" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <mask id="logoTraceMask" maskUnits="userSpaceOnUse" x="0" y="0" width="1080" height="1080">
+              <rect width="1080" height="1080" fill="black"/>
+              <rect class="trace-finish" width="1080" height="1080" fill="white"/>
+              <g fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round" filter="url(#traceGlow)">
+                <path class="trace-stroke trace-1" pathLength="1000" d="M365 95 C358 145 365 195 376 235"/>
+                <path class="trace-stroke trace-2" pathLength="1000" d="M371 270 C365 365 370 485 378 582"/>
+                <path class="trace-stroke trace-3" pathLength="1000" d="M402 278 C425 365 447 485 458 580"/>
+                <path class="trace-stroke trace-4" pathLength="1000" d="M610 0 C625 145 575 270 520 390 C490 455 470 520 455 580"/>
+                <path class="trace-stroke trace-5" pathLength="1000" d="M585 265 C635 350 670 455 686 565"/>
+                <path class="trace-stroke trace-6" pathLength="1000" d="M728 302 C750 390 760 492 760 588"/>
+                <path class="trace-stroke trace-7" pathLength="1000" d="M820 0 C815 190 830 430 855 650"/>
+                <path class="trace-stroke trace-8" pathLength="1000" d="M468 582 C540 595 620 615 674 655 C720 690 702 744 648 795 C628 815 615 845 610 890"/>
+                <path class="trace-stroke trace-9" pathLength="1000" d="M330 1080 C180 1015 75 860 72 660 C68 455 160 275 320 205"/>
+                <path class="trace-stroke trace-10" pathLength="1000" d="M400 700 C315 650 260 730 274 835 C288 950 390 978 430 870 C450 820 435 760 400 700"/>
+                <path class="trace-stroke trace-11" pathLength="1000" d="M465 930 C470 835 475 730 480 655 C515 745 540 850 558 925"/>
+                <path class="trace-stroke trace-12" pathLength="1000" d="M605 650 C602 755 606 870 612 980 C630 895 650 795 690 748 C716 715 744 740 750 780"/>
+                <path class="trace-stroke trace-13" pathLength="1000" d="M742 700 C748 800 750 925 755 1020"/>
+                <path class="trace-stroke trace-14" pathLength="1000" d="M380 870 C435 880 500 884 552 885"/>
+              </g>
+            </mask>
+          </defs>
+          <image class="brand-logo-image" href="data:image/webp;base64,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" width="1080" height="1080" preserveAspectRatio="xMidYMid meet" mask="url(#logoTraceMask)"/>
+        </svg>
+      </div>
+      <p class="brand-caption">LIGHTPAINTING</p>
+      <button id="brandIntroSkip" class="brand-intro-skip" type="button">ENTRAR</button>
+    </section>
+
     <video id="camera" autoplay playsinline muted></video>
     <canvas id="lightCanvas"></canvas>
 
@@ -23,10 +59,10 @@
         <span class="red-dot"></span>
         Iván Capi lighpainting
       </div>
-      <div id="recordingStatus" class="status">PREPARADO</div>
+      <div class="top-actions"><button id="galleryButton" class="gallery-shortcut" type="button" aria-label="Abrir mi galería">▧ <span>Galería</span></button><div id="recordingStatus" class="status">PREPARADO</div></div>
     </header>
 
-    <div id="message" class="message">Pulsa cámara para comenzar</div>
+    <div id="message" class="message">Pulsa Grabar para comenzar</div>
 
     <section class="controls">
       <div class="zoom-control">
@@ -35,37 +71,22 @@
       </div>
 
       <div class="main-buttons">
-        <button id="galleryButton" class="control-button" type="button">
-          <span>▧</span><small>Galería</small>
+        <button id="cameraButton" class="record-button" type="button" aria-label="Iniciar grabación">
+          <span aria-hidden="true">●</span><small>Grabar</small>
         </button>
-        <button id="cameraButton" class="record-button" type="button">
-          <span>●</span><small>Cámara</small>
-        </button>
-        <button id="recordButton" class="control-button" type="button">
-          <span>▶</span><small>Grabar</small>
-        </button>
-        <button id="stopButton" class="control-button" type="button" disabled>
-          <span>■</span><small>Parar</small>
-        </button>
-        <button id="settingsButton" class="control-button" type="button">
-          <span>⚙</span><small>FN</small>
+        <button id="settingsButton" class="control-button" type="button" aria-label="Abrir ajustes">
+          <span aria-hidden="true">⚙</span><small>Ajustes</small>
         </button>
       </div>
     </section>
 
     <section id="settingsPanel" class="settings-panel hidden" aria-hidden="true">
-      <h2>Configuración FN</h2>
+      <h2>Ajustes de captura</h2>
 
       <label for="trailMode">Modo de estela</label>
       <select id="trailMode">
         <option value="continuous">Línea continua</option>
         <option value="natural">Estela natural</option>
-      </select>
-
-      <label for="captureMode">Captura de luz</label>
-      <select id="captureMode">
-        <option value="source">Solo fuente luminosa</option>
-        <option value="environment">Fuente y luz proyectada</option>
       </select>
 
       <label for="sensitivity">Sensibilidad de luz</label>
@@ -82,10 +103,69 @@
       <button id="closeSettings" type="button">Cerrar</button>
     </section>
 
-    <input id="galleryInput" type="file" accept="image/*,video/*" multiple hidden>
+    <section id="welcomeScreen" class="welcome-screen hidden" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeMessage">
+      <div class="welcome-card">
+        <div class="welcome-eyebrow">UN REGALO HECHO CON CARIÑO</div>
+        <div class="welcome-light" aria-hidden="true">✦</div>
+        <h1 id="welcomeTitle">IVÁN CAPI</h1>
+        <p class="welcome-subtitle">LIGHTPAINTING</p>
+        <p id="welcomeMessage" class="welcome-message">Iván, esta herramienta es para que sigas haciendo magia con la luz. La hemos preparado con toda la ilusión del mundo, pensando en ti y en todo lo que eres capaz de crear.</p>
+        <p class="welcome-dedication">Del colega y José Ramón,<br>con todo nuestro cariño.</p>
+        <p class="welcome-signoff">¡Disfrútala, artista! ❤️</p>
+        <button id="welcomeStart" class="welcome-start" type="button">COMENZAR</button>
+      </div>
+    </section>
+
   </main>
 
   <script src="./app.js"></script>
+  <script>
+    (() => {
+      const intro = document.getElementById("brandIntro");
+      const skip = document.getElementById("brandIntroSkip");
+      if (!intro || !skip) return;
+      let dismissed = false;
+      const finish = () => {
+        if (dismissed) return;
+        dismissed = true;
+        intro.classList.add("brand-intro-leaving");
+        window.setTimeout(() => intro.remove(), 650);
+      };
+      skip.addEventListener("click", finish, { once: true });
+      const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduced) {
+        intro.classList.add("brand-intro-reduced");
+        window.setTimeout(finish, 900);
+      } else {
+        window.setTimeout(finish, 6500);
+      }
+    })();
+  </script>
+  <script>
+    (() => {
+      const screen = document.getElementById("welcomeScreen");
+      const start = document.getElementById("welcomeStart");
+      if (!screen || !start) return;
+      let alreadyWelcomed = false;
+      try {
+        alreadyWelcomed = localStorage.getItem("ivanCapiWelcomeSeen") === "yes";
+      } catch (error) {
+        console.warn("No se pudo consultar el primer inicio:", error);
+      }
+      if (!alreadyWelcomed) {
+        screen.classList.remove("hidden");
+        start.focus();
+      }
+      start.addEventListener("click", () => {
+        try {
+          localStorage.setItem("ivanCapiWelcomeSeen", "yes");
+        } catch (error) {
+          console.warn("No se pudo guardar la bienvenida:", error);
+        }
+        screen.classList.add("hidden");
+      });
+    })();
+  </script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
