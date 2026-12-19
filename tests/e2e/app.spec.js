@@ -1573,6 +1573,7 @@ test("al detener y elegir guardar ambos, conserva los dos archivos y exporta amb
     pendingPhotoBlob = new Blob(["photo"], { type: "image/png" });
     createSaveDialog();
     updateSaveDialogOptions();
+    document.getElementById("saveDialog").classList.add("visible");
   });
   await page.locator('#saveDialog [data-save="both"]').click();
   await expect(page.locator("#message")).toContainText("Guardado en Mi galería", { timeout: 5000 });
@@ -1633,6 +1634,7 @@ test("inicia las descargas durante el gesto de guardar, antes de esperar Indexed
     pendingPhotoBlob = new Blob(["photo"], { type: "image/png" });
     createSaveDialog();
     updateSaveDialogOptions();
+    document.getElementById("saveDialog").classList.add("visible");
   });
   await page.locator('#saveDialog [data-save="both"]').click();
   const immediate = await page.evaluate(() => window.__gestureDownloads.slice());
@@ -1680,6 +1682,7 @@ test("si falla IndexedDB, mantiene la descarga sin duplicarla", async ({ page })
     pendingPhotoBlob = null;
     createSaveDialog();
     updateSaveDialogOptions();
+    document.getElementById("saveDialog").classList.add("visible");
   });
   await page.locator('#saveDialog [data-save="video"]').click();
   await expect(page.locator("#message")).toContainText("almacenamiento de Mi galería no está disponible", { timeout: 5000 });
