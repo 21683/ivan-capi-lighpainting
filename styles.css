@@ -350,9 +350,9 @@ input[type="range"] {
 .welcome-start:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
 /* Ajustes reales para pantallas estrechas y orientación horizontal */
 @media (max-width: 380px) {
-  .top-bar { left: 9px; right: 9px; padding: 9px 11px; }
+  .top-bar { left: 9px; right: 9px; width: auto; padding: 9px 11px; }
   .app-name { font-size: 11px; }
-  .controls { left: 8px; right: 8px; padding: 10px 9px 9px; border-radius: 19px; }
+  .controls { left: 8px; right: 8px; width: auto; padding: 10px 9px 9px; border-radius: 19px; }
   .main-buttons { gap: 5px; }
   .control-button { min-width: 53px; min-height: 54px; padding: 6px 5px; }
   .control-button small { font-size: 8px; }
