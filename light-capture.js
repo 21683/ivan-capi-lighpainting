@@ -48,6 +48,46 @@
     return { imageData, eligiblePixels };
   }
 
+  function extractNewLight(imageData, baselineImageData, sensitivity, replacementMask) {
+    if (!imageData || !imageData.data || imageData.data.length % 4 !== 0 ||
+        !baselineImageData || !baselineImageData.data ||
+        baselineImageData.data.length !== imageData.data.length) {
+      throw new TypeError("Se necesitan dos fotogramas válidos de las mismas dimensiones");
+    }
+    if (replacementMask && (!replacementMask.data ||
+        replacementMask.data.length !== imageData.data.length)) {
+      throw new TypeError("La máscara debe tener las mismas dimensiones que los fotogramas");
+    }
+
+    const threshold = Math.max(0, Math.min(255, Number(sensitivity) || 0));
+    const pixels = imageData.data;
+    const baseline = baselineImageData.data;
+    let eligiblePixels = 0;
+
+    for (let i = 0; i < pixels.length; i += 4) {
+      const red = Math.max(0, pixels[i] - baseline[i]);
+      const green = Math.max(0, pixels[i + 1] - baseline[i + 1]);
+      const blue = Math.max(0, pixels[i + 2] - baseline[i + 2]);
+      const contribution = Math.max(red, green, blue);
+      const accepted = contribution > threshold;
+
+      pixels[i] = accepted ? red : 0;
+      pixels[i + 1] = accepted ? green : 0;
+      pixels[i + 2] = accepted ? blue : 0;
+      pixels[i + 3] = accepted ? 255 : 0;
+
+      if (replacementMask) {
+        replacementMask.data[i] = accepted ? 255 : 0;
+        replacementMask.data[i + 1] = accepted ? 255 : 0;
+        replacementMask.data[i + 2] = accepted ? 255 : 0;
+        replacementMask.data[i + 3] = accepted ? 255 : 0;
+      }
+      if (accepted) eligiblePixels++;
+    }
+
+    return { imageData, eligiblePixels };
+  }
+
   function getCoverCrop(sourceWidth, sourceHeight, targetWidth, targetHeight) {
     if (![sourceWidth, sourceHeight, targetWidth, targetHeight].every(value =>
       Number.isFinite(value) && value > 0
@@ -72,5 +112,5 @@
     return { sx, sy, sw, sh };
   }
 
-  return { applyThreshold, getCoverCrop };
+  return { applyThreshold, extractNewLight, getCoverCrop };
 });
