@@ -451,8 +451,8 @@ function isEligibleLightPixel(r, g, b, pr, pg, pb, br, bg, bb, brightnessThresho
   return brightEnough && changedEnough && changedFromInitial && (colored || whiteOrNeutral);
 }
 
-// La acumulación sustituye una muestra solo por otra de mayor luminancia;
-// los tres canales RGB viajan juntos y un píxel nuevo ocupa una posición vacía.
+// La acumulación conserva muestras RGB completas por píxel;
+// los tres canales viajan juntos y no se sintetizan colores ni intensidades.
 function shouldReplaceAccumulatedPixel(r, g, b) {
   // Cada muestra detectada es una observación real de la luz en ese instante.
   // La última muestra válida sustituye a la anterior para conservar cambios
