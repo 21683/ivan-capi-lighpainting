@@ -46,8 +46,10 @@ test("los controles visibles tienen nombres claros, acciones únicas y espacio t
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/");
   await expect(page.locator("#cameraButton")).toContainText("Grabar");
+  await expect(page.locator("#clearButton")).toContainText("Borrar");
   await expect(page.locator("#settingsButton")).toContainText("Ajustes");
-  await expect(page.locator("#clearButton")).toBeVisible();
+  await expect(page.locator("#galleryButton")).toHaveCount(0);
+  await expect(page.locator("#galleryInput")).toHaveCount(0);
   await expect(page.locator("#settingsPanel")).toContainText("Ajustes de captura");
   await expect(page.locator("#captureMode")).toHaveCount(0);
   await expect(page.locator("#recordButton")).toHaveCount(0);
