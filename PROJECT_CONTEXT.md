@@ -120,3 +120,14 @@ GitHub Actions run 50437496839 (commit `725cd6e8127ea822cb0f3a8301182f6c06f0aaa2
 La ejecución anterior run 50437492038 falló porque el commit del algoritmo llegó antes que el commit que actualizaba las dos aserciones antiguas de alfa proporcional; el commit posterior actualizó las expectativas al criterio correcto y el run 50437496839 pasó completo.
 
 Este CI valida el módulo de píxeles y la geometría del recorte en Node. No ejecuta una cámara física ni demuestra todavía el rendimiento sostenido de lienzos de alta densidad, la fidelidad del compositor final ni el resultado artístico de una sesión real. Android/iOS físico siguen pendientes; no hay OK de prueba Android, empaquetado ni merge.
+
+
+## Extracción de aportación luminosa respecto al fotograma base (19-12-2026)
+
+La auditoría detectó que un umbral de brillo absoluto no distingue una fuente luminosa nueva de un objeto brillante que ya estaba en el escenario. Se añadió una etapa temporal que compara cada fotograma con el fotograma base capturado al comenzar la toma. Por canal calcula la contribución positiva (RGB actual menos RGB base, limitado a cero); solo acepta píxeles cuya contribución máxima supera la sensibilidad. La capa persistente almacena esa contribución RGB, no el color preexistente del fondo. La máscara de reemplazo solo marca píxeles aceptados, por lo que un objeto brillante estático ya presente no borra trazas acumuladas.
+
+Se mantiene la cámara, la composición del vídeo (fotograma actual + luz acumulada), la fotografía final (fondo inicial + luz acumulada), la intro y la interfaz. El fondo base se captura una vez por toma y se usa para la extracción de cada muestra.
+
+Pruebas nuevas: escenario brillante sin cambios (cero píxeles), aportación RGB positiva, canales que disminuyen (no generan color negativo/ficticio), umbral de contribución y validación de dimensiones.
+
+Limitaciones: esta resta RGB es una estimación de la luz añadida en el espacio de color de la cámara, no una medición radiométrica calibrada. Los cambios de exposición/balance de blancos de la cámara pueden alterar muchos píxeles; si el autoajuste cambia durante la toma, la estimación puede degradarse. La prueba sintética no demuestra separación perfecta de una mano iluminada frente a luz proyectada: esa distinción requiere validar secuencias reales. No se declara fidelidad total ni se autoriza aún Android o empaquetado.
