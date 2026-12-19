@@ -1531,6 +1531,8 @@ test("la galería interna conserva foto y vídeo y permite volver a abrirlos", a
     { name: "Ivan-Capi-901.png", kind: "photo", type: "image/png" },
     { name: "Ivan-Capi-901.webm", kind: "video", type: "video/webm" }
   ]));
+  // La galería debe seguir disponible tras cerrar y volver a abrir la PWA.
+  await page.reload();
   await page.locator("#galleryButton").click();
   await expect(page.locator("#galleryDialog")).toBeVisible();
   await expect(page.locator("#galleryItems")).toContainText("Ivan-Capi-901.png");
