@@ -352,7 +352,7 @@ Este requisito se aplica a todos los cambios presentes y futuros. No integrar en
 
 
 ## Muestreo adaptativo de las trazas
-- El intervalo de análisis deja de ser fijo: se adapta al control «Velocidad de traza».
+- El intervalo de análisis deja de ser fijo: se adapta al control «Frecuencia de análisis».
 - En el extremo lento analiza como máximo cada 33 ms; en el punto medio cada 29 ms; y en el extremo rápido cada 24 ms (aprox. 41,7 muestras/s como máximo teórico).
 - La frecuencia efectiva sigue limitada por los fotogramas que entregue la cámara, la frecuencia de refresco y la carga del dispositivo. No se interpola el recorrido entre muestras ni se inventan píxeles.
 - Se conserva el mismo detector, umbrales, filtro espacial y regla de acumulación RGB; este cambio solo modifica cuándo se ejecuta el análisis.
