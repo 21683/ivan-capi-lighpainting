@@ -158,3 +158,15 @@ La auditoría encontró un desacople entre la interfaz heredada y el nuevo detec
 Se corrige la interpretación sin alterar las muestras: el control pasa por una escala explícita de umbral de contribución, de 18 niveles en sensibilidad mínima a 2 en máxima; el valor inicial 90 corresponde a 13. El umbral solo decide si se admite la muestra; los canales RGB aceptados siguen siendo la diferencia positiva exacta respecto al fotograma base. No se dibujan ni interpolan píxeles.
 
 Se añaden pruebas de los tres puntos de la escala y de una traza con aportaciones débiles y graduales. Esto reduce un descarte excesivo conocido, pero un umbral más sensible puede admitir ruido de sensor o variaciones automáticas de exposición; esa compensación debe medirse con vídeo real. No se declara fidelidad total ni se autoriza todavía la prueba Android o el empaquetado.
+
+## Revisión de sensibilidad y pruebas de navegador (19-12-2026)
+
+Se corrigió la interpretación del control heredado de sensibilidad. Antes, el valor inicial 90 se aplicaba como delta RGB literal sobre el fotograma base, de modo que solo se aceptaban aportaciones superiores a 90 niveles. Ahora se transforma en un umbral de contribución de 13 niveles; el rango del control corresponde a 18 niveles en sensibilidad mínima y 2 en máxima. Las muestras admitidas mantienen su diferencia RGB positiva exacta y no se interpolan.
+
+Las primeras ejecuciones CI (#47–#50) fallaron por fixtures de límite que todavía suponían la escala antigua o no coincidían con el nuevo umbral calculado. Se corrigieron los valores de prueba para situarlos exactamente en o por debajo del umbral; no se modificó el algoritmo para ocultar el fallo.
+
+GitHub Actions run 50438582181 (#51), commit `c90593651f3365d710e987a684dc56732a38d488`, terminó en `success`: sintaxis, 19 pruebas Node y pruebas de navegador en Chromium y WebKit. En ambos motores se verificó la conservación RGB en Canvas, el recorte cover y la carga del DOM de la aplicación sin errores JavaScript.
+
+Se amplió además `tests/browser-light-capture.cjs` para verificar en ambos motores una aportación luminosa débil (RGB diferencial 16, 6, 2) junto a otra por debajo del umbral. Esa ejecución está en GitHub Actions run 50438613573 (#52), aún pendiente en la última consulta.
+
+Estas pruebas siguen siendo sintéticas: no validan la respuesta de una cámara física, exposición automática, ruido real del sensor, continuidad sostenida a 30 fps ni fidelidad artística final. La reducción del umbral puede admitir más ruido y debe calibrarse con muestras reales. No se concede OK Android, no se empaqueta ni se fusiona a `main`.
