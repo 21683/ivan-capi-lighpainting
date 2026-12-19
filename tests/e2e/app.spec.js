@@ -1562,3 +1562,22 @@ test("al detener y elegir guardar ambos, conserva los dos archivos y exporta amb
   expect(result.saved.some(file => file.kind === "video")).toBeTruthy();
   expect(result.saved.some(file => file.kind === "photo")).toBeTruthy();
 });
+
+
+test("la galería abre vacía con una explicación útil cuando aún no hay tomas", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#galleryButton").click();
+  await expect(page.locator("#galleryDialog")).toBeVisible();
+  await expect(page.locator("#galleryItems")).toContainText("Todavía no hay tomas guardadas");
+  await expect(page.locator("#galleryItems")).toContainText("foto, el vídeo o ambos");
+});
+
+test("el diálogo de fin de captura ofrece foto, vídeo, ambos y descarte", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => createSaveDialog());
+  const dialog = page.locator("#saveDialog");
+  await expect(dialog.locator('[data-save="photo"]')).toContainText("Guardar solo fotografía");
+  await expect(dialog.locator('[data-save="video"]')).toContainText("Guardar solo vídeo");
+  await expect(dialog.locator('[data-save="both"]')).toContainText("Guardar vídeo y fotografía");
+  await expect(dialog.locator('[data-save="discard"]')).toContainText("Descartar toma");
+});
