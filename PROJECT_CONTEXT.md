@@ -538,3 +538,17 @@ La primera imagen captura la escena tal como está iluminada antes de que Iván 
 - Se añaden pruebas sintéticas que comprueban que el artista aparece en el fotograma actual del vídeo, no aparece en la foto final, su posición anterior desaparece al moverse y las trazas sí permanecen.
 - Estas pruebas comprueban la composición de lienzos, no la separación real entre piel/cuerpo y luz reflejada. La limitación del detector de píxeles RGB sigue abierta y no se considera resuelta.
 - La revisión del vídeo adjunto (36,8 s, 384×722, aprox. 10,7 fps) sirve como referencia visual del flujo de trabajo, pero no certifica el nuevo comportamiento ni la fidelidad del detector.
+
+
+## Investigación de segmentación de artista para separar movimiento y luz (19-12-2026)
+- Se revisó la documentación actual de MediaPipe Image Segmenter y TensorFlow.js Body Segmentation.
+- MediaPipe Image Segmenter ofrece modelos de persona/fondo y de partes (pelo, cara, piel, ropa y accesorios), tanto para imagen como para flujo de vídeo. Es una opción de investigación, no una solución automática al problema de lightpainting.
+- La referencia de Google publica una latencia orientativa de 34,19 ms CPU / 33,55 ms GPU para SelfieSegmenter Landscape en Pixel 6. Esto ya supera el presupuesto de 24–33 ms que usa actualmente nuestro muestreo de trazas, antes de contar el análisis RGB y la composición. Se debe medir en los dispositivos objetivo y estudiar inferencia asíncrona/reducida, no asumir tiempo real suficiente.
+- TensorFlow.js ofrece MediaPipe SelfieSegmentation y BodyPix. SelfieSegmentation está orientado a una persona prominente y cercana; BodyPix puede segmentar varias personas y partes del cuerpo, pero su coste y resolución deben evaluarse.
+- La máscara semántica puede ayudar a localizar al artista, pero NO debe usarse como borrador binario de luz: borraría reflejos auténticos sobre piel, ropa, manos y herramientas. La máscara tampoco determina si un cambio de color/brillo dentro del cuerpo es luz reflejada o apariencia propia.
+- No se incorpora aún ninguna dependencia ni modelo al producto. Primero se prepararán fixtures controlados que incluyan persona en movimiento sin iluminación nueva, luz de distintos colores sobre ropa/piel/manos, reflejos suaves, herramientas luminosas, oclusiones, movimiento rápido y varios fondos. Se medirán falsos positivos (fantasmas) y falsos negativos (reflejos/trazas perdidas), además de latencia, memoria, temperatura y compatibilidad Safari iOS / Chrome Android.
+- Las pruebas actuales de composición sintética no equivalen a pruebas del detector con personas reales. El diagnóstico existente confirma que la piel simulada puede ser confundida con luz por el clasificador RGB actual; no se debe ocultar ese fallo con un test de aceptación.
+- Referencias técnicas consultadas:
+  - MediaPipe Image Segmenter: https://developers.google.com/edge/mediapipe/solutions/vision/image_segmenter
+  - TensorFlow.js Body Segmentation: https://github.com/tensorflow/tfjs-models/tree/master/body-segmentation
+  - W3C MediaStreamTrackProcessor: https://www.w3.org/TR/mediacapture-transform/
