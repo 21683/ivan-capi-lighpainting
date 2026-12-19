@@ -131,6 +131,7 @@ function setMainButton(recording) {
     ? '<span>■</span><small>Parar</small>'
     : '<span>●</span><small>Grabar</small>';
   cameraButton.classList.toggle("recording", recording);
+  cameraButton.setAttribute("aria-label", recording ? "Detener grabación" : "Iniciar grabación");
 }
 
 function createTraceSpeedControl() {
@@ -151,7 +152,7 @@ function createTraceSpeedControl() {
   caption.innerHTML = "<span>Lenta</span><strong>Rápida</strong>";
   const note = document.createElement("small");
   note.id = "traceSpeedNote";
-  note.textContent = "Rapidez de seguimiento del emisor";
+  note.textContent = "Frecuencia de muestreo de las trazas";
   note.style.cssText = "display:block;font-size:11px;opacity:.7;margin-top:5px;";
   wrap.append(label, range, caption, note);
   const sensitivityLabel = settingsPanel.querySelector('label[for="sensitivity"]');
@@ -166,9 +167,9 @@ function createTraceSpeedControl() {
   range.addEventListener("input", () => {
     traceSpeed = Number(range.value);
     try { localStorage.setItem("ivanCapiTraceSpeed", String(traceSpeed)); } catch (error) {}
-    note.textContent = traceSpeed >= 80 ? "Seguimiento muy rápido"
-      : traceSpeed >= 55 ? "Seguimiento rápido"
-      : traceSpeed >= 30 ? "Seguimiento equilibrado" : "Seguimiento suave";
+    note.textContent = traceSpeed >= 80 ? "Muestreo muy frecuente"
+      : traceSpeed >= 55 ? "Muestreo frecuente"
+      : traceSpeed >= 30 ? "Muestreo equilibrado" : "Muestreo pausado";
   });
 }
 
