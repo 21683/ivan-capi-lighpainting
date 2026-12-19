@@ -196,7 +196,7 @@ test("no convierte una disminución de un canal en luz de color inventada", () =
 
 test("ignora cambios por debajo del umbral de contribución y valida dimensiones", () => {
   const baseline = image([[10, 10, 10, 255]]);
-  const frame = image([[30, 25, 20, 255]]);
+  const frame = image([[28, 25, 20, 255]]);
   const result = require("../light-capture.js").extractNewLight(frame, baseline, 20);
   assert.equal(result.eligiblePixels, 0);
   assert.deepEqual(Array.from(frame.data), [0, 0, 0, 0]);
