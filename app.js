@@ -49,6 +49,7 @@ let recordingCanvas = document.createElement("canvas");
 let recordingCtx = recordingCanvas.getContext("2d");
 
 let firstFrame = null;
+let baselineImageData = null;
 let recordingCanvasStream = null;
 let zoomCapability = null;
 
@@ -101,6 +102,7 @@ function resizeCanvases() {
   clearTrails();
 
   firstFrame = null;
+  baselineImageData = null;
 
   if (video.readyState >= 2) {
     captureFirstFrame();
@@ -221,6 +223,7 @@ function stopCamera() {
   clearTrails();
 
   firstFrame = null;
+  baselineImageData = null;
 
   cameraButton.disabled = false;
 
@@ -247,6 +250,7 @@ function captureFirstFrame() {
   drawVideoCover(baseCtx, video, baseCanvas.width, baseCanvas.height);
 
   firstFrame = baseCanvas;
+  baselineImageData = baseCtx.getImageData(0, 0, baseCanvas.width, baseCanvas.height);
 }
 
 // =========================================
@@ -343,8 +347,16 @@ function detectLights() {
 
   // RGB conserva la muestra real. La máscara binaria solo señala qué
   // posiciones reciben una muestra luminosa nueva en este fotograma.
-  LightCapture.applyThreshold(
+  if (!baselineImageData ||
+      baselineImageData.width !== image.width ||
+      baselineImageData.height !== image.height) {
+    captureFirstFrame();
+  }
+  if (!baselineImageData) return;
+
+  LightCapture.extractNewLight(
     image,
+    baselineImageData,
     Number(sensitivityControl.value),
     replacementMask
   );
