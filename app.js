@@ -48,11 +48,7 @@ let firstFrame = null;
 let recordingCanvasStream = null;
 let zoomCapability = null;
 
-let lastFrameTime = 0;
-let frameCounter = 0;
-
-const WORK_WIDTH = 480;
-const WORK_HEIGHT = 270;
+let lastProcessedVideoTime = -1;
 
 // =========================================
 // MENSAJES
@@ -296,97 +292,47 @@ function detectLights() {
 
   if (!video.videoWidth || !video.videoHeight) return;
 
-  workCanvas.width = WORK_WIDTH;
-  workCanvas.height = WORK_HEIGHT;
+  // Muestreamos al tamaño de los lienzos de salida: no reducimos
+  // a 480x270 ni cambiamos la geometría de las trazas.
+  if (workCanvas.width !== canvas.width || workCanvas.height !== canvas.height) {
+    workCanvas.width = canvas.width;
+    workCanvas.height = canvas.height;
+  }
 
   workCtx.drawImage(
     video,
     0, 0,
-    WORK_WIDTH,
-    WORK_HEIGHT
+    workCanvas.width,
+    workCanvas.height
   );
 
   const image = workCtx.getImageData(
     0, 0,
-    WORK_WIDTH,
-    WORK_HEIGHT
+    workCanvas.width,
+    workCanvas.height
   );
 
-  const pixels = image.data;
-
-  const sensitivity = Number(sensitivityControl.value);
-
-  for (let i = 0; i < pixels.length; i += 4) {
-
-    const red = pixels[i];
-    const green = pixels[i + 1];
-    const blue = pixels[i + 2];
-
-    const brightness = Math.max(red, green, blue);
-
-    const alpha = Math.max(
-      0,
-      Math.min(255, (brightness - sensitivity) * 2)
-    );
-
-    if (brightness < sensitivity) {
-
-      pixels[i + 3] = 0;
-
-    } else {
-
-      // Conservamos el color real de la fuente
-      pixels[i + 3] = alpha;
-    }
-  }
+  // El filtro solo decide si una muestra supera el umbral.
+  // Los canales RGB originales no se retocan y no se añade glow.
+  LightCapture.applyThreshold(
+    image,
+    Number(sensitivityControl.value)
+  );
 
   workCtx.putImageData(image, 0, 0);
 
-  const naturalMode = trailMode.value === "natural";
-
-  // Modo continuo: acumulación más intensa
-  // Modo natural: conserva más variaciones de intensidad
-
-  if (naturalMode) {
-    trailCtx.globalAlpha = 0.85;
-  } else {
-    trailCtx.globalAlpha = 1;
-  }
-
-  trailCtx.globalCompositeOperation = "lighter";
-
-  // Resplandor alrededor de la fuente luminosa
-
-  trailCtx.save();
-
-  trailCtx.globalAlpha = naturalMode ? 0.25 : 0.35;
-  trailCtx.filter = "blur(9px)";
-
-  trailCtx.drawImage(
-    workCanvas,
-    0, 0,
-    trailCanvas.width,
-    trailCanvas.height
-  );
-
-  trailCtx.restore();
-
-  // Conservamos la forma y el color detectados
-
-  trailCtx.globalAlpha = naturalMode ? 0.8 : 1;
-  trailCtx.filter = "none";
-
-  trailCtx.drawImage(
-    workCanvas,
-    0, 0,
-    trailCanvas.width,
-    trailCanvas.height
-  );
-
+  // La muestra real sustituye el píxel anterior. No se suman exposiciones,
+  // no se dibujan círculos y no se inventan segmentos entre posiciones.
   trailCtx.globalAlpha = 1;
   trailCtx.globalCompositeOperation = "source-over";
+  trailCtx.filter = "none";
+  trailCtx.drawImage(
+    workCanvas,
+    0, 0,
+    trailCanvas.width,
+    trailCanvas.height
+  );
 }
-
 // =========================================
 // COMPOSICION DE VIDEO
 // =========================================
@@ -428,13 +374,11 @@ function processFrames(timestamp) {
 
     resizeCanvases();
 
-    // Procesamos luz aproximadamente 20 veces por segundo
-
-    if (timestamp - lastFrameTime > 50) {
-
+    // Procesamos cada fotograma nuevo entregado por la cámara.
+    // El límite anterior de 20 fps podía saltarse posiciones de la llama.
+    if (video.currentTime !== lastProcessedVideoTime) {
       detectLights();
-
-      lastFrameTime = timestamp;
+      lastProcessedVideoTime = video.currentTime;
     }
 
     // Mostramos las estelas en pantalla
