@@ -1618,3 +1618,31 @@ test("inicia las descargas durante el gesto de guardar, antes de esperar Indexed
   expect(immediate.some(name => name.endsWith(".mp4"))).toBeTruthy();
   expect(immediate.some(name => name.endsWith(".png"))).toBeTruthy();
 });
+
+
+test("si el vídeo no es compatible con iOS, mantiene disponible la fotografía", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async () => {
+    isFinalizing = true;
+    recorder = { mimeType: "video/webm" };
+    recordedChunks = [new Blob(["video"], { type: "video/webm" })];
+    recordingCanvasStream = { getTracks: () => [{ stop() {} }] };
+    isAppleMobilePlatform = () => true;
+    createFinalPhoto = async () => new Blob(["photo"], { type: "image/png" });
+    await finishRecording();
+    return {
+      videoUnavailable: pendingVideoBlob === null,
+      photoAvailable: pendingPhotoBlob instanceof Blob,
+      photoOptionVisible: !document.querySelector('#saveDialog [data-save="photo"]').hidden,
+      videoOptionHidden: document.querySelector('#saveDialog [data-save="video"]').hidden,
+      bothOptionHidden: document.querySelector('#saveDialog [data-save="both"]').hidden,
+      status: recordingStatus.textContent
+    };
+  });
+  expect(result.videoUnavailable).toBe(true);
+  expect(result.photoAvailable).toBe(true);
+  expect(result.photoOptionVisible).toBe(true);
+  expect(result.videoOptionHidden).toBe(true);
+  expect(result.bothOptionHidden).toBe(true);
+  expect(result.status).toContain("FOTO LISTA");
+});
