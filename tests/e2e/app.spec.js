@@ -1646,3 +1646,22 @@ test("si el vídeo no es compatible con iOS, mantiene disponible la fotografía"
   expect(result.bothOptionHidden).toBe(true);
   expect(result.status).toContain("FOTO LISTA");
 });
+
+
+test("si falla IndexedDB, mantiene la descarga sin duplicarla", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    window.__fallbackDownloads = [];
+    downloadFile = (blob, name) => window.__fallbackDownloads.push(name);
+    saveGalleryItems = async () => { throw new Error("cuota simulada"); };
+    pendingVideoBlob = new Blob(["video"], { type: "video/webm" });
+    pendingPhotoBlob = null;
+    createSaveDialog();
+    updateSaveDialogOptions();
+  });
+  await page.locator('#saveDialog [data-save="video"]').click();
+  await expect(page.locator("#message")).toContainText("almacenamiento de Mi galería no está disponible", { timeout: 5000 });
+  const result = await page.evaluate(() => window.__fallbackDownloads.slice());
+  expect(result).toHaveLength(1);
+  expect(result[0]).toMatch(/\.webm$/);
+});
