@@ -490,3 +490,12 @@ La posible publicación no altera el orden de trabajo acordado: primero pruebas 
 - Los dos chequeos estáticos Ubuntu Node20/22 de aquella ejecución pasaron. Los dos jobs macOS Node20/22 seguían en cola; no se declara matriz completa.
 - Auditoría del recurso de apertura: la cadena WebP incrustada en `index.html` declara 7.256 bytes en su cabecera RIFF, pero el contenido codificado solo representa aproximadamente 5.868 bytes. El recurso está truncado y no se debe considerar un logotipo válido ni dar por buena la animación.
 - La animación acordada sigue pendiente de rehacerse con el archivo original íntegro: el logotipo debe dibujarse mediante trazas que sigan sus formas auténticas, sin órbita circular ni sustitución del diseño. El archivo original no está disponible como recurso binario accesible en el repositorio ni en el entorno de trabajo de esta revisión; no se inventará ni se reconstruirá a ojo.
+
+
+## Corrección de caché PWA tras la apertura animada (19-12-2026)
+
+- La ejecución CI `50426428993` validó correctamente las pruebas de navegador en Chromium y WebKit.
+- Los chequeos estáticos de Ubuntu (Node 20 y Node 22) fallaron por una aserción obsoleta en `tests/smoke-check.mjs`: esperaba `ivan-capi-lightpainting-v12`, mientras que `service-worker.js` ya declara `ivan-capi-lightpainting-v13`.
+- El error no señala un fallo de la apertura ni de la aplicación; es una discrepancia entre la versión real de caché y el valor esperado por el test.
+- Corregida la aserción para comprobar v13 en el commit `cd3a61e9a7e53a670655cac8bfdcb727d929eda1`.
+- Pendiente: ejecutar de nuevo CI y confirmar Ubuntu/macOS completos. La validación de navegador por sí sola no cierra esta incidencia.
