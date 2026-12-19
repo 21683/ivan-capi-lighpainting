@@ -147,3 +147,6 @@ Esta etapa define de forma determinista la persistencia de las muestras, pero no
 Se añade una prueba de integración ejecutada en motores de navegador, no solo en Node. GitHub Actions instala Playwright y los navegadores Chromium y WebKit; la prueba carga el módulo real `light-capture.js` en ambos motores, procesa una escena base con píxeles brillantes estáticos y aportaciones nuevas de color, acumula las muestras, las escribe en Canvas y comprueba que la lectura posterior conserva los bytes RGB/alpha exactos y el recorte vertical.
 
 Estas pruebas comprueban el motor de píxeles y la ida/vuelta real por Canvas en Chromium/WebKit. No abren cámara física ni simulan que se haya validado un iPhone o Android real. Son una capa adicional antes de las pruebas con dispositivos.
+
+
+La primera ejecución de la matriz Playwright falló antes de descargar los navegadores porque `ubuntu-latest` resolvió a Ubuntu 26.04, todavía no soportado por Playwright 1.58. Se fija el runner en Ubuntu 24.04, plataforma soportada, para repetir Chromium y WebKit. No fue un fallo de las pruebas de captura; el paso Node unitario sí terminó correctamente.
