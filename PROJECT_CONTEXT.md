@@ -279,3 +279,10 @@ Esta sección supersede la descripción anterior que decía que el detector alma
 Límites: esto estima una contribución, no mide radiometría calibrada. Los cambios de exposición/balance de blancos pueden introducir falsos incrementos o reducir señales reales. Un objeto brillante, coloreado y móvil puede superar los umbrales y confundirse con luz. Los reflejos auténticos se conservan cuando generan diferencia positiva suficiente, pero aún no se ha validado con los vídeos reales de Iván. La salida visual de 8 bits puede saturarse aunque el acumulador mantenga la energía.
 
 CI del commit actual en curso al escribir esta nota: run 50444066024 (#93). Sintaxis y `npm test` completados correctamente; instalación de Chromium/WebKit y prueba de navegador pendientes. No tocar cámara, grabación, guardado iOS/Android, UI, intro, temporizador ni saludo. No modificar main, no empaquetar ni fusionar.
+
+
+## Ajuste conservador para trazas cromáticas de menor intensidad (19-12-2026)
+
+Se revisó el vídeo artístico aportado (80,63 s, 720×1280, 30 fps). En las secuencias donde crecen las trazas aparecen cambios cromáticos con intensidades variadas; el umbral absoluto anterior del estimador (aprox. 144 con sensibilidad 90) podía descartar aportaciones tenues aunque su incremento RGB lineal superara el umbral de contribución. Se ha reducido únicamente la curva de brillo absoluto del estimador: con sensibilidad 90 pasa a 125 y conserva el mínimo de 105 en sensibilidad alta. El umbral de contribución RGB lineal y la composición/acumulación no cambian.
+
+Se añadió una prueba sintética para una aportación cromática de menor intensidad y se mantiene la prueba que rechaza el objeto oscuro en movimiento (nivel 92). El vídeo aportado es una referencia artística ya procesada, no el vídeo crudo de cámara; por tanto este ajuste es una mejora dirigida por la referencia, pero no demuestra todavía la separación perfecta entre reflejos tenues y objetos brillantes en movimiento. No se han tocado cámara, vídeo, guardado, temporizador ni interfaz. No fusionar ni empaquetar.
