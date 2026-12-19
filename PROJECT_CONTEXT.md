@@ -61,3 +61,11 @@ Estado: primer cambio técnico aplicado en la rama de recuperación. Pendiente r
 - En `app.js`, la captura usa `requestVideoFrameCallback` cuando está disponible para procesar cada fotograma presentado por la cámara, con respaldo al bucle de animación en navegadores que no lo implementen. Se reinicia el reloj de muestreo al abrir cámara y se cancela el callback al cerrar o abandonar la página.
 - La composición del vídeo y la fotografía, el temporizador, la cámara y el flujo de grabación no se han rediseñado. Este cambio de muestreo reduce el riesgo de perder muestras entre repintados, pero no demuestra por sí solo continuidad perfecta ni separación de mano/luz.
 - La captura actual mantiene umbral de brillo por píxel y RGB original de los píxeles aceptados. No se afirma todavía que registre todas las trazas correctamente: faltan pruebas de secuencias representativas y evidencia de cámara física. No dar OK Android, no empaquetar y no fusionar.
+
+## Captura de intensidad por muestra (19-12-2026)
+
+- Se ha sustituido el alfa binario del umbral por un alfa proporcional a la intensidad de cada muestra que supera la sensibilidad: los píxeles por debajo o iguales al umbral siguen transparentes; los superiores conservan sus RGB originales y reciben una transparencia creciente hasta el máximo.
+- Motivo: el alfa binario convertía cualquier píxel aceptado en totalmente opaco, perdiendo gradaciones de intensidad de la luz. La nueva respuesta conserva una escala tonal sin añadir glow, suavizado espacial, interpolación ni geometría inventada.
+- La captura sigue trabajando con muestras de fotograma y conserva la composición existente de vídeo y fotografía; no se ha cambiado el flujo de cámara, temporizador, composición ni guardado.
+- Tests añadidos para gradaciones de intensidad, RGB exacto y límites del umbral. CI disparada para el commit de tests: run 50436087130; estaba en cola en la última consulta.
+- Esta mejora es una hipótesis técnica que debe validarse con secuencias reales y comparaciones visuales: no demuestra todavía que se recojan todas las trazas ni certifica Android/iOS. No dar OK de prueba Android ni empaquetar por este cambio.
