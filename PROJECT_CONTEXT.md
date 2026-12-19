@@ -220,3 +220,14 @@ Hallazgos funcionales pendientes, no ocultar ni dar por aprobados:
 - La resta RGB contra el fotograma base detecta cualquier aumento de píxel, no solo luz emitida/proyectada. Puede aceptar cambios de apariencia del artista como contribución; no hay una separación de persona validada. Resolverlo requiere una estrategia explícita de separación y pruebas con secuencias reales, sin borrar reflejos auténticos ni fabricar trazas.
 
 Ejecución CI verificada durante la auditoría: run `50439841373` (#61), commit `343dd4f477ab9e75995abb57b4534dd8504693c1`, éxito; `npm test` 24/24 y Playwright Chromium/WebKit. Esa ejecución es anterior a la ampliación de pruebas de layout y no cubre los hallazgos funcionales anteriores. No se concede OK Android, no se empaqueta ni se fusiona.
+
+
+## Conservación de capas y ciclo de grabación (19-12-2026)
+
+- Se corrige el redimensionado de lienzos: antes de cambiar tamaño se conserva una copia de la capa de luz, del primer fotograma y de la referencia RGB; al cambiar orientación se reencuadran con el mismo criterio cover y se reconstruye la referencia desde el fondo original. La rotación ya no debe borrar trazas ni convertir un fotograma posterior con Iván presente en el nuevo fondo.
+- El temporizador de grabación ahora bloquea el botón para impedir preparaciones duplicadas. Cerrar la cámara o abandonar la página cancela la cuenta atrás; la grabación no debe arrancar después de cancelarse.
+- La finalización de MediaRecorder deja que llegue el evento final de datos antes de liberar las pistas de captura del canvas y generar los archivos.
+- Se retiraron los selectores «Modo de estela» y «Captura de luz» porque no estaban conectados al motor y ofrecían elecciones sin efecto. La interfaz ahora describe el criterio real: muestras luminosas y reflejos auténticos, sin interpolar trazas.
+- Caché PWA incrementada a v6.
+
+Estos cambios aún necesitan CI y pruebas de integración dedicadas. La conservación cover al rotar puede recortar una parte de la composición al cambiar la relación de aspecto; mantiene la referencia y la capa alineadas, pero no equivale a conservar píxeles fuera del nuevo encuadre. No se afirma todavía que MediaRecorder/exportación o interrupciones físicas estén completamente validados. La detección sigue basada en diferencia RGB frente al fondo inicial; no se ha demostrado una separación perfecta entre una aportación luminosa y cualquier cambio no luminoso. No se aplica máscara de persona ni se descartan reflejos sobre el artista u objetos. Sin OK Android, sin empaquetado y sin merge.
