@@ -74,8 +74,11 @@ function showMessage(text) {
 // =========================================
 
 function resizeCanvases() {
-  const width = Math.max(1, Math.floor(video.clientWidth));
-  const height = Math.max(1, Math.floor(video.clientHeight));
+  const cssWidth = Math.max(1, Math.floor(video.clientWidth));
+  const cssHeight = Math.max(1, Math.floor(video.clientHeight));
+  const pixelRatio = Math.min(2, 1280 / Math.max(cssWidth, cssHeight), window.devicePixelRatio || 1);
+  const width = Math.max(1, Math.round(cssWidth * pixelRatio));
+  const height = Math.max(1, Math.round(cssHeight * pixelRatio));
 
   if (!width || !height) return;
 
@@ -102,6 +105,20 @@ function resizeCanvases() {
   if (video.readyState >= 2) {
     captureFirstFrame();
   }
+}
+
+function drawVideoCover(targetContext, source, targetWidth, targetHeight) {
+  const crop = LightCapture.getCoverCrop(
+    source.videoWidth || source.width,
+    source.videoHeight || source.height,
+    targetWidth,
+    targetHeight
+  );
+  targetContext.drawImage(
+    source,
+    crop.sx, crop.sy, crop.sw, crop.sh,
+    0, 0, targetWidth, targetHeight
+  );
 }
 
 function clearTrails() {
@@ -227,12 +244,7 @@ function captureFirstFrame() {
 
   const baseCtx = baseCanvas.getContext("2d");
 
-  baseCtx.drawImage(
-    video,
-    0, 0,
-    baseCanvas.width,
-    baseCanvas.height
-  );
+  drawVideoCover(baseCtx, video, baseCanvas.width, baseCanvas.height);
 
   firstFrame = baseCanvas;
 }
@@ -317,12 +329,7 @@ function detectLights() {
     workCanvas.height = canvas.height;
   }
 
-  workCtx.drawImage(
-    video,
-    0, 0,
-    workCanvas.width,
-    workCanvas.height
-  );
+  drawVideoCover(workCtx, video, workCanvas.width, workCanvas.height);
 
   const image = workCtx.getImageData(
     0, 0,
@@ -399,12 +406,7 @@ function drawRecordingFrame() {
     recordingCanvas.height
   );
 
-  recordingCtx.drawImage(
-    video,
-    0, 0,
-    recordingCanvas.width,
-    recordingCanvas.height
-  );
+  drawVideoCover(recordingCtx, video, recordingCanvas.width, recordingCanvas.height);
 
   recordingCtx.globalCompositeOperation = "lighter";
 
