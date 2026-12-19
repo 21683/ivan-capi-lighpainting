@@ -527,7 +527,7 @@ No se ha introducido un filtro de tono de piel ni una exclusión por forma: amba
 La prueba anterior de silueta gris neutra y reflejo cálido tampoco cubre por sí sola el caso de piel. Los escenarios se mantienen separados para no confundir el rechazo de movimiento neutro con la preservación de luz reflejada.
 
 
-## Aclaración definitiva del flujo artístico: artista fuera de las salidas (19-12-2026)
+## Aclaración definitiva del flujo artístico: Iván visible, pero no acumulado (19-12-2026)
 
 La primera imagen captura la escena tal como está iluminada antes de que Iván entre y queda fija como fondo para la fotografía final. A partir de ahí, la cámara sigue capturando los fotogramas de trabajo: Iván se ve mientras entra, se mueve y crea la pintura de luz. El vídeo final sí debe mostrar esa grabación de Iván trabajando, con su movimiento normal y sin acumular su imagen entre fotogramas: Iván aparece una sola vez en cada instante, sin estelas ni fantasmas producidos por la acumulación. En paralelo, la aplicación extrae de esos fotogramas únicamente las aportaciones nuevas de luz, incluidos los reflejos auténticos sobre Iván, sus manos, herramientas u objetos, y las acumula en una capa independiente. Esa capa de luz se incorpora progresivamente al vídeo de trabajo. El movimiento, cuerpo, manos y herramientas no se acumulan por sí mismos. La fotografía final es distinta: fondo inicial fijo más toda la luz acumulada, sin Iván ni otros elementos que no hayan aportado luz nueva. Fórmula de producto: el vídeo muestra a Iván trabajando, pero solo suma la luz; la fotografía final conserva el entorno inicial y la luz, no la imagen de Iván.
 
