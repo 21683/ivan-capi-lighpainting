@@ -1089,6 +1089,13 @@ async function handleSaveChoice(choice) {
   if ((choice === "photo" || choice === "both") && pendingPhotoBlob) {
     items.push({ name: baseName + ".png", kind: "photo", blob: pendingPhotoBlob });
   }
+  if (!items.length) {
+    showMessage("No hay archivos disponibles para guardar en esta toma.");
+    pendingVideoBlob = null;
+    pendingPhotoBlob = null;
+    recordingStatus.textContent = "CAMARA ACTIVA";
+    return;
+  }
   // Iniciar las descargas durante el propio gesto del usuario. Safari/iOS
   // puede bloquearlas si esperamos antes a una operación asíncrona de IndexedDB.
   items.forEach(item => downloadFile(item.blob, item.name));
