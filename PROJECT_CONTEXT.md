@@ -37,3 +37,18 @@ Estado: recuperación del código inicial completada; intro y bienvenida reincor
 - Solo tras superar las pruebas automatizadas se dará el OK para prueba real Android.
 - iOS requiere evidencia específica Safari/WebKit y, cuando sea posible, dispositivo real. Android no certifica iOS.
 - No empaquetar APK/IPA hasta tener validación suficiente de Android e iOS y conformidad del usuario. No fusionar a main antes de autorización.
+
+
+## Primera intervención acotada al capturador de trazas (19-12-2026)
+
+Se ha modificado exclusivamente la etapa de detección/acumulación de luz en `app.js` y se ha añadido el módulo puro `light-capture.js`:
+
+- La muestra se procesa al tamaño de los lienzos de salida, eliminando la reducción fija a 480×270.
+- Se conserva el RGB original de cada píxel elegible; el umbral solo decide si la muestra entra o no (alfa 255/0). Ya no se modula alfa en función del brillo.
+- Se elimina el desenfoque artificial de 9 px y la acumulación aditiva del propio detector. Cada muestra real sustituye el píxel correspondiente en la capa persistente, sin fabricar geometría ni sumar exposiciones.
+- Se procesa cada nuevo `video.currentTime`, en lugar de limitar la detección a 20 fps, para reducir saltos de muestras.
+- No se ha modificado `drawRecordingFrame()`, `saveFinalPhoto()`, el temporizador, la cámara, la interfaz ni la composición de vídeo/foto. Se carga el nuevo módulo antes de `app.js` y se incluye en la caché PWA.
+
+Se añadieron pruebas unitarias deterministas para conservación exacta de RGB, intensidad, umbral, ausencia de píxeles inventados y validación de entrada, junto con un workflow Node 20. Estas pruebas verifican el filtro de muestras, no prueban por sí solas el comportamiento de una cámara real ni la separación mano/luz. El umbral de brillo sigue siendo el criterio de elegibilidad heredado; habrá que comprobar con secuencias reales que no se pierda la llama y que la mano sin luz no se acumule.
+
+Estado: primer cambio técnico aplicado en la rama de recuperación. Pendiente resultado de CI y pruebas de integración/browser. No es un OK para Android ni para empaquetar.
