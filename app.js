@@ -35,6 +35,7 @@ let videoFrameCallbackId = null;
 let trailCanvas = document.createElement("canvas");
 let trailCtx = trailCanvas.getContext("2d");
 let trailImageData = null;
+let trailAccumulator = null;
 
 let workCanvas = document.createElement("canvas");
 let workCtx = workCanvas.getContext("2d", {
@@ -119,6 +120,9 @@ function resizeCanvases() {
   if (previousTrail) {
     drawVideoCover(trailCtx, previousTrail, width, height);
     trailImageData = trailCtx.getImageData(0, 0, width, height);
+    if (trailAccumulator) {
+      LightCapture.addLightSamples(trailAccumulator, trailImageData);
+    }
   }
   if (previousFirstFrame) {
     firstFrame = document.createElement("canvas");
@@ -162,6 +166,9 @@ function clearTrails() {
   );
   trailImageData = trailCanvas.width && trailCanvas.height
     ? trailCtx.createImageData(trailCanvas.width, trailCanvas.height)
+    : null;
+  trailAccumulator = trailCanvas.width && trailCanvas.height
+    ? LightCapture.createLightAccumulator(trailCanvas.width, trailCanvas.height)
     : null;
 
   ctx.clearRect(
@@ -506,7 +513,13 @@ function detectLights() {
       trailImageData.height !== image.height) {
     trailImageData = trailCtx.createImageData(image.width, image.height);
   }
-  LightCapture.accumulateLight(trailImageData, image);
+  if (!trailAccumulator ||
+      trailAccumulator.width !== image.width ||
+      trailAccumulator.height !== image.height) {
+    trailAccumulator = LightCapture.createLightAccumulator(image.width, image.height);
+  }
+  LightCapture.addLightSamples(trailAccumulator, image);
+  trailImageData = LightCapture.renderLightAccumulator(trailAccumulator);
   trailCtx.putImageData(trailImageData, 0, 0);
 }
 // =========================================
