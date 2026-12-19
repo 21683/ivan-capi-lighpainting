@@ -48,13 +48,19 @@
     return { imageData, eligiblePixels };
   }
 
+  function getContributionThreshold(sensitivity) {
+    const value = Math.max(10, Math.min(250, Number(sensitivity) || 10));
+    // Higher sensitivity lowers the minimum positive RGB contribution.
+    return Math.max(2, Math.round(18 - ((value - 10) / 240) * 16));
+  }
+
   function extractNewLight(imageData, baselineImageData, sensitivity) {
     if (!imageData || !imageData.data || imageData.data.length % 4 !== 0 ||
         !baselineImageData || !baselineImageData.data ||
         baselineImageData.data.length !== imageData.data.length) {
       throw new TypeError("Se necesitan dos fotogramas válidos de las mismas dimensiones");
     }
-    const threshold = Math.max(0, Math.min(255, Number(sensitivity) || 0));
+    const threshold = getContributionThreshold(sensitivity);
     const pixels = imageData.data;
     const baseline = baselineImageData.data;
     let eligiblePixels = 0;
@@ -125,5 +131,5 @@
     return { sx, sy, sw, sh };
   }
 
-  return { applyThreshold, extractNewLight, accumulateLight, getCoverCrop };
+  return { applyThreshold, extractNewLight, accumulateLight, getCoverCrop, getContributionThreshold };
 });
