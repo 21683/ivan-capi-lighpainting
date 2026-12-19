@@ -9,7 +9,6 @@ const canvas = document.getElementById("lightCanvas");
 const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
 const cameraButton = document.getElementById("cameraButton");
-const galleryButton = document.getElementById("galleryButton");
 const settingsButton = document.getElementById("settingsButton");
 const closeSettings = document.getElementById("closeSettings");
 const settingsPanel = document.getElementById("settingsPanel");
@@ -20,7 +19,6 @@ const zoomControl = document.getElementById("zoom");
 const sensitivityControl = document.getElementById("sensitivity");
 const trailMode = document.getElementById("trailMode");
 const timerControl = document.getElementById("timer");
-const galleryInput = document.getElementById("galleryInput");
 
 let cameraStream = null;
 let recorder = null;
@@ -126,7 +124,7 @@ function setMainButton(recording) {
   if (!cameraButton) return;
   cameraButton.disabled = false;
   cameraButton.innerHTML = recording
-    ? '<span>■</span><small>Parar</small>'
+    ? '<span>■</span><small>Detener</small>'
     : '<span>●</span><small>Grabar</small>';
   cameraButton.classList.toggle("recording", recording);
   cameraButton.setAttribute("aria-label", recording ? "Detener grabación" : "Iniciar grabación");
@@ -891,11 +889,6 @@ settingsButton?.addEventListener("click", event => {
 });
 closeSettings?.addEventListener("click", event => {
   event.preventDefault(); event.stopPropagation(); closeSettingsPanel();
-});
-galleryButton?.addEventListener("click", () => galleryInput?.click());
-galleryInput?.addEventListener("change", event => {
-  const files = event.target.files;
-  if (files?.length) showMessage(files.length + " archivo(s) seleccionado(s)");
 });
 
 window.addEventListener("resize", () => {
