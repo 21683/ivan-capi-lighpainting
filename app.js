@@ -843,7 +843,158 @@ function downloadFile(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 15000);
 }
 
-function handleSaveChoice(choice) {
+
+/* ---------------- GALERÍA PRIVADA DE LA APP ---------------- */
+
+const GALLERY_DB_NAME = "ivanCapiGallery";
+const GALLERY_STORE_NAME = "savedMedia";
+
+function openGalleryDatabase() {
+  return new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) return reject(new Error("Almacenamiento local no disponible"));
+    const request = indexedDB.open(GALLERY_DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(GALLERY_STORE_NAME)) {
+        const store = db.createObjectStore(GALLERY_STORE_NAME, { keyPath: "id", autoIncrement: true });
+        store.createIndex("createdAt", "createdAt");
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("No se pudo abrir la galería"));
+  });
+}
+
+async function saveGalleryItems(items) {
+  if (!items.length) return;
+  const db = await openGalleryDatabase();
+  try {
+    await new Promise((resolve, reject) => {
+      const transaction = db.transaction(GALLERY_STORE_NAME, "readwrite");
+      const store = transaction.objectStore(GALLERY_STORE_NAME);
+      items.forEach(item => store.add({ ...item, createdAt: Date.now() }));
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error || new Error("No se pudieron guardar los archivos"));
+      transaction.onabort = () => reject(transaction.error || new Error("Se canceló el guardado"));
+    });
+  } finally { db.close(); }
+}
+
+async function readGalleryItems() {
+  const db = await openGalleryDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const request = db.transaction(GALLERY_STORE_NAME, "readonly").objectStore(GALLERY_STORE_NAME).getAll();
+      request.onsuccess = () => resolve(request.result.sort((a, b) => b.createdAt - a.createdAt));
+      request.onerror = () => reject(request.error || new Error("No se pudo leer la galería"));
+    });
+  } finally { db.close(); }
+}
+
+async function deleteGalleryItem(id) {
+  const db = await openGalleryDatabase();
+  try {
+    await new Promise((resolve, reject) => {
+      const request = db.transaction(GALLERY_STORE_NAME, "readwrite").objectStore(GALLERY_STORE_NAME).delete(id);
+      request.onsuccess = resolve;
+      request.onerror = () => reject(request.error || new Error("No se pudo borrar el archivo"));
+    });
+  } finally { db.close(); }
+}
+
+function createGalleryDialog() {
+  if (document.getElementById("galleryDialog")) return;
+  const dialog = document.createElement("section");
+  dialog.id = "galleryDialog";
+  dialog.className = "gallery-dialog";
+  dialog.setAttribute("role", "dialog");
+  dialog.setAttribute("aria-modal", "true");
+  dialog.setAttribute("aria-labelledby", "galleryTitle");
+  dialog.innerHTML = `
+    <div class="gallery-card">
+      <header class="gallery-header">
+        <div><h2 id="galleryTitle">Mi galería</h2><p>Fotografías y vídeos guardados en esta app</p></div>
+        <button type="button" id="closeGallery" aria-label="Cerrar galería">✕</button>
+      </header>
+      <div id="galleryItems" class="gallery-items" aria-live="polite"></div>
+    </div>`;
+  document.body.appendChild(dialog);
+  dialog.querySelector("#closeGallery").addEventListener("click", closeGallery);
+  dialog.addEventListener("click", event => { if (event.target === dialog) closeGallery(); });
+}
+
+function closeGallery() {
+  const dialog = document.getElementById("galleryDialog");
+  if (dialog) dialog.classList.remove("visible");
+  const list = document.getElementById("galleryItems");
+  if (list) {
+    list.querySelectorAll("[data-object-url]").forEach(link => URL.revokeObjectURL(link.href));
+    list.replaceChildren();
+  }
+}
+
+async function openGallery() {
+  createGalleryDialog();
+  const dialog = document.getElementById("galleryDialog");
+  const list = document.getElementById("galleryItems");
+  dialog.classList.add("visible");
+  list.textContent = "Cargando archivos…";
+  try {
+    const items = await readGalleryItems();
+    list.replaceChildren();
+    if (!items.length) {
+      const empty = document.createElement("p");
+      empty.className = "gallery-empty";
+      empty.textContent = "Todavía no hay tomas guardadas. Al detener una captura podrás conservar la foto, el vídeo o ambos.";
+      list.appendChild(empty);
+      return;
+    }
+    for (const item of items) {
+      const card = document.createElement("article");
+      card.className = "gallery-item";
+      const title = document.createElement("strong");
+      title.textContent = item.name;
+      const meta = document.createElement("small");
+      meta.textContent = (item.kind === "photo" ? "Fotografía" : "Vídeo") + " · " +
+        new Date(item.createdAt).toLocaleString();
+      const preview = document.createElement("a");
+      const url = URL.createObjectURL(item.blob);
+      preview.href = url;
+      preview.target = "_blank";
+      preview.rel = "noopener";
+      preview.dataset.objectUrl = "true";
+      preview.textContent = item.kind === "photo" ? "Ver fotografía" : "Reproducir vídeo";
+      const download = document.createElement("a");
+      download.href = url;
+      download.download = item.name;
+      download.dataset.objectUrl = "true";
+      download.textContent = "Guardar en el dispositivo";
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "Borrar";
+      remove.addEventListener("click", async () => {
+        try {
+          await deleteGalleryItem(item.id);
+          URL.revokeObjectURL(url);
+          card.remove();
+          if (!list.querySelector(".gallery-item")) {
+            const empty = document.createElement("p");
+            empty.className = "gallery-empty";
+            empty.textContent = "La galería está vacía.";
+            list.appendChild(empty);
+          }
+        } catch (error) { showMessage("No se pudo borrar ese archivo."); }
+      });
+      card.append(title, meta, preview, download, remove);
+      list.appendChild(card);
+    }
+  } catch (error) {
+    console.error("Error al abrir la galería:", error);
+    list.textContent = "No se pudo acceder al almacenamiento de la galería en este navegador.";
+  }
+}
+
+async function handleSaveChoice(choice) {
   const dialog = document.getElementById("saveDialog");
   if (dialog) dialog.classList.remove("visible");
   if (choice === "discard") {
@@ -856,12 +1007,28 @@ function handleSaveChoice(choice) {
   const baseName = "Ivan-Capi-" + number;
   const mimeType = pendingVideoBlob?.type || "video/webm";
   const extension = mimeType.includes("mp4") ? "mp4" : "webm";
-  if ((choice === "video" || choice === "both") && pendingVideoBlob) downloadFile(pendingVideoBlob, baseName + "." + extension);
-  if ((choice === "photo" || choice === "both") && pendingPhotoBlob) downloadFile(pendingPhotoBlob, baseName + ".png");
+  const items = [];
+  if ((choice === "video" || choice === "both") && pendingVideoBlob) {
+    items.push({ name: baseName + "." + extension, kind: "video", blob: pendingVideoBlob });
+  }
+  if ((choice === "photo" || choice === "both") && pendingPhotoBlob) {
+    items.push({ name: baseName + ".png", kind: "photo", blob: pendingPhotoBlob });
+  }
+  try {
+    await saveGalleryItems(items);
+    items.forEach(item => downloadFile(item.blob, item.name));
+    showMessage("Guardado en Mi galería y exportado al dispositivo: " + baseName);
+  } catch (error) {
+    console.error("No se pudo guardar en la galería interna:", error);
+    // Aunque IndexedDB falle por cuota/permisos, se conserva la exportación
+    // habitual del navegador para no perder la posibilidad de guardar.
+    items.forEach(item => downloadFile(item.blob, item.name));
+    showMessage("Exportación iniciada. El almacenamiento de Mi galería no está disponible.");
+  }
   pendingVideoBlob = null; pendingPhotoBlob = null;
   recordingStatus.textContent = "CAMARA ACTIVA";
-  showMessage("Archivos preparados: " + baseName);
 }
+
 
 /* ---------------- PANEL FN ---------------- */
 
@@ -941,6 +1108,8 @@ window.addEventListener("load", () => {
   createClearButton();
   createTraceSpeedControl();
   createSaveDialog();
+  createGalleryDialog();
+  document.getElementById("galleryButton")?.addEventListener("click", openGallery);
   addSliderReadout("zoom", "×");
   addSliderReadout("sensitivity");
   addSliderReadout("traceSpeed");
