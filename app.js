@@ -139,7 +139,7 @@ function createTraceSpeedControl() {
   wrap.style.cssText = "margin:14px 0;";
   const label = document.createElement("label");
   label.htmlFor = "traceSpeed";
-  label.textContent = "Velocidad de traza";
+  label.textContent = "Frecuencia de análisis";
   label.style.cssText = "display:block;margin-bottom:7px;";
   const range = document.createElement("input");
   range.type = "range"; range.id = "traceSpeed";
@@ -147,10 +147,10 @@ function createTraceSpeedControl() {
   range.style.width = "100%";
   const caption = document.createElement("div");
   caption.style.cssText = "display:flex;justify-content:space-between;font-size:12px;opacity:.8;margin-top:4px;";
-  caption.innerHTML = "<span>Lenta</span><strong>Rápida</strong>";
+  caption.innerHTML = "<span>Normal</span><strong>Alta</strong>";
   const note = document.createElement("small");
   note.id = "traceSpeedNote";
-  note.textContent = "Frecuencia de muestreo de las trazas";
+  note.textContent = "Ajusta cada cuánto se analizan los fotogramas.";
   note.style.cssText = "display:block;font-size:11px;opacity:.7;margin-top:5px;";
   wrap.append(label, range, caption, note);
   const sensitivityLabel = settingsPanel.querySelector('label[for="sensitivity"]');
@@ -165,9 +165,9 @@ function createTraceSpeedControl() {
   range.addEventListener("input", () => {
     traceSpeed = Number(range.value);
     try { localStorage.setItem("ivanCapiTraceSpeed", String(traceSpeed)); } catch (error) {}
-    note.textContent = traceSpeed >= 80 ? "Muestreo muy frecuente"
-      : traceSpeed >= 55 ? "Muestreo frecuente"
-      : traceSpeed >= 30 ? "Muestreo equilibrado" : "Muestreo pausado";
+    note.textContent = traceSpeed >= 80 ? "Análisis muy frecuente"
+      : traceSpeed >= 55 ? "Análisis frecuente"
+      : traceSpeed >= 30 ? "Análisis equilibrado" : "Análisis pausado";
   });
 }
 
