@@ -10,9 +10,12 @@ Construir una PWA de lightpainting que permita a Iván enseñar y demostrar la t
 4. Conservar píxeles y muestras RGB completos: forma, anchura, longitud, diámetro, color, intensidad, gradaciones y textura. No sustituir la luz por puntos, centros, líneas, círculos ni geometría artificial.
 5. Evitar pérdidas cuando la luz se mueve rápido o se detiene.
 6. No acumular manos, brazos, personas, herramientas u objetos por el mero hecho de moverse delante de la cámara cuando no reciben luz nueva. Si una luz real incide y se refleja en ellos, conservar ese reflejo: es parte de la luz creada y de la escena. No aplicar filtros semánticos ni reglas por tono de piel/forma que puedan borrar reflejos o trazas auténticas.
-7. Producir dos salidas independientes:
-   - Vídeo del proceso: fotograma inicial fijo y aparición progresiva de la luz acumulada. No debe mostrar la cámara en directo ni a las personas que manipulan la luz.
-   - Fotografía final: fondo inicial intacto más la totalidad de la luz acumulada.
+7. Producir dos salidas independientes, ambas sin mostrar al artista:
+   - La primera fotografía debe capturar el entorno vacío, antes de que Iván entre en escena, y permanecer como fondo fijo e inalterable.
+   - Durante la toma, la cámara observa a Iván trabajando y el sistema analiza los fotogramas para recoger las nuevas aportaciones de luz que crea, incluidos los reflejos auténticos en el entorno. El movimiento/cuerpo/manos/herramientas del artista no se acumulan como imagen ni dejan fantasmas por sí mismos.
+   - Vídeo de salida: reconstrucción del proceso sobre el fondo inicial fijo, mostrando progresivamente todas las sumas de luz reales capturadas, sin Iván ni la imagen de cámara en directo.
+   - Fotografía final: fondo inicial intacto más la totalidad de la luz acumulada, sin Iván.
+   - Principio rector: la cámara ve al artista durante el trabajo; las salidas conservan su luz, no su presencia.
 8. No inventar trazos ni interpolar posiciones ausentes.
 9. Preservar diseño, controles, PWA y comportamiento existente. No rehacer la aplicación.
 10. No integrar cambios en `main` hasta revisar y validar la rama de trabajo.
@@ -521,3 +524,8 @@ Se añadió un escenario E2E explícito con un bloque de tono piel (RGB 198,145,
 No se ha introducido un filtro de tono de piel ni una exclusión por forma: ambas soluciones podrían borrar reflejos cálidos reales y trazas del artista. El problema requiere una estrategia que use información temporal/espacial adicional y que se contraste con escenas representativas. Si no existe información suficiente en los fotogramas RGB para distinguir una mano iluminada por el ambiente de un reflejo real, se documentará esa ambigüedad en vez de falsear una garantía.
 
 La prueba anterior de silueta gris neutra y reflejo cálido tampoco cubre por sí sola el caso de piel. Los escenarios se mantienen separados para no confundir el rechazo de movimiento neutro con la preservación de luz reflejada.
+
+
+## Aclaración definitiva del flujo artístico: artista fuera de las salidas (19-12-2026)
+
+La captura inicial debe realizarse con el entorno vacío, antes de que Iván entre en escena. Esa primera fotografía queda fija. Durante el trabajo, la cámara sí ve y registra a Iván en los fotogramas de entrada para poder analizar las variaciones de luz. Sin embargo, ni el vídeo reconstruido ni la fotografía final deben mostrar al artista. Las salidas se componen exclusivamente con el fondo inicial y las aportaciones nuevas de luz que Iván crea durante la toma, incluidos los reflejos auténticos. El movimiento, cuerpo, manos y herramientas no se acumulan por sí mismos ni dejan siluetas; si reciben luz nueva real, se conserva esa luz, pero no la imagen de la persona u objeto como tal. Fórmula de producto: la cámara ve al artista; las salidas conservan su luz, no su presencia. Este criterio sustituye cualquier interpretación anterior que propusiera mantener a Iván visible en la fotografía final o en el vídeo de salida.
