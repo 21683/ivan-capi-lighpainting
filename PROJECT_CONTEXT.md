@@ -286,3 +286,11 @@ CI del commit actual en curso al escribir esta nota: run 50444066024 (#93). Sint
 Se revisó el vídeo artístico aportado (80,63 s, 720×1280, 30 fps). En las secuencias donde crecen las trazas aparecen cambios cromáticos con intensidades variadas; el umbral absoluto anterior del estimador (aprox. 144 con sensibilidad 90) podía descartar aportaciones tenues aunque su incremento RGB lineal superara el umbral de contribución. Se ha reducido únicamente la curva de brillo absoluto del estimador: con sensibilidad 90 pasa a 125 y conserva el mínimo de 105 en sensibilidad alta. El umbral de contribución RGB lineal y la composición/acumulación no cambian.
 
 Se añadió una prueba sintética para una aportación cromática de menor intensidad y se mantiene la prueba que rechaza el objeto oscuro en movimiento (nivel 92). El vídeo aportado es una referencia artística ya procesada, no el vídeo crudo de cámara; por tanto este ajuste es una mejora dirigida por la referencia, pero no demuestra todavía la separación perfecta entre reflejos tenues y objetos brillantes en movimiento. No se han tocado cámara, vídeo, guardado, temporizador ni interfaz. No fusionar ni empaquetar.
+
+### Composición aditiva de trazas sobre escena (19-12-2026)
+- En `app.js`, `drawRecordingFrame()` dibuja el fotograma vivo y compone encima `trailCanvas` con `globalCompositeOperation = "lighter"`, para sumar las muestras de luz sin reemplazar los detalles del sujeto y del entorno.
+- En `saveFinalPhoto()`, se aplica la misma composición aditiva sobre `firstFrame`, manteniendo el fondo inicial y añadiendo las aportaciones acumuladas.
+- La prueba de navegador `tests/browser-light-capture.cjs` comprueba la suma RGB sobre un fondo oscuro en Chromium y WebKit.
+- Commit de implementación: `2f6514ffae50fb3b0803b00bf31f019da7f734ba`; prueba: `a138f9692ad6e13acb970d9b8bc2eb2b53b4c5c9`.
+- CI para la prueba de composición: ejecución `50494079348`, todos los pasos completados correctamente, incluyendo `npm test` y Playwright en Chromium/WebKit.
+- Pendiente: validación visual de trazas reales en Android. El test de composición verifica la mezcla de capas, no la fidelidad del detector con una sesión real de lightpainting.
