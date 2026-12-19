@@ -289,17 +289,26 @@ test("deja el formato predeterminado al navegador si la consulta MIME falla", as
   expect(selected).toBe("");
 });
 
-test("compone el vídeo y la foto con fondo fijo y luz, sin usar cámara en directo", async ({ page }) => {
+test("el vídeo muestra a Iván en el fotograma actual y la foto final conserva solo fondo y luz", async ({ page }) => {
   await page.goto("/");
   const result = await page.evaluate(async () => {
-    // Preparamos píxeles sintéticos controlados: azul como fondo fijo y
-    // rojo como muestra de luz acumulada. No se usa ni se simula cámara real.
     firstFrame = document.createElement("canvas");
     firstFrame.width = 32;
     firstFrame.height = 32;
     const background = firstFrame.getContext("2d");
     background.fillStyle = "rgb(0, 0, 200)";
     background.fillRect(0, 0, 32, 32);
+
+    // Fotograma sintético de trabajo: fondo gris e Iván representado por
+    // un bloque amarillo. No se usa ni se simula una cámara física.
+    const liveFrame = document.createElement("canvas");
+    liveFrame.width = 32;
+    liveFrame.height = 32;
+    const live = liveFrame.getContext("2d");
+    live.fillStyle = "rgb(30, 30, 30)";
+    live.fillRect(0, 0, 32, 32);
+    live.fillStyle = "rgb(220, 200, 20)";
+    live.fillRect(2, 2, 6, 12);
 
     trailCanvas.width = 32;
     trailCanvas.height = 32;
@@ -309,11 +318,12 @@ test("compone el vídeo y la foto con fondo fijo y luz, sin usar cámara en dire
 
     recordingCanvas.width = 32;
     recordingCanvas.height = 32;
-    drawRecordingFrame();
-
+    drawRecordingFrame(liveFrame);
     const videoPixels = recordingCtx.getImageData(0, 0, 32, 32).data;
-    const videoBackground = Array.from(videoPixels.slice(0, 4));
-    const videoLight = Array.from(videoPixels.slice((16 * 32 + 16) * 4, (16 * 32 + 16) * 4 + 4));
+    const pixel = (data, x, y) => Array.from(data.slice((y * 32 + x) * 4, (y * 32 + x) * 4 + 4));
+    const videoArtist = pixel(videoPixels, 3, 3);
+    const videoBackground = pixel(videoPixels, 28, 28);
+    const videoLight = pixel(videoPixels, 16, 16);
 
     const photoBlob = await createFinalPhoto();
     const photoBitmap = await createImageBitmap(photoBlob);
@@ -323,35 +333,33 @@ test("compone el vídeo y la foto con fondo fijo y luz, sin usar cámara en dire
     const photoContext = photoCanvas.getContext("2d");
     photoContext.drawImage(photoBitmap, 0, 0);
     const photoPixels = photoContext.getImageData(0, 0, 32, 32).data;
-    const photoBackground = Array.from(photoPixels.slice((4 * 32 + 4) * 4, (4 * 32 + 4) * 4 + 4));
-    const photoLight = Array.from(photoPixels.slice((16 * 32 + 16) * 4, (16 * 32 + 16) * 4 + 4));
+    const photoArtistArea = pixel(photoPixels, 3, 3);
+    const photoBackground = pixel(photoPixels, 28, 28);
+    const photoLight = pixel(photoPixels, 16, 16);
 
-    // Verifica también el empaquetado del vídeo a partir de fragmentos
-    // simulados, sin afirmar que se haya ejecutado MediaRecorder real.
     recorder = { mimeType: "" };
     recordedChunks = [new Blob(["fake-video-data"], { type: "video/webm" })];
     await finishRecording();
 
     return {
-      videoBackground,
-      videoLight,
+      videoArtist, videoBackground, videoLight,
+      photoArtistArea, photoBackground, photoLight,
       photoType: photoBlob?.type || "",
       photoSize: photoBlob?.size || 0,
-      photoBackground,
-      photoLight,
       packagedVideoType: pendingVideoBlob?.type || "",
       packagedVideoSize: pendingVideoBlob?.size || 0,
       packagedPhotoType: pendingPhotoBlob?.type || ""
     };
   });
 
-  expect(result.videoBackground[2]).toBe(200);
-  expect(result.videoLight[0]).toBe(220);
-  expect(result.videoLight[2]).toBe(0);
+  expect(result.videoArtist.slice(0, 3)).toEqual([220, 200, 20]);
+  expect(result.videoBackground.slice(0, 3)).toEqual([30, 30, 30]);
+  expect(result.videoLight.slice(0, 3)).toEqual([220, 0, 0]);
+  expect(result.photoArtistArea.slice(0, 3)).toEqual([0, 0, 200]);
+  expect(result.photoBackground.slice(0, 3)).toEqual([0, 0, 200]);
+  expect(result.photoLight.slice(0, 3)).toEqual([220, 0, 0]);
   expect(result.photoType).toBe("image/png");
   expect(result.photoSize).toBeGreaterThan(0);
-  expect(result.photoBackground[2]).toBeGreaterThan(190);
-  expect(result.photoLight[0]).toBeGreaterThan(180);
   expect(result.packagedVideoType).toBe("video/webm");
   expect(result.packagedVideoSize).toBeGreaterThan(0);
   expect(result.packagedPhotoType).toBe("image/png");
@@ -576,15 +584,14 @@ test("solicita finalizar la grabación antes de liberar la cámara en pagehide",
 });
 
 
-test("el vídeo conserva el mismo fondo entre fotogramas mientras las trazas crecen", async ({ page }) => {
+test("el movimiento de Iván no deja fantasmas y las trazas de luz sí permanecen", async ({ page }) => {
   await page.goto("/");
   const result = await page.evaluate(() => {
     firstFrame = document.createElement("canvas");
     firstFrame.width = 24;
     firstFrame.height = 24;
-    const bg = firstFrame.getContext("2d");
-    bg.fillStyle = "rgb(12, 34, 210)";
-    bg.fillRect(0, 0, 24, 24);
+    firstFrame.getContext("2d").fillStyle = "rgb(12, 34, 210)";
+    firstFrame.getContext("2d").fillRect(0, 0, 24, 24);
 
     trailCanvas.width = 24;
     trailCanvas.height = 24;
@@ -592,28 +599,39 @@ test("el vídeo conserva el mismo fondo entre fotogramas mientras las trazas cre
     trailCtx.fillStyle = "rgb(240, 20, 120)";
     trailCtx.fillRect(3, 3, 3, 3);
 
+    const makeFrame = (x) => {
+      const frame = document.createElement("canvas");
+      frame.width = 24; frame.height = 24;
+      const c = frame.getContext("2d");
+      c.fillStyle = "rgb(12, 34, 210)";
+      c.fillRect(0, 0, 24, 24);
+      c.fillStyle = "rgb(230, 190, 30)";
+      c.fillRect(x, 12, 3, 6);
+      return frame;
+    };
+
     recordingCanvas.width = 24;
     recordingCanvas.height = 24;
-    drawRecordingFrame();
+    drawRecordingFrame(makeFrame(2));
     const first = recordingCtx.getImageData(0, 0, 24, 24).data;
 
-    // En el siguiente instante solo crece la capa de luz; el fondo inicial
-    // permanece idéntico y la primera traza no desaparece.
+    // Iván se desplaza: el siguiente fotograma contiene su nueva posición,
+    // no la anterior. La capa de luz acumulada, en cambio, sigue presente.
     trailCtx.fillStyle = "rgb(20, 230, 80)";
-    trailCtx.fillRect(15, 15, 3, 3);
-    drawRecordingFrame();
+    trailCtx.fillRect(15, 3, 3, 3);
+    drawRecordingFrame(makeFrame(18));
     const second = recordingCtx.getImageData(0, 0, 24, 24).data;
     const pixel = (data, x, y) => Array.from(data.slice((y * 24 + x) * 4, (y * 24 + x) * 4 + 4));
     return {
-      firstBackground: pixel(first, 0, 0),
-      secondBackground: pixel(second, 0, 0),
+      oldArtistPosition: pixel(second, 3, 13),
+      newArtistPosition: pixel(second, 19, 13),
       retainedFirstTrace: pixel(second, 4, 4),
-      newTrace: pixel(second, 16, 16)
+      newTrace: pixel(second, 16, 4)
     };
   });
 
-  expect(result.secondBackground).toEqual(result.firstBackground);
-  expect(result.secondBackground.slice(0, 3)).toEqual([12, 34, 210]);
+  expect(result.oldArtistPosition.slice(0, 3)).toEqual([12, 34, 210]);
+  expect(result.newArtistPosition.slice(0, 3)).toEqual([230, 190, 30]);
   expect(result.retainedFirstTrace.slice(0, 3)).toEqual([240, 20, 120]);
   expect(result.newTrace.slice(0, 3)).toEqual([20, 230, 80]);
 });
