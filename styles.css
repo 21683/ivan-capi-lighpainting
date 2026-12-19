@@ -284,3 +284,34 @@ input[type="range"] { accent-color: var(--gold); cursor: pointer; }
   background:#050a12;
 }
 .gallery-item video.gallery-thumbnail { height:auto; }
+\n
+/* Apertura de marca: el trazo luminoso rodea el logotipo original */
+.brand-intro {
+  position:fixed; inset:0; z-index:60; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; overflow:hidden;
+  padding:24px 18px max(28px,env(safe-area-inset-bottom));
+  background:radial-gradient(ellipse at 50% 48%,rgba(16,54,76,.32),transparent 54%),#020408;
+  opacity:1; transition:opacity .62s ease;
+}
+.brand-intro.brand-intro-leaving { opacity:0; pointer-events:none; }
+.brand-intro-stage { position:relative; width:min(78vw, min(58dvh, 360px)); aspect-ratio:1; display:grid; place-items:center; }
+.brand-orbit { position:absolute; inset:0; width:100%; height:100%; overflow:visible; transform:rotate(-38deg); }
+.brand-orbit-trail,.brand-orbit-core { fill:none; stroke-linecap:round; stroke-dasharray:1050; stroke-dashoffset:1050; }
+.brand-orbit-trail { stroke:#087dce; stroke-width:5; filter:url(#orbitGlow); opacity:.92; }
+.brand-orbit-core { stroke:#aafaff; stroke-width:1.6; filter:url(#orbitGlow); }
+.brand-logo-frame { position:relative; width:78%; aspect-ratio:1; overflow:hidden; border-radius:50%; opacity:0; transform:scale(.88); animation:brand-logo-reveal .8s 1.65s ease-out forwards; box-shadow:0 0 42px rgba(27,166,224,.13); }
+.brand-logo { width:100%; height:100%; display:block; object-fit:cover; }
+.brand-caption { margin-top:17px; color:#d9faff; font-size:clamp(12px,3vw,16px); font-weight:800; letter-spacing:.48em; padding-left:.48em; opacity:0; text-shadow:0 0 14px rgba(70,208,255,.7); animation:brand-caption-reveal .7s 2.45s ease-out forwards; }
+.brand-intro-skip { position:absolute; bottom:max(22px,env(safe-area-inset-bottom)); min-width:92px; min-height:42px; padding:9px 18px; border:1px solid rgba(133,222,255,.32); border-radius:999px; background:rgba(5,18,29,.65); color:#c8f5ff; font-size:10px; font-weight:800; letter-spacing:.18em; }
+.brand-intro-skip:focus-visible { outline:2px solid #fff; outline-offset:3px; }
+@keyframes brand-logo-reveal { to { opacity:1; transform:scale(1); } }
+@keyframes brand-caption-reveal { to { opacity:1; } }
+@media (prefers-reduced-motion:no-preference) {
+ .brand-orbit-trail { animation:brand-draw 2.15s .12s cubic-bezier(.45,.05,.25,1) forwards; }
+ .brand-orbit-core { animation:brand-draw 2.15s .12s cubic-bezier(.45,.05,.25,1) forwards; }
+}
+@keyframes brand-draw { to { stroke-dashoffset:0; } }
+.brand-intro-reduced .brand-orbit-trail,.brand-intro-reduced .brand-orbit-core { stroke-dashoffset:0; }
+.brand-intro-reduced .brand-logo-frame,.brand-intro-reduced .brand-caption { animation:none; opacity:1; transform:none; }
+@media (max-width:380px) { .brand-intro-stage { width:min(82vw,52dvh); } .brand-caption { letter-spacing:.34em; } }
+@media (orientation:landscape) and (max-height:520px) { .brand-intro-stage { width:min(54vh,300px); } .brand-caption { margin-top:7px; } }
