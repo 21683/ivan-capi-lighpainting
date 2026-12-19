@@ -1599,3 +1599,22 @@ test("oculta opciones de guardado para archivos que no se han podido generar", a
   await expect(page.locator('#saveDialog [data-save="photo"]')).toBeHidden();
   await expect(page.locator('#saveDialog [data-save="both"]')).toBeHidden();
 });
+
+
+test("inicia las descargas durante el gesto de guardar, antes de esperar IndexedDB", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    window.__gestureDownloads = [];
+    downloadFile = (blob, name) => window.__gestureDownloads.push(name);
+    saveGalleryItems = () => new Promise(resolve => setTimeout(resolve, 300));
+    pendingVideoBlob = new Blob(["video"], { type: "video/mp4" });
+    pendingPhotoBlob = new Blob(["photo"], { type: "image/png" });
+    createSaveDialog();
+    updateSaveDialogOptions();
+  });
+  await page.locator('#saveDialog [data-save="both"]').click();
+  const immediate = await page.evaluate(() => window.__gestureDownloads.slice());
+  expect(immediate).toHaveLength(2);
+  expect(immediate.some(name => name.endsWith(".mp4"))).toBeTruthy();
+  expect(immediate.some(name => name.endsWith(".png"))).toBeTruthy();
+});
