@@ -42,6 +42,40 @@ test("muestra la dedicatoria en el primer inicio y la recuerda al continuar", as
   await expect(welcome).toBeHidden();
 });
 
+test("los controles visibles tienen nombres claros, acciones únicas y espacio táctil", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/");
+  await expect(page.locator("#galleryButton")).toContainText("Archivos");
+  await expect(page.locator("#cameraButton")).toContainText("Grabar");
+  await expect(page.locator("#settingsButton")).toContainText("Ajustes");
+  await expect(page.locator("#clearButton")).toBeVisible();
+  await expect(page.locator("#settingsPanel")).toContainText("Ajustes de captura");
+  await expect(page.locator("#captureMode")).toHaveCount(0);
+  await expect(page.locator("#recordButton")).toHaveCount(0);
+  await expect(page.locator("#stopButton")).toHaveCount(0);
+
+  const layout = await page.locator(".main-buttons button:visible").evaluateAll(buttons =>
+    buttons.map(button => {
+      const rect = button.getBoundingClientRect();
+      return { label: button.innerText, x: rect.x, right: rect.right, y: rect.y, bottom: rect.bottom, width: rect.width, height: rect.height };
+    })
+  );
+  expect(layout.length).toBe(4);
+  for (const button of layout) {
+    expect(button.width).toBeGreaterThanOrEqual(44);
+    expect(button.height).toBeGreaterThanOrEqual(44);
+    expect(button.x).toBeGreaterThanOrEqual(0);
+    expect(button.right).toBeLessThanOrEqual(320);
+  }
+  for (let i = 0; i < layout.length; i++) {
+    for (let j = i + 1; j < layout.length; j++) {
+      const overlapX = Math.min(layout[i].right, layout[j].right) - Math.max(layout[i].x, layout[j].x);
+      const overlapY = Math.min(layout[i].bottom, layout[j].bottom) - Math.max(layout[i].y, layout[j].y);
+      expect(overlapX > 0 && overlapY > 0).toBe(false);
+    }
+  }
+});
+
 test("carga la interfaz y degrada correctamente si se deniega la cámara", async ({ page }) => {
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
