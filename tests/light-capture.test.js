@@ -19,7 +19,7 @@ test("conserva exactamente el RGB de cada muestra luminosa", () => {
   assert.equal(result.eligiblePixels, 2);
 });
 
-test("mantiene gradaciones de intensidad mediante alfa proporcional", () => {
+test("conserva las gradaciones originales en RGB sin atenuarlas con alfa", () => {
   const frame = image([
     [112, 71, 33, 255],
     [180, 90, 40, 255],
@@ -29,8 +29,13 @@ test("mantiene gradaciones de intensidad mediante alfa proporcional", () => {
   assert.deepEqual(Array.from(frame.data.filter((_, i) => i % 4 !== 3)), [
     112, 71, 33, 180, 90, 40, 250, 245, 240
   ]);
-  assert.ok(frame.data[3] > 0 && frame.data[3] < frame.data[7]);
-  assert.ok(frame.data[7] < frame.data[11] && frame.data[11] <= 255);
+  assert.deepEqual([frame.data[3], frame.data[7], frame.data[11]], [255, 255, 255]);
+  assert.deepEqual(
+    [Math.max(frame.data[0], frame.data[1], frame.data[2]),
+      Math.max(frame.data[4], frame.data[5], frame.data[6]),
+      Math.max(frame.data[8], frame.data[9], frame.data[10])],
+    [112, 180, 250]
+  );
 });
 
 test("rechaza muestras por debajo o iguales al umbral sin fabricar píxeles", () => {
@@ -119,7 +124,8 @@ test("conserva la geometría, los colores y las gradaciones de una traza curva",
     assert.deepEqual(Array.from(frame.data.slice(offset, offset + 3)), rgba.slice(0, 3));
     assert.ok(frame.data[offset + 3] > 0);
   }
-  assert.ok(frame.data[(3 * width + 3) * 4 + 3] < frame.data[(5 * width + 1) * 4 + 3]);
+  assert.equal(frame.data[(3 * width + 3) * 4 + 3], 255);
+  assert.equal(frame.data[(5 * width + 1) * 4 + 3], 255);
 });
 
 
