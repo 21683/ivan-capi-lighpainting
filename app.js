@@ -141,6 +141,8 @@ function setMainButton(recording) {
     : '<span>●</span><small>Grabar</small>';
   cameraButton.classList.toggle("recording", recording);
   cameraButton.setAttribute("aria-label", recording ? "Detener grabación" : "Iniciar grabación");
+  const galleryButton = document.getElementById("galleryButton");
+  if (galleryButton) galleryButton.disabled = recording || isFinalizing;
 }
 
 function createTraceSpeedControl() {
@@ -752,6 +754,8 @@ function stopRecording() {
   } catch (error) {
     console.error("No se pudo detener MediaRecorder:", error);
     isFinalizing = false;
+    const galleryButton = document.getElementById("galleryButton");
+    if (galleryButton) galleryButton.disabled = isRecording;
     if (recordingCanvasStream) {
       recordingCanvasStream.getTracks().forEach(track => track.stop());
       recordingCanvasStream = null;
@@ -829,6 +833,8 @@ async function finishRecording() {
     showMessage("Ocurrió un error al preparar los archivos.");
   } finally {
     isFinalizing = false;
+    const galleryButton = document.getElementById("galleryButton");
+    if (galleryButton) galleryButton.disabled = isRecording;
     if (cameraStream) {
       updateAnalysisSize();
       resizeCanvases();
