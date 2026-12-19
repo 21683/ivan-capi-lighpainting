@@ -9,8 +9,6 @@ const canvas = document.getElementById("lightCanvas");
 const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
 const cameraButton = document.getElementById("cameraButton");
-const oldRecordButton = document.getElementById("recordButton");
-const stopButton = document.getElementById("stopButton");
 const galleryButton = document.getElementById("galleryButton");
 const settingsButton = document.getElementById("settingsButton");
 const closeSettings = document.getElementById("closeSettings");
@@ -887,9 +885,6 @@ cameraButton?.addEventListener("click", () => {
   if (isRecording) stopRecording();
   else startRecording();
 });
-if (oldRecordButton) oldRecordButton.style.display = "none";
-if (stopButton) stopButton.style.display = "none";
-stopButton?.addEventListener("click", stopRecording);
 
 settingsButton?.addEventListener("click", event => {
   event.preventDefault(); event.stopPropagation(); openSettingsPanel();
