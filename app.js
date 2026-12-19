@@ -500,7 +500,7 @@ function detectLights() {
     data: new Uint8ClampedArray(image.data)
   };
 
-  LightCapture.extractNewLightFromPreviousFrame(
+  LightCapture.extractLightContributionFromPreviousFrame(
     image,
     previousFrameImageData,
     Number(sensitivityControl.value)
