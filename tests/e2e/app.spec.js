@@ -635,7 +635,7 @@ test("la exportación rechaza fragmentos WebM en iOS aunque el recorder declare 
       await finishRecording();
       return {
         video: pendingVideoBlob,
-        photo: pendingPhotoBlob,
+        photoAvailable: pendingPhotoBlob instanceof Blob,
         status: recordingStatus.textContent,
         finalizing: isFinalizing,
         dialogVisible: document.getElementById("saveDialog").classList.contains("visible")
@@ -648,7 +648,7 @@ test("la exportación rechaza fragmentos WebM en iOS aunque el recorder declare 
     }
   });
   expect(result.video).toBeNull();
-  expect(result.photo).toBeInstanceOf(Blob);
+  expect(result.photoAvailable).toBe(true);
   expect(result.status).toBe("FOTO LISTA · VÍDEO NO DISPONIBLE");
   expect(result.finalizing).toBe(false);
   expect(result.dialogVisible).toBe(true);
@@ -666,7 +666,7 @@ test("la exportación rechaza discrepancias de contenedor entre recorder y fragm
     await finishRecording();
     return {
       video: pendingVideoBlob,
-      photo: pendingPhotoBlob,
+      photoAvailable: pendingPhotoBlob instanceof Blob,
       finalizing: isFinalizing,
       dialogVisible: document.getElementById("saveDialog").classList.contains("visible"),
       status: recordingStatus.textContent
