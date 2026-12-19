@@ -648,10 +648,10 @@ test("la exportación rechaza fragmentos WebM en iOS aunque el recorder declare 
     }
   });
   expect(result.video).toBeNull();
-  expect(result.photo).toBeNull();
-  expect(result.status).toBe("ERROR AL FINALIZAR");
+  expect(result.photo).toBeInstanceOf(Blob);
+  expect(result.status).toBe("FOTO LISTA · VÍDEO NO DISPONIBLE");
   expect(result.finalizing).toBe(false);
-  expect(result.dialogVisible).toBe(false);
+  expect(result.dialogVisible).toBe(true);
 });
 
 test("la exportación rechaza discrepancias de contenedor entre recorder y fragmentos", async ({ page }) => {
@@ -666,13 +666,17 @@ test("la exportación rechaza discrepancias de contenedor entre recorder y fragm
     await finishRecording();
     return {
       video: pendingVideoBlob,
+      photo: pendingPhotoBlob,
       finalizing: isFinalizing,
+      dialogVisible: document.getElementById("saveDialog").classList.contains("visible"),
       status: recordingStatus.textContent
     };
   });
   expect(result.video).toBeNull();
+  expect(result.photo).toBeInstanceOf(Blob);
   expect(result.finalizing).toBe(false);
-  expect(result.status).toBe("ERROR AL FINALIZAR");
+  expect(result.dialogVisible).toBe(true);
+  expect(result.status).toBe("FOTO LISTA · VÍDEO NO DISPONIBLE");
 });
 
 test("la exportación rechaza una discrepancia entre MIME declarado y fragmentos", async ({ page }) => {
@@ -687,15 +691,17 @@ test("la exportación rechaza una discrepancia entre MIME declarado y fragmentos
     await finishRecording();
     return {
       video: pendingVideoBlob,
+      photo: pendingPhotoBlob,
       finalizing: isFinalizing,
       dialogVisible: document.getElementById("saveDialog").classList.contains("visible"),
       status: recordingStatus.textContent
     };
   });
   expect(result.video).toBeNull();
+  expect(result.photo).toBeInstanceOf(Blob);
   expect(result.finalizing).toBe(false);
-  expect(result.dialogVisible).toBe(false);
-  expect(result.status).toBe("ERROR AL FINALIZAR");
+  expect(result.dialogVisible).toBe(true);
+  expect(result.status).toBe("FOTO LISTA · VÍDEO NO DISPONIBLE");
 });
 
 test("la referencia inicial permanece fija y solo admite cambios RGB nuevos", async ({ page }) => {
