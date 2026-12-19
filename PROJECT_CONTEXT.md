@@ -444,3 +444,13 @@ No se muestra un botón de galería/importación hasta que exista una función r
 - La preparación de foto y vídeo es independiente: si el navegador iOS no produce MP4 válido, no se ofrece ese vídeo, pero la fotografía PNG sigue disponible para guardar. Del mismo modo, un fallo al generar la foto no invalida el vídeo que sí se haya grabado.
 - El service worker incrementa la caché a v11 para que las PWA instaladas reciban la nueva interfaz y el código de galería.
 - Se añadieron pruebas E2E de persistencia IndexedDB, estado vacío de galería, visualización del contenido guardado, las cuatro decisiones de fin de toma, exportación simultánea de foto PNG y vídeo MP4 y el inicio de descargas dentro del gesto del usuario (protección frente a bloqueos de Safari/iOS), y el guardado independiente de la foto cuando el vídeo no es compatible y la recuperación de exportación si IndexedDB falla sin duplicar descargas. Son pruebas de navegador automatizadas; todavía falta verificar el flujo real de descarga y almacenamiento en Android y Safari/iOS físicos.
+
+
+## Incidencias detectadas al validar guardado y galería
+
+- En la ejecución CI 50418842693, Chromium/WebKit terminó con 92 pruebas correctas y 4 fallidas. Los fallos afectaban a la comprobación de nombre MP4 y a la persistencia de registros multimedia en WebKit; no se ocultaron ni se marcaron como aceptados.
+- La prueba MP4 observó que la descarga se disparaba después de esperar IndexedDB y por eso no capturaba el nombre durante el gesto original. Se corrigió el orden: iniciar la descarga sincrónicamente al pulsar la opción, y guardar la copia interna en segundo plano. Se añadió una prueba que verifica el orden.
+- WebKit falló al persistir directamente los objetos Blob de las fixtures en IndexedDB. La galería ahora serializa el contenido como ArrayBuffer y conserva el MIME por separado; al leerlo reconstruye el Blob. Se mantiene compatibilidad de lectura con entradas Blob guardadas por la versión anterior.
+- La preparación final de vídeo y foto ahora es independiente. Si iOS devuelve un contenedor no MP4, la app no ofrece ese vídeo, pero sí permite guardar la fotografía si se generó correctamente.
+- Si IndexedDB falla, la exportación al dispositivo ya se ha iniciado y no se repite, evitando descargas duplicadas.
+- Se añadieron pruebas E2E para estos caminos y para el espacio de la cabecera en 320 px. La corrección aún requiere una nueva ejecución CI satisfactoria en Chromium, WebKit y macOS antes de considerarla validada.
