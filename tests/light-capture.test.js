@@ -248,3 +248,73 @@ test("un elemento brillante fijo no borra una traza ya acumulada", () => {
     0, 0, 0, 0
   ]);
 });
+
+
+function sizedImage(width, height, pixels) {
+  const result = image(pixels);
+  result.width = width;
+  result.height = height;
+  return result;
+}
+
+test("el detector temporal ignora un objeto oscuro que cruza delante de la cámara", () => {
+  const { extractNewLightFromPreviousFrame } = require("../light-capture.js");
+  const previous = sizedImage(3, 1, [
+    [0, 0, 0, 255], [0, 0, 0, 255], [0, 0, 0, 255]
+  ]);
+  const current = sizedImage(3, 1, [
+    [0, 0, 0, 255], [92, 68, 51, 255], [92, 68, 51, 255]
+  ]);
+  const result = extractNewLightFromPreviousFrame(current, previous, 90);
+  assert.equal(result.eligiblePixels, 0);
+  assert.deepEqual(Array.from(current.data), Array(12).fill(0));
+});
+
+test("ignora un elemento brillante que permanece fijo entre fotogramas", () => {
+  const { extractNewLightFromPreviousFrame } = require("../light-capture.js");
+  const previous = sizedImage(2, 1, [
+    [240, 20, 10, 255], [0, 0, 0, 255]
+  ]);
+  const current = sizedImage(2, 1, [
+    [240, 20, 10, 255], [0, 0, 0, 255]
+  ]);
+  const result = extractNewLightFromPreviousFrame(current, previous, 90);
+  assert.equal(result.eligiblePixels, 0);
+  assert.deepEqual(Array.from(current.data), Array(8).fill(0));
+});
+
+test("conserva RGB real de una traza coloreada fina que cambia entre fotogramas", () => {
+  const { extractNewLightFromPreviousFrame } = require("../light-capture.js");
+  const previous = sizedImage(3, 2, Array(6).fill(null).map(() => [10, 10, 10, 255]));
+  const currentPixels = Array(6).fill(null).map(() => [10, 10, 10, 255]);
+  currentPixels[1] = [255, 34, 8, 255];
+  currentPixels[2] = [230, 48, 20, 255];
+  const current = sizedImage(3, 2, currentPixels);
+  const result = extractNewLightFromPreviousFrame(current, previous, 90);
+  assert.equal(result.eligiblePixels, 2);
+  assert.deepEqual(Array.from(current.data.slice(4, 8)), [255, 34, 8, 255]);
+  assert.deepEqual(Array.from(current.data.slice(8, 12)), [230, 48, 20, 255]);
+});
+
+test("conserva destellos blancos muy intensos aunque sean píxeles aislados", () => {
+  const { extractNewLightFromPreviousFrame } = require("../light-capture.js");
+  const previous = sizedImage(3, 3, Array(9).fill(null).map(() => [0, 0, 0, 255]));
+  const currentPixels = Array(9).fill(null).map(() => [0, 0, 0, 255]);
+  currentPixels[4] = [250, 248, 245, 255];
+  const current = sizedImage(3, 3, currentPixels);
+  const result = extractNewLightFromPreviousFrame(current, previous, 90);
+  assert.equal(result.eligiblePixels, 1);
+  assert.deepEqual(Array.from(current.data.slice(16, 20)), [250, 248, 245, 255]);
+});
+
+test("el detector temporal rechaza cambios RGB que no superan el umbral de brillo", () => {
+  const { extractNewLightFromPreviousFrame } = require("../light-capture.js");
+  const previous = sizedImage(2, 1, [
+    [10, 10, 10, 255], [10, 10, 10, 255]
+  ]);
+  const current = sizedImage(2, 1, [
+    [80, 35, 20, 255], [100, 50, 20, 255]
+  ]);
+  const result = extractNewLightFromPreviousFrame(current, previous, 90);
+  assert.equal(result.eligiblePixels, 0);
+});
