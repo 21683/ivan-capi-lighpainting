@@ -140,3 +140,10 @@ Se ha sustituido la máscara dibujada con `destination-out` y la posterior mezcl
 Se añadieron pruebas de repetición (la misma muestra dos veces no eleva intensidad), desplazamiento (la muestra anterior permanece y se añade la nueva) y tamaños incompatibles. La capa se mantiene en memoria con las mismas dimensiones del lienzo y se pinta con `putImageData`.
 
 Esta etapa define de forma determinista la persistencia de las muestras, pero no puede garantizar por sí sola que el umbral seleccione todas las luces visibles en cualquier cámara. El umbral actual se aplica a la contribución RGB sobre el fondo, y su ajuste óptimo depende de la exposición y sensibilidad real del dispositivo. Pendiente validar cámara física y compositor de salida.
+
+
+## Pruebas de navegador real (Chromium y WebKit) (19-12-2026)
+
+Se añade una prueba de integración ejecutada en motores de navegador, no solo en Node. GitHub Actions instala Playwright y los navegadores Chromium y WebKit; la prueba carga el módulo real `light-capture.js` en ambos motores, procesa una escena base con píxeles brillantes estáticos y aportaciones nuevas de color, acumula las muestras, las escribe en Canvas y comprueba que la lectura posterior conserva los bytes RGB/alpha exactos y el recorte vertical.
+
+Estas pruebas comprueban el motor de píxeles y la ida/vuelta real por Canvas en Chromium/WebKit. No abren cámara física ni simulan que se haya validado un iPhone o Android real. Son una capa adicional antes de las pruebas con dispositivos.
